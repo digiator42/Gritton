@@ -10,7 +10,7 @@ use gritshield::mcp::prompt::McpPromptArgument;
 use gritshield::mcp::protocol::{JsonRpcRequest, McpError};
 use gritshield::mcp::registry::registry;
 use gritshield::mcp::{McpEngine, McpPromptMessage as PromptMessage, McpTool, McpToolSchema};
-use gritshield::routing::engine::RequestContext;
+use gritshield::routing::engine::{Infra, RequestContext};
 use gritshield::{mcp_prompt, mcp_resource, mcp_tool};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -64,6 +64,90 @@ async fn echo(_ctx: RequestContext, args: EchoArgs) -> Result<EchoOut, String> {
 )]
 async fn explode(_ctx: RequestContext, _args: Value) -> Result<Value, String> {
     Err("deliberate handler failure".to_string())
+}
+
+/// Args-only: no context requested (pure computation tools).
+#[mcp_tool(
+    name = "echo_args_only",
+    description = "Echo without taking a context",
+    schema = r#"{
+        "type": "object",
+        "properties": {
+            "message": { "type": "string" },
+            "times": { "type": "integer", "minimum": 1 }
+        },
+        "required": ["message"]
+    }"#,
+    service = "TestService"
+)]
+async fn echo_args_only(args: EchoArgs) -> Result<EchoOut, String> {
+    Ok(EchoOut {
+        echoed: args.message.repeat(args.times.max(1) as usize),
+        times: args.times,
+    })
+}
+
+/// Infra + args: infrastructure without the request context.
+#[mcp_tool(
+    name = "infra_echo",
+    description = "Echo with owned Infra",
+    schema = r#"{
+        "type": "object",
+        "properties": { "message": { "type": "string" } },
+        "required": ["message"]
+    }"#,
+    service = "TestService"
+)]
+async fn infra_echo(infra: Infra, args: EchoArgs) -> Result<Value, String> {
+    Ok(json!({ "db": infra.db.is_some(), "echoed": args.message }))
+}
+
+/// Arc<Infra> + args.
+#[mcp_tool(
+    name = "arc_infra_echo",
+    description = "Echo with Arc<Infra>",
+    schema = r#"{
+        "type": "object",
+        "properties": { "message": { "type": "string" } },
+        "required": ["message"]
+    }"#,
+    service = "TestService"
+)]
+async fn arc_infra_echo(infra: Arc<Infra>, args: EchoArgs) -> Result<Value, String> {
+    Ok(json!({ "db": infra.db.is_some(), "echoed": args.message }))
+}
+
+/// Context + infra + args: both framework params.
+#[mcp_tool(
+    name = "ctx_infra_echo",
+    description = "Echo with context and infra",
+    schema = r#"{
+        "type": "object",
+        "properties": { "message": { "type": "string" } },
+        "required": ["message"]
+    }"#,
+    service = "TestService"
+)]
+async fn ctx_infra_echo(
+    ctx: RequestContext,
+    infra: Infra,
+    args: Value,
+) -> Result<Value, String> {
+    Ok(json!({
+        "same_db": ctx.db.is_some() == infra.db.is_some(),
+        "message": args.get("message"),
+    }))
+}
+
+/// No parameters at all.
+#[mcp_tool(
+    name = "ping_no_args",
+    description = "No-argument tool",
+    schema = r#"{ "type": "object", "properties": {} }"#,
+    service = "TestService"
+)]
+async fn ping_no_args() -> Result<Value, String> {
+    Ok(json!({ "pong": true }))
 }
 
 /// A resource whose body is produced at registration time.
@@ -248,6 +332,61 @@ async fn a_typed_tool_deserializes_arguments_and_serializes_output() {
     assert_eq!(result["isError"], json!(false));
     assert_eq!(result["structuredContent"]["echoed"], json!("hihi"));
     assert_eq!(result["structuredContent"]["times"], json!(2));
+}
+
+#[tokio::test]
+async fn args_only_tool_dispatches_without_a_context() {
+    let result = dispatch(
+        "Admin",
+        "tools/call",
+        json!({ "name": "echo_args_only", "arguments": { "message": "ab", "times": 2 } }),
+    )
+    .await;
+    assert_eq!(result["structuredContent"]["echoed"], json!("abab"));
+}
+
+#[tokio::test]
+async fn infra_tool_dispatches_with_owned_and_arc_infra() {
+    let owned = dispatch(
+        "Admin",
+        "tools/call",
+        json!({ "name": "infra_echo", "arguments": { "message": "hi" } }),
+    )
+    .await;
+    assert_eq!(owned["structuredContent"]["db"], json!(false));
+    assert_eq!(owned["structuredContent"]["echoed"], json!("hi"));
+
+    let arc = dispatch(
+        "Admin",
+        "tools/call",
+        json!({ "name": "arc_infra_echo", "arguments": { "message": "yo" } }),
+    )
+    .await;
+    assert_eq!(arc["structuredContent"]["db"], json!(false));
+    assert_eq!(arc["structuredContent"]["echoed"], json!("yo"));
+}
+
+#[tokio::test]
+async fn ctx_and_infra_tool_dispatches_together() {
+    let result = dispatch(
+        "Admin",
+        "tools/call",
+        json!({ "name": "ctx_infra_echo", "arguments": { "message": "both" } }),
+    )
+    .await;
+    assert_eq!(result["structuredContent"]["same_db"], json!(true));
+    assert_eq!(result["structuredContent"]["message"], json!("both"));
+}
+
+#[tokio::test]
+async fn no_args_tool_dispatches() {
+    let result = dispatch(
+        "Admin",
+        "tools/call",
+        json!({ "name": "ping_no_args", "arguments": {} }),
+    )
+    .await;
+    assert_eq!(result["structuredContent"]["pong"], json!(true));
 }
 
 #[tokio::test]

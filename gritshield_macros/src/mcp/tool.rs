@@ -177,26 +177,48 @@ fn build_tool(args: ToolArgs, input: ItemFn) -> syn::Result<proc_macro2::TokenSt
 
 /// The parsed parameter shape of a tool handler.
 ///
-/// Two conventions are supported, and both are checked at compile time rather
-/// than failing with an inscrutable type error later:
+/// Parameters are classified by type, in any order, and each framework
+/// parameter is optional — handlers declare only what they need:
 ///
 /// ```ignore
-/// async fn tool(ctx: RequestContext, args: SearchArgs) -> Result<..>   // 2 params
+/// async fn tool(ctx: RequestContext, args: SearchArgs) -> Result<..>  // classic
+/// async fn tool(args: SearchArgs) -> Result<..>                       // args only
+/// async fn tool(infra: Infra, args: SearchArgs) -> Result<..>         // infra + args
+/// async fn tool(ctx: RequestContext, infra: Infra, args: SearchArgs)  // all three
 /// async fn tool(ctx: RequestContext, args: SearchArgs, db: Arc<Db>)   // trailing DI
+/// async fn tool() -> Result<..>                                       // no params
 /// ```
+///
+/// The first parameter that is neither `RequestContext` nor `Infra` is the
+/// JSON argument payload; any further such parameters are trailing DI
+/// injected from the global container, as before.
 struct ToolSignature {
-    /// How the JSON payload is turned into the handler's second parameter.
-    args_mode: ArgsMode,
-    /// The concrete type of the argument parameter.
-    args_type: Type,
-    /// Leading non-context parameters injected from the DI container.
+    /// Handler parameters in declaration order, for the call site.
+    order: Vec<ParamKind>,
+    /// `(binding, by_reference)` when the handler takes a context.
+    ctx: Option<(syn::Ident, bool)>,
+    /// `(binding, kind)` when the handler takes infrastructure directly.
+    infra: Option<(syn::Ident, InfraKind)>,
+    /// `(binding, type, mode)` when the handler takes an argument payload.
+    args: Option<(syn::Ident, Type, ArgsMode)>,
+    /// Trailing DI parameter types, in declaration order.
     di_types: Vec<Type>,
-    ctx_binding: syn::Ident,
-    args_binding: syn::Ident,
-    /// The handler asked for `&RequestContext` rather than `RequestContext`.
-    ctx_by_reference: bool,
     /// The `Ok(..)` payload is serialized to JSON unless it already is.
     return_mode: ReturnMode,
+}
+
+enum ParamKind {
+    Ctx,
+    Infra,
+    Args,
+    Di(usize),
+}
+
+#[derive(Clone, Copy)]
+enum InfraKind {
+    Owned,
+    Arc,
+    Ref,
 }
 
 enum ArgsMode {
@@ -222,35 +244,46 @@ impl ToolSignature {
             .filter(|arg| matches!(arg, FnArg::Typed(_)))
             .collect();
 
-        if inputs.len() < 2 {
-            return Err(Error::new_spanned(
-                &function.sig,
-                "#[mcp_tool] handlers must take (ctx: RequestContext, args: ..) — \
-                 the request context and a JSON argument payload",
-            ));
+        let mut order: Vec<ParamKind> = Vec::new();
+        let mut ctx: Option<(syn::Ident, bool)> = None;
+        let mut infra: Option<(syn::Ident, InfraKind)> = None;
+        let mut args: Option<(syn::Ident, Type, ArgsMode)> = None;
+        let mut di_types: Vec<Type> = Vec::new();
+
+        for arg in &inputs {
+            let binding = binding_ident(arg)?;
+            if is_request_context(arg) {
+                if ctx.is_some() {
+                    return Err(Error::new_spanned(
+                        arg,
+                        "#[mcp_tool] handlers take at most one `RequestContext` parameter",
+                    ));
+                }
+                ctx = Some((binding, takes_context_reference(arg)));
+                order.push(ParamKind::Ctx);
+            } else if let Some(kind) = infra_kind(arg) {
+                if infra.is_some() {
+                    return Err(Error::new_spanned(
+                        arg,
+                        "#[mcp_tool] handlers take at most one `Infra` parameter",
+                    ));
+                }
+                infra = Some((binding, kind));
+                order.push(ParamKind::Infra);
+            } else if args.is_none() {
+                let args_type = typed(arg)?.clone();
+                let args_mode = if is_json_value(&args_type) {
+                    ArgsMode::Raw
+                } else {
+                    ArgsMode::Typed
+                };
+                args = Some((binding, args_type, args_mode));
+                order.push(ParamKind::Args);
+            } else {
+                di_types.push(typed(arg)?.clone());
+                order.push(ParamKind::Di(di_types.len() - 1));
+            }
         }
-
-        let ctx_binding = binding_ident(inputs[0])?;
-        if !is_request_context(inputs[0]) {
-            return Err(Error::new_spanned(
-                inputs[0],
-                "the first parameter of an #[mcp_tool] handler must be \
-                 `gritshield::routing::engine::RequestContext`",
-            ));
-        }
-
-        let args_binding = binding_ident(inputs[1])?;
-        let args_type = typed(inputs[1])?.clone();
-        let args_mode = if is_json_value(&args_type) {
-            ArgsMode::Raw
-        } else {
-            ArgsMode::Typed
-        };
-
-        let di_types = inputs[2..]
-            .iter()
-            .map(|arg| typed(arg).cloned())
-            .collect::<syn::Result<Vec<_>>>()?;
 
         let return_mode = match output_type(function) {
             Some(ty) if is_json_value(&ty) => ReturnMode::Raw,
@@ -264,55 +297,88 @@ impl ToolSignature {
         };
 
         Ok(Self {
-            args_mode,
-            args_type,
+            order,
+            ctx,
+            infra,
+            args,
             di_types,
-            ctx_binding,
-            args_binding,
-            ctx_by_reference: takes_context_reference(inputs[0]),
             return_mode,
         })
     }
 
     /// Build the body of the boxed future that `inventory` stores.
     fn build_call(&self, callee: &syn::Ident) -> syn::Result<proc_macro2::TokenStream> {
-        let ctx = &self.ctx_binding;
-        let args = &self.args_binding;
+        // Bindings are emitted infra-first: the context is moved into its
+        // binding when taken by value, so anything derived from it must be
+        // computed before that move.
+        let mut bindings = proc_macro2::TokenStream::new();
 
-        let args_type = &self.args_type;
-        let ctx_expr = if self.ctx_by_reference {
-            quote!(&__gritshield_ctx)
-        } else {
-            quote!(__gritshield_ctx)
-        };
+        if let Some((infra_name, kind)) = &self.infra {
+            let infra_expr = match kind {
+                InfraKind::Owned => quote!((*__gritshield_ctx.infra).clone()),
+                InfraKind::Arc => quote!(__gritshield_ctx.infra.clone()),
+                InfraKind::Ref => quote!(&*__gritshield_ctx.infra),
+            };
+            bindings.extend(quote! { let #infra_name = #infra_expr; });
+        }
 
-        let args_expr = match self.args_mode {
-            // Both arms read from the closure parameter; the handler's own
-            // parameter names are rebound below so the call site reads exactly
-            // as the developer wrote it.
-            ArgsMode::Raw => quote!(__gritshield_args),
-            // The target type is named explicitly rather than inferred, so the
-            // deserialization can never fall back to `()`.
-            ArgsMode::Typed => quote! {
-                ::gritshield::deps::serde_json::from_value::<#args_type>(__gritshield_args)
-                    .map_err(|__error| {
-                        ::gritshield::mcp::protocol::McpError::InvalidParams(
-                            ::std::format!(
-                                "invalid arguments for this tool: {}",
-                                __error
+        if let Some((ctx_name, by_reference)) = &self.ctx {
+            let ctx_expr = if *by_reference {
+                quote!(&__gritshield_ctx)
+            } else {
+                quote!(__gritshield_ctx)
+            };
+            bindings.extend(quote! { let #ctx_name = #ctx_expr; });
+        }
+
+        if let Some((args_name, args_type, args_mode)) = &self.args {
+            let args_expr = match args_mode {
+                // Both arms read from the closure parameter; the handler's
+                // own parameter names are rebound so the call site reads
+                // exactly as the developer wrote it.
+                ArgsMode::Raw => quote!(__gritshield_args),
+                // The target type is named explicitly rather than inferred,
+                // so the deserialization can never fall back to `()`.
+                ArgsMode::Typed => quote! {
+                    ::gritshield::deps::serde_json::from_value::<#args_type>(__gritshield_args)
+                        .map_err(|__error| {
+                            ::gritshield::mcp::protocol::McpError::InvalidParams(
+                                ::std::format!(
+                                    "invalid arguments for this tool: {}",
+                                    __error
+                                )
                             )
-                        )
-                    })?
-            },
-        };
+                        })?
+                },
+            };
+            bindings.extend(quote! { let #args_name = #args_expr; });
+        }
 
-        let mut trailing = Vec::new();
-        for ty in &self.di_types {
-            trailing.push(quote! {
-                ::gritshield::core::ioc::CONTEXT.get::<#ty>().map_err(
-                    ::gritshield::mcp::protocol::McpError::Internal
-                )?
-            });
+        // Call arguments in the handler's own declaration order.
+        let mut call_args: Vec<proc_macro2::TokenStream> = Vec::new();
+        for kind in &self.order {
+            match kind {
+                ParamKind::Ctx => {
+                    let name = &self.ctx.as_ref().expect("classified ctx").0;
+                    call_args.push(quote! { #name });
+                }
+                ParamKind::Infra => {
+                    let name = &self.infra.as_ref().expect("classified infra").0;
+                    call_args.push(quote! { #name });
+                }
+                ParamKind::Args => {
+                    let name = &self.args.as_ref().expect("classified args").0;
+                    call_args.push(quote! { #name });
+                }
+                ParamKind::Di(index) => {
+                    let ty = &self.di_types[*index];
+                    call_args.push(quote! {
+                        ::gritshield::core::ioc::CONTEXT.get::<#ty>().map_err(
+                            ::gritshield::mcp::protocol::McpError::Internal
+                        )?
+                    });
+                }
+            }
         }
 
         // `Result<Value, _>` yields JSON directly; any other payload type is
@@ -333,11 +399,8 @@ impl ToolSignature {
         };
 
         Ok(quote! {
-            // Borrow or move the context to match however the handler asked for
-            // it, so `ctx: RequestContext` and `ctx: &RequestContext` both work.
-            let #ctx = #ctx_expr;
-            let #args = #args_expr;
-            #callee(#ctx, #args #(, #trailing)*)
+            #bindings
+            #callee(#(#call_args),*)
                 .await
                 .map_err(::gritshield::mcp::protocol::McpError::from)
                 .and_then(|__ok| -> ::std::result::Result<::gritshield::deps::serde_json::Value, ::gritshield::mcp::protocol::McpError> {
@@ -378,6 +441,22 @@ fn is_request_context(arg: &FnArg) -> bool {
 
     let rendered = quote!(#ty).to_string();
     rendered.ends_with("RequestContext")
+}
+
+/// Classifies an `Infra` parameter: owned, `Arc<Infra>`, or `&Infra`
+/// (by-value `Infra` is cloned out of the context's shared `Arc<Infra>`).
+fn infra_kind(arg: &FnArg) -> Option<InfraKind> {
+    let ty = typed(arg).ok()?;
+    let rendered = quote!(#ty).to_string().replace(' ', "");
+    if rendered == "Arc<Infra>" || rendered.ends_with("::Arc<Infra>") {
+        Some(InfraKind::Arc)
+    } else if rendered == "&Infra" || rendered.ends_with("::Infra") && rendered.starts_with('&') {
+        Some(InfraKind::Ref)
+    } else if rendered == "Infra" || rendered.ends_with("::Infra") {
+        Some(InfraKind::Owned)
+    } else {
+        None
+    }
 }
 
 /// Whether the handler wants the context by reference.
