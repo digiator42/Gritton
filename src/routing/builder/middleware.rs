@@ -1,6 +1,6 @@
 use crate::http::response::Response;
 use crate::middleware::{MiddlewareResult, MiddlewareState};
-use crate::routing::engine::{RequestContext, Router};
+use crate::routing::{RequestContext, Router};
 use std::time::Duration;
 
 impl Router {

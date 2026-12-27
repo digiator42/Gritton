@@ -1,5 +1,5 @@
 use crate::prelude::*;
-use crate::routing::engine::route::CapabilityRegistration;
+use crate::routing::route::CapabilityRegistration;
 use maud::{html, Markup};
 use std::collections::HashMap;
 

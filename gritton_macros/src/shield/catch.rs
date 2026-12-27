@@ -100,7 +100,7 @@ pub fn expand_catch(attr: TokenStream, item: TokenStream) -> TokenStream {
 
     let expanded = quote! {
         #(#fn_attrs)*
-        #fn_vis fn #fn_name(ctx: ::gritton::routing::engine::RequestContext) -> ::gritton::futures::future::BoxFuture<'static, ::gritton::http::response::Response> {
+        #fn_vis fn #fn_name(ctx: ::gritton::routing::RequestContext) -> ::gritton::futures::future::BoxFuture<'static, ::gritton::http::response::Response> {
             use ::gritton::futures::future::FutureExt;
 
             async move {

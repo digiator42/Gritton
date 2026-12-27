@@ -15,7 +15,7 @@ use gritton::deps::futures_util::{SinkExt, StreamExt};
 use gritton::deps::serde::{Deserialize, Serialize};
 use gritton::deps::tokio_tungstenite::tungstenite::Message;
 use gritton::deps::tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
-use gritton::routing::engine::RequestContext;
+use gritton::routing::RequestContext;
 use gritton::routing::websocket::{
     BoxedWsFuture, WsConnection, WsError, WsOutgoing, WsSink, WebSocketHandler,
     register_ws_route, register_ws_route_with_subprotocols,

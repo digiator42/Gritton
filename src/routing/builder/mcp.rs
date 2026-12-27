@@ -4,7 +4,7 @@ use crate::mcp::transport::{
     self, handle_message, handle_server_info, handle_sse, handle_streamable, handle_terminate,
     DEFAULT_MCP_PREFIX,
 };
-use crate::routing::engine::Router;
+use crate::routing::Router;
 
 /// The mount point for the MCP HTTP surface, overridable per application.
 ///

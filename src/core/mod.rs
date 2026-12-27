@@ -4,8 +4,6 @@ pub mod ioc;
 pub mod logger;
 pub mod schema;
 pub mod gritton;
-#[cfg(feature = "swagger")]
-pub mod swagger;
 pub mod aop;
 pub mod job_queue;
 

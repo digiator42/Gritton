@@ -3,7 +3,7 @@ use crate::http::response::{Cookie, HttpStatus};
 use crate::http::response::SameSite;
 use crate::middleware::auth::get_session_store;
 use crate::middleware::{Middleware, MiddlewareResult};
-use crate::routing::engine::RequestContext;
+use crate::routing::RequestContext;
 use crate::security::session::{Session, SessionStore};
 use crate::{debug, prelude::*, warn};
 use serde_json::json;

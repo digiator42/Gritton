@@ -1,4 +1,4 @@
-use crate::core::swagger::spec::generate_openapi_spec;
+use crate::openapi::spec::generate_openapi_spec;
 
 pub fn render_swagger_ui() -> maud::Markup {
     let spec_json = serde_json::to_string_pretty(&generate_openapi_spec()).unwrap();

@@ -1,7 +1,7 @@
 use crate::security::{DeleteAccount, ManageBilling, RefundOrder, ViewAuditLog};
 use gritton::http::response::HttpStatus;
 use gritton::prelude::*;
-use gritton::routing::engine::ShieldResult;
+use gritton::routing::ShieldResult;
 use serde_json::json;
 
 pub struct ApiController;

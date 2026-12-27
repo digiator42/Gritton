@@ -5,10 +5,11 @@ pub mod macros;
 #[cfg(feature = "mcp")]
 pub mod mcp;
 pub mod middleware;
+#[cfg(feature = "swagger")]
+pub mod openapi;
 pub mod routing;
 pub mod security;
 pub mod testing;
-pub mod utils;
 
 pub use ctor;
 pub use futures;
@@ -85,7 +86,7 @@ pub mod prelude {
     pub use crate::http::response::Response;
     pub use crate::http::HttpMethod;
     pub use crate::macros;
-    pub use crate::routing::engine::{Infra, RequestContext, Router};
+    pub use crate::routing::{Infra, RequestContext, Router};
     pub use crate::routing::matcher::RequestMatcher;
     pub use crate::routing::templates::TemplateEngine;
     pub use crate::routing::websocket::{

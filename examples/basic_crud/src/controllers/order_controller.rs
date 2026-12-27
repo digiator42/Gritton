@@ -5,7 +5,7 @@ use crate::services::transaction::UserRegisteredEvent;
 use crate::services::transaction::UserService;
 use gritton::database::GritRepository;
 use gritton::http::response::JsonPayload;
-use gritton::routing::engine::ShieldResult;
+use gritton::routing::ShieldResult;
 use gritton::{component, prelude::*};
 use gritton::{controller, GritComponent, GritSanitizer};
 use serde::Deserialize;

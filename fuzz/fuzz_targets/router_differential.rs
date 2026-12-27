@@ -3,7 +3,7 @@
 use gritton::deps::futures::future::FutureExt;
 use gritton::http::request::{percent_decode, sanitize_path, HttpMethod};
 use gritton::http::response::Response;
-use gritton::routing::engine::{RequestContext, Router, RoutingResult};
+use gritton::routing::{RequestContext, Router, RoutingResult};
 use gritton::routing::matcher::PathPattern;
 use gritton::security::xss::Sanitizer;
 use libfuzzer_sys::fuzz_target;

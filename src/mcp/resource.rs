@@ -1,6 +1,6 @@
 use crate::mcp::protocol::McpError;
 use crate::mcp::tool::McpBoxedFuture;
-use crate::routing::engine::RequestContext;
+use crate::routing::RequestContext;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 

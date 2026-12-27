@@ -2,7 +2,7 @@ use crate::core::env::get_env;
 use crate::http::request::HttpMethod;
 use crate::http::response::{Cookie, Response, SameSite};
 use crate::middleware::{Middleware, MiddlewareResult, MiddlewareState};
-use crate::routing::engine::RequestContext;
+use crate::routing::RequestContext;
 use crate::security::jwt::JwtHandler;
 use crate::security::session::{Session, SessionStore};
 use crate::security::xss::Sanitizer;

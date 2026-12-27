@@ -5,7 +5,7 @@
 use gritton::futures::future::FutureExt;
 use gritton::http::request::{percent_decode, sanitize_path, HttpMethod};
 use gritton::http::response::{Cookie, Response};
-use gritton::routing::engine::{RequestContext, Router, RoutingResult};
+use gritton::routing::{RequestContext, Router, RoutingResult};
 use gritton::routing::matcher::PathPattern;
 use gritton::routing::templates::TemplateEngine;
 use gritton::security::xss::Sanitizer;

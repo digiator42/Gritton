@@ -1,8 +1,8 @@
 use crate::http::form::FormData;
 use crate::http::request::Request;
 use crate::http::response::Cookie;
-use crate::routing::engine::infra::Infra;
-use crate::routing::engine::ShieldResult;
+use crate::routing::infra::Infra;
+use crate::routing::ShieldResult;
 use crate::security::cookies::CookieJar;
 use crate::security::errors::ShieldError;
 use crate::security::jwt::Claims;
@@ -119,7 +119,7 @@ impl RequestContext {
     /// The remainder captured by a trailing catch-all route (`/**` or `:*`):
     pub fn catch_all(&self) -> Option<&str> {
         self.params
-            .get(crate::routing::engine::CATCH_ALL_PARAM)
+            .get(crate::routing::CATCH_ALL_PARAM)
             .map(|s| s.as_str())
     }
 

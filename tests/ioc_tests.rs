@@ -114,7 +114,7 @@ pub struct PlainFieldContainer {
 
 #[test]
 fn test_wire_container_components_and_marker() {
-    use gritton::routing::engine::{RequestContext, Router};
+    use gritton::routing::{RequestContext, Router};
 
     fn assert_wire_injectable<T: gritton::core::ioc::GritWireInjectable>() {}
     assert_wire_injectable::<MockTestService>();
@@ -159,7 +159,7 @@ async fn strict_b(_logger: Arc<MockLogger>) -> gritton::prelude::Response {
 
 #[test]
 fn test_typed_router_isolates_containers() {
-    use gritton::routing::engine::Router;
+    use gritton::routing::Router;
 
     let a = Arc::new(RouteContainerA {
         db: Arc::new(MockDatabase { url: "a".into() }),
@@ -187,7 +187,7 @@ pub struct CtxWiredController {
 
 #[test]
 fn test_wire_from_ctx_uses_router_then_context() {
-    use gritton::routing::engine::{RequestContext, Router};
+    use gritton::routing::{RequestContext, Router};
 
     let container = Arc::new(GlobalTestContainer {
         db: Arc::new(MockDatabase { url: "router".into() }),

@@ -1,6 +1,6 @@
 use crate::root::layout::main_layout;
 use gritton::http::response::Response;
-use gritton::routing::engine::RequestContext;
+use gritton::routing::RequestContext;
 use gritton::security::xss::Sanitizer;
 use maud::html;
 

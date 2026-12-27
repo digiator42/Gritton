@@ -11,7 +11,7 @@ use gritton::futures::future::FutureExt;
 use gritton::http::request::HttpMethod;
 use gritton::http::response::Response;
 use gritton::middleware::{AfterRequestHook, Middleware, MiddlewareResult};
-use gritton::routing::engine::{RequestContext, Router};
+use gritton::routing::{RequestContext, Router};
 use gritton::security::xss::Sanitizer;
 use gritton::testing::WsTestServer;
 use std::sync::{Arc, Mutex};

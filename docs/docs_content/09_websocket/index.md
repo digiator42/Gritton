@@ -25,7 +25,7 @@ pub struct ChatMessage {
 ```rust
 use gritton::prelude::*;
 use gritton::routing::websocket::{WebSocketHandler, WsSink, WsError, BoxedWsFuture};
-use gritton::routing::engine::RequestContext;
+use gritton::routing::RequestContext;
 
 struct EchoHandler;
 

@@ -332,8 +332,8 @@ pub fn expand_http_method(
     Ok(quote! {
         #input_fn
 
-        #vis fn #wrapper_name(ctx: gritton::routing::engine::RequestContext) -> gritton::futures::future::BoxFuture<'static, gritton::http::response::Response> {
-            use gritton::routing::engine::IntoResponse;
+        #vis fn #wrapper_name(ctx: gritton::routing::RequestContext) -> gritton::futures::future::BoxFuture<'static, gritton::http::response::Response> {
+            use gritton::routing::IntoResponse;
             use gritton::futures::future::FutureExt;
 
             #(#dependency_resolutions)*
@@ -346,7 +346,7 @@ pub fn expand_http_method(
         }
 
         gritton::inventory::submit! {
-            gritton::routing::engine::AutoRoute {
+            gritton::routing::AutoRoute {
                 path: #path,
                 method: gritton::http::request::HttpMethod::#http_method_ident,
                 handler: #wrapper_name,
@@ -606,10 +606,10 @@ pub fn expand_controller(attr: TokenStream, item: TokenStream) -> Result<TokenSt
                 };
 
                 inventory_submissions.push(quote! {
-                    fn #wrapper_name(ctx: ::gritton::routing::engine::RequestContext)
+                    fn #wrapper_name(ctx: ::gritton::routing::RequestContext)
                         -> ::gritton::futures::future::BoxFuture<'static, ::gritton::http::response::Response>
                     {
-                        use ::gritton::routing::engine::IntoResponse;
+                        use ::gritton::routing::IntoResponse;
                         use ::gritton::futures::future::FutureExt;
 
                         #(#dispatch_checks)*
@@ -622,7 +622,7 @@ pub fn expand_controller(attr: TokenStream, item: TokenStream) -> Result<TokenSt
                     }
 
                     gritton::inventory::submit! {
-                        gritton::routing::engine::AutoRoute {
+                        gritton::routing::AutoRoute {
                             path: #combined_path,
                             method: gritton::http::request::HttpMethod::#http_method_ident,
                             handler: #wrapper_name,

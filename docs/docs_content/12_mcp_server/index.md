@@ -28,7 +28,7 @@ is the schema the client sees.
 
 ```rust
 use gritton::mcp_tool;
-use gritton::routing::engine::RequestContext;
+use gritton::routing::RequestContext;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -80,7 +80,7 @@ Resources return their body as a `String`. They take no arguments, or the reques
 
 ```rust
 use gritton::mcp_resource;
-use gritton::routing::engine::RequestContext;
+use gritton::routing::RequestContext;
 
 #[mcp_resource(uri = "gritton://config", mime_type = "application/json")]
 async fn read_config(_ctx: &RequestContext) -> Result<String, String> {

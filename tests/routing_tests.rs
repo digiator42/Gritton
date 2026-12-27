@@ -1,7 +1,7 @@
 use gritton::futures::future::FutureExt;
 use gritton::http::request::{HttpMethod, Request};
 use gritton::http::response::Response;
-use gritton::routing::engine::{RequestContext, Router, RoutingResult};
+use gritton::routing::{RequestContext, Router, RoutingResult};
 use gritton::security::xss::Sanitizer;
 use std::collections::HashMap;
 

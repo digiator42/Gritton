@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = [
+    "dependency_injection/dynamic",
+    "dependency_injection/trait_bound",
+    "cyperflow/backend",
+    "gritjira/backend",
+    "LuxShield/backend",
+    "*",
+]
+exclude = [
+    "acc",
+    "cyperflow",
+    "gritjira",
+    "LuxShield",
+]

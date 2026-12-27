@@ -1,5 +1,5 @@
 use crate::http::response::Response;
-use crate::routing::engine::{RequestContext, Router};
+use crate::routing::{RequestContext, Router};
 use crate::security::filter_chain::{
     ChainOutcome, SecurityChainRegistration, SecurityChainResult, SecurityFilterChain,
 };

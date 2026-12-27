@@ -1,5 +1,5 @@
 use crate::http::request::HttpMethod;
-use crate::routing::engine::RequestContext;
+use crate::routing::RequestContext;
 use std::sync::Arc;
 
 /// One parsed segment of an Ant-style path pattern.

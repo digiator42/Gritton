@@ -7,7 +7,7 @@ use crate::mcp::engine::{parse_message, McpDispatch, McpEngine};
 use crate::mcp::protocol::{JsonRpcResponse, McpError};
 use crate::mcp::registry::registry;
 use crate::mcp::session::{sessions, McpSession};
-use crate::routing::engine::RequestContext;
+use crate::routing::RequestContext;
 use serde_json::{json, Value};
 use std::sync::Arc;
 

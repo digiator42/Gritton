@@ -243,7 +243,7 @@ Turn any function into an AI agent tool with `#[mcp_tool]`, `#[mcp_resource]` an
 
 ```rust
 use gritton::mcp_tool;
-use gritton::routing::engine::RequestContext;
+use gritton::routing::RequestContext;
 use serde_json::Value;
 
 #[mcp_tool(

@@ -1,5 +1,5 @@
 use super::handler::IntoHandler;
-use crate::{http::request::HttpMethod, routing::engine::Handler};
+use crate::{http::request::HttpMethod, routing::Handler};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone)]

@@ -2,52 +2,12 @@ use std::collections::HashMap;
 
 use crate::{
     http::sse::SseStream,
+    http::static_file,
     security::xss::{SafeHtml, Sanitizer},
-    utils::fs,
 };
 use serde::Serialize;
 
-#[derive(Debug, Clone)]
-pub enum SameSite {
-    Strict,
-    Lax,
-    None,
-}
-
-#[derive(Debug, Clone)]
-pub struct Cookie {
-    pub name: String,
-    pub value: String,
-    pub max_age: u64,    // In seconds
-    pub http_only: bool, // Prevents JS access
-    pub secure: bool,    // Only sent over HTTPS
-    pub same_site: SameSite,
-}
-
-impl Cookie {
-    pub fn new(name: &str, value: &str) -> Self {
-        Cookie {
-            name: name.to_string(),
-            value: value.to_string(),
-            max_age: 3600,               // Default to 1 hour
-            http_only: true,             // Default to True
-            secure: true,                // Default to True
-            same_site: SameSite::Strict, // Default to Strict
-        }
-    }
-
-    /// Allows disabling the HTTPS requirement for local development testing
-    pub fn set_secure(mut self, secure: bool) -> Self {
-        self.secure = secure;
-        self
-    }
-
-    /// Allows changing SameSite restrictions (e.g., Lax for easier local redirection testing)
-    pub fn set_same_site(mut self, same_site: SameSite) -> Self {
-        self.same_site = same_site;
-        self
-    }
-}
+pub use super::cookie::{Cookie, SameSite};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u16)]
@@ -548,7 +508,7 @@ impl Response {
             // Never reached: `handle_connection` intercepts streaming bodies and
             // pumps them onto the socket instead of calling `resolve`.
             ResponseBody::Stream(_) => (Vec::new(), "text/event-stream".to_string()),
-            ResponseBody::StaticFile(path) => fs::serve_static(path).unwrap_or_else(|_| {
+            ResponseBody::StaticFile(path) => static_file::serve_static(path).unwrap_or_else(|_| {
                 (
                     Sanitizer::trust("<h1>404 File Not Found</h1>")
                         .as_bytes()

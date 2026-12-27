@@ -1,7 +1,7 @@
 //! WebSocket transport: route resolution, per-connection plumbing, and the
 //! handler trait that application code implements.
 
-use crate::routing::engine::RequestContext;
+use crate::routing::RequestContext;
 use crate::security::xss::UntrustedString;
 use futures_util::stream::SplitSink;
 use futures_util::{SinkExt, StreamExt};

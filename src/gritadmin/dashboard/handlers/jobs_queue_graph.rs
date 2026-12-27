@@ -1,6 +1,6 @@
 use crate::core::event_bus::EventBusGraph;
 use crate::http::response::Response;
-use crate::routing::engine::RequestContext;
+use crate::routing::RequestContext;
 
 pub async fn handle_events_jobs_dashboard(ctx: RequestContext) -> Response {
     let is_htmx = ctx.req.has_header("hx-request");

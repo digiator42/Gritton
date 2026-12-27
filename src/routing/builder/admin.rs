@@ -1,4 +1,4 @@
-use crate::routing::engine::Router;
+use crate::routing::Router;
 use crate::routing::AutoRoute;
 use crate::{http::HttpMethod, info};
 use colored::*;
@@ -438,8 +438,8 @@ impl Router {
 
     #[cfg(feature = "swagger")]
     pub(crate) fn register_swagger_routes(&mut self) {
-        use crate::core::swagger::spec::generate_openapi_spec;
-        use crate::core::swagger::ui::render_swagger_ui;
+        use crate::openapi::spec::generate_openapi_spec;
+        use crate::openapi::ui::render_swagger_ui;
         use crate::database::repository::registry::AdminHandlerFn;
         use crate::http::request::HttpMethod;
         use crate::security::xss::Sanitizer;

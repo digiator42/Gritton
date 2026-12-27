@@ -32,7 +32,7 @@
 //! #     fn on_message(
 //! #         &self,
 //! #         msg: String,
-//! #         _ctx: &gritton::routing::engine::RequestContext,
+//! #         _ctx: &gritton::routing::RequestContext,
 //! #         ws: gritton::routing::websocket::WsSink,
 //! #     ) -> gritton::routing::websocket::BoxedWsFuture {
 //! #         Box::pin(async move { let _ = ws.send_text(msg); })
@@ -53,7 +53,7 @@ use crate::deps::tokio_tungstenite::tungstenite::protocol::Role;
 use crate::deps::tokio_tungstenite::tungstenite::Message;
 use crate::deps::tokio_tungstenite::WebSocketStream;
 use crate::http::handle_connection;
-use crate::routing::engine::Router;
+use crate::routing::Router;
 
 /// A fixed, well-formed `Sec-WebSocket-Key`.
 ///

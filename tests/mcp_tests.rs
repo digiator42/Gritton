@@ -10,7 +10,7 @@ use gritton::mcp::prompt::McpPromptArgument;
 use gritton::mcp::protocol::{JsonRpcRequest, McpError};
 use gritton::mcp::registry::registry;
 use gritton::mcp::{McpEngine, McpPromptMessage as PromptMessage, McpTool, McpToolSchema};
-use gritton::routing::engine::{Infra, RequestContext};
+use gritton::routing::{Infra, RequestContext};
 use gritton::{mcp_prompt, mcp_resource, mcp_tool};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -681,7 +681,7 @@ fn tool_errors_map_onto_protocol_variants() {
 #[test]
 fn the_mcp_endpoints_are_mounted_on_the_router() {
     use gritton::http::HttpMethod;
-    use gritton::routing::engine::{Router, RoutingResult};
+    use gritton::routing::{Router, RoutingResult};
 
     let router = Router::new();
 
@@ -708,7 +708,7 @@ fn the_mcp_endpoints_are_mounted_on_the_router() {
 #[test]
 fn an_unsupported_mcp_verb_is_rejected() {
     use gritton::http::HttpMethod;
-    use gritton::routing::engine::{Router, RoutingResult};
+    use gritton::routing::{Router, RoutingResult};
 
     let router = Router::new();
     assert!(matches!(
@@ -720,7 +720,7 @@ fn an_unsupported_mcp_verb_is_rejected() {
 /// The prefix is configurable so an app can move the surface off `/mcp`.
 #[test]
 fn the_mcp_prefix_is_overridable() {
-    use gritton::routing::engine::builder::mcp;
+    use gritton::routing::builder::mcp;
 
     // The env var is process-global, so this asserts the default and the
     // normalisation rules rather than racing other tests over the variable.

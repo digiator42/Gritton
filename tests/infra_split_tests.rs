@@ -6,7 +6,7 @@ use gritton::deps::tokio::runtime::Runtime;
 use gritton::http::request::HttpMethod;
 use gritton::http::response::HttpStatus;
 use gritton::prelude::*;
-use gritton::routing::engine::{IntoHandler, RoutingResult};
+use gritton::routing::{IntoHandler, RoutingResult};
 use std::collections::HashMap;
 use std::sync::Arc;
 

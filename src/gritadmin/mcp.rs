@@ -14,7 +14,7 @@ use crate::http::response::{HttpStatus, Response};
 use crate::mcp::audit::audit;
 use crate::mcp::protocol::McpError;
 use crate::mcp::registry::registry;
-use crate::routing::engine::RequestContext;
+use crate::routing::RequestContext;
 
 /// Where a capability manager toggle posts to.
 pub const TOGGLE_PATH: &str = "/admin/mcp/api/toggle";

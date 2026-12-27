@@ -1,7 +1,7 @@
 use crate::components::{InvoiceService, PaymentService, AppConfig};
 use gritton::http::response::HttpStatus;
 use gritton::prelude::*;
-use gritton::routing::engine::ShieldResult;
+use gritton::routing::ShieldResult;
 use gritton::GritComponent;
 use serde_json::json;
 use std::sync::Arc;

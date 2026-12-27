@@ -7,7 +7,7 @@ use crate::mcp::protocol::{
 use crate::mcp::registry::registry;
 use crate::mcp::schema::validate;
 use crate::mcp::session::McpSession;
-use crate::routing::engine::RequestContext;
+use crate::routing::RequestContext;
 use serde_json::{json, Map, Value};
 use std::sync::Arc;
 use std::time::Instant;

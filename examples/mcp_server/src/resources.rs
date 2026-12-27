@@ -1,5 +1,5 @@
 use gritton::mcp_resource;
-use gritton::routing::engine::RequestContext;
+use gritton::routing::RequestContext;
 
 #[mcp_resource(
     uri = "gritton://incidents/recent",

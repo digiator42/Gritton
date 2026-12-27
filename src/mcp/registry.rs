@@ -3,7 +3,7 @@ use crate::mcp::prompt::McpPromptRegistration;
 use crate::mcp::resource::McpResourceRegistration;
 use crate::mcp::schema::McpToolSchema;
 use crate::mcp::tool::{resolve_schema, McpTool, McpToolFn, McpToolRegistration};
-use crate::routing::engine::RequestContext;
+use crate::routing::RequestContext;
 use dashmap::DashMap;
 use serde::Serialize;
 use serde_json::Value;

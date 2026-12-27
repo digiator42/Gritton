@@ -9,7 +9,7 @@ use gritton::{
     inject,
     middleware::AuthMiddleware,
     prelude::*,
-    routing::engine::BoxedResponse,
+    routing::BoxedResponse,
     GritComponent, GritWire, WireContainer,
 };
 

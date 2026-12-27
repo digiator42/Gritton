@@ -1,7 +1,7 @@
 use crate::core::event_bus::{EventRegistration, GritEvent, GritEventHandler};
 use crate::core::logger::{self, log_request_summary, LogLevel};
 use crate::middleware::{AfterRequestHook, Middleware};
-use crate::routing::engine::Router;
+use crate::routing::Router;
 use crate::routing::RequestContext;
 use sea_orm::DatabaseConnection;
 use std::sync::Arc;

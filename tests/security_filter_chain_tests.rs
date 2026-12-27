@@ -9,7 +9,7 @@ use gritton::futures::future::FutureExt;
 use gritton::http::request::HttpMethod;
 use gritton::http::response::Response;
 use gritton::middleware::{Middleware, MiddlewareResult};
-use gritton::routing::engine::{RequestContext, Router};
+use gritton::routing::{RequestContext, Router};
 use gritton::routing::matcher::RequestMatcher;
 use gritton::security::filter_chain::{
     AccessDeniedHandler, AccessRule, AuthenticationEntryPoint, FilterResult, SecurityFilter,

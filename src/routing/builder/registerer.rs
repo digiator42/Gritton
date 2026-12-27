@@ -1,6 +1,6 @@
 use crate::http::request::HttpMethod;
-use crate::routing::engine::route::RouteTarget;
-use crate::routing::engine::{Router};
+use crate::routing::route::RouteTarget;
+use crate::routing::{Router};
 use crate::routing::IntoHandler;
 
 impl Router {

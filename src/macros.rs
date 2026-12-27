@@ -180,7 +180,7 @@ macro_rules! ws_handler {
 
             fn on_connect(
                 &self,
-                ctx: &$crate::routing::engine::RequestContext,
+                ctx: &$crate::routing::RequestContext,
                 ws: &$crate::routing::websocket::WsSink,
             ) -> $crate::routing::websocket::BoxedWsFuture {
                 #[allow(unused_mut, unused_variables)]
@@ -195,7 +195,7 @@ macro_rules! ws_handler {
             fn on_message(
                 &self,
                 msg: Self::Message,
-                ctx: &$crate::routing::engine::RequestContext,
+                ctx: &$crate::routing::RequestContext,
                 ws: $crate::routing::websocket::WsSink,
             ) -> $crate::routing::websocket::BoxedWsFuture {
                 #[allow(unused_mut, unused_variables)]
@@ -209,7 +209,7 @@ macro_rules! ws_handler {
 
             fn on_close(
                 &self,
-                ctx: &$crate::routing::engine::RequestContext,
+                ctx: &$crate::routing::RequestContext,
                 ws: &$crate::routing::websocket::WsSink,
             ) -> $crate::routing::websocket::BoxedWsFuture {
                 #[allow(unused_mut, unused_variables)]
@@ -224,7 +224,7 @@ macro_rules! ws_handler {
             fn on_error(
                 &self,
                 err: $crate::routing::websocket::WsError,
-                ctx: &$crate::routing::engine::RequestContext,
+                ctx: &$crate::routing::RequestContext,
                 ws: &$crate::routing::websocket::WsSink,
             ) -> $crate::routing::websocket::BoxedWsFuture {
                 #[allow(unused_mut, unused_variables)]
@@ -280,7 +280,7 @@ macro_rules! declare_security_caps {
 
             // Automatically submit this layout metadata to our dashboard registry!
             gritton::inventory::submit! {
-                $crate::routing::engine::route::CapabilityRegistration {
+                $crate::routing::route::CapabilityRegistration {
                     name: std::stringify!($cap),
                     allowed_roles: &[ $( std::stringify!($role) ),* ],
                 }

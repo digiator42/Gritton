@@ -9,7 +9,7 @@ Gritton provides convenient built-in role checking methods directly on `RequestC
 > 💡 ShieldResult<T> is `Result<T, ShieldError>`
 
 ```rust
-use gritton::routing::engine::ShieldResult;
+use gritton::routing::ShieldResult;
 use gritton::security::errors::ShieldError;
 
 #[post("/login")]
