@@ -1,9 +1,9 @@
-use gritshield::http::response::HttpStatus;
-use gritshield::middleware::{
+use gritton::http::response::HttpStatus;
+use gritton::middleware::{
     AuthMiddleware, CorsMiddleware, IPBlacklistMiddleware, RateLimitMiddleware,
 };
-use gritshield::prelude::*;
-use gritshield::security::rate_limit::RateLimiter;
+use gritton::prelude::*;
+use gritton::security::rate_limit::RateLimiter;
 use serde_json::json;
 use std::time::Duration;
 
@@ -48,7 +48,7 @@ async fn main() {
         .add_middleware(CorsMiddleware::new(vec!["http://localhost:5173".to_string()]))
         .add_middleware(auth);
 
-    Shield::build().port("8080").router(router).launch();
+    Gritton::build().port("8080").router(router).launch();
 }
 
 pub struct HealthController;

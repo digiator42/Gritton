@@ -1,8 +1,8 @@
 use chrono::{Duration, Utc};
-use gritshield::GritSanitizer;
-use gritshield::deps::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
-use gritshield::http::response::HttpStatus;
-use gritshield::{
+use gritton::GritSanitizer;
+use gritton::deps::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
+use gritton::http::response::HttpStatus;
+use gritton::{
     database::{repository::GritRepository, PageRequest, Sort},
     prelude::*,
 };

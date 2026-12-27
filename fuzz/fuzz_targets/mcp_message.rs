@@ -1,6 +1,6 @@
 #![no_main]
 
-use gritshield::mcp::engine::parse_message;
+use gritton::mcp::engine::parse_message;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {

@@ -1,4 +1,4 @@
-use gritshield::GritAdmin;
+use gritton::GritAdmin;
 use sea_orm::DatabaseConnection;
 
 // GritAdmin derives Repository slug "product" from this type's name.

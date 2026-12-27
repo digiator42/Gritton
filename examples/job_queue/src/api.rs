@@ -1,9 +1,9 @@
 use crate::activity;
 use crate::events::OrderPlaced;
 use crate::jobs::{AlwaysFailsJob, FlakyChargeJob, SendInvoiceJob};
-use gritshield::http::response::HttpStatus;
-use gritshield::deps::serde::{Deserialize, Serialize};
-use gritshield::prelude::*;
+use gritton::http::response::HttpStatus;
+use gritton::deps::serde::{Deserialize, Serialize};
+use gritton::prelude::*;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 

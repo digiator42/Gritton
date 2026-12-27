@@ -2,8 +2,8 @@
 name = "di_compile_time"
 version = "0.1.0"
 edition = "2021"
-description = "GritShield compile-time dependency injection example."
+description = "Gritton compile-time dependency injection example."
 
 [dependencies]
-gritshield = { path = "../../../", default-features = false }
+gritton = { path = "../../../", default-features = false }
 tokio = { version = "1.0", features = ["full"] }

@@ -1,6 +1,6 @@
 # 🌐 HTTP Macros
 
-This is a quick reference of GritShield HTTP macros that combine **routing** with **compile-time dependency injection** and **OpenAPI documentation**.
+This is a quick reference of Gritton HTTP macros that combine **routing** with **compile-time dependency injection** and **OpenAPI documentation**.
 
 you need to check:
 
@@ -90,7 +90,7 @@ pub async fn create_user(ctx: RequestContext) -> Response {
 
 ```rust
 
-use gritshield::GritSchema;
+use gritton::GritSchema;
 use serde::Deserialize;
 
 #[derive(GritSchema, Deserialize)]

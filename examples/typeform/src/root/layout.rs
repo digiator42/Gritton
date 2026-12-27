@@ -1,4 +1,4 @@
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 pub const BASE_CSS: &str = r#"
 :root{--ink:#1f2430;--muted:#6b7280;--accent:#4f46e5;--line:#e5e7eb;--bg:#fafafa;--surface:#ffffff;--code-bg:#eef0ff;--err:#dc2626}
@@ -50,7 +50,7 @@ pub async fn main_layout(title: &str, content: Markup, ctx: &RequestContext) -> 
                     (content)
                 }
                 footer {
-                    p.muted { "Crafted with gritshield 0.3 — every page runs through root::layout::main_layout via the render! macro." }
+                    p.muted { "Crafted with gritton 0.3 — every page runs through root::layout::main_layout via the render! macro." }
                 }
             }
         }

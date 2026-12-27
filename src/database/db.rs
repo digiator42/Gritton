@@ -56,16 +56,16 @@ impl DbConfig {
     }
 }
 
-/// Core Database Manager for GritShield
+/// Core Database Manager for Gritton
 pub struct DbManager;
 
 impl DbManager {
     /// Connects to the database using configured framework safeguards
     pub async fn connect(config: DbConfig) -> Result<Arc<DatabaseConnection>, DbErr> {
-        info!("[GRITSHIELD] Initializing secure database cluster link...");
+        info!("[GRITTON] Initializing secure database cluster link...");
 
         let database_url = if config.url.trim().is_empty() {
-            warn!("[GRITSHIELD] DATABASE_URL is empty, falling back to in-memory SQLite.");
+            warn!("[GRITTON] DATABASE_URL is empty, falling back to in-memory SQLite.");
             "sqlite::memory:".to_string()
         } else {
             config.url.clone()
@@ -81,14 +81,14 @@ impl DbManager {
             .sqlx_logging(true); // Enable telemetry logging for security audits
 
         let connection = Database::connect(opt).await?;
-        info!("[GRITSHIELD] Database connection pool online and verified.");
+        info!("[GRITTON] Database connection pool online and verified.");
 
         // --- BOOTSTRAP INTERNAL REPOSITORIES ---
         #[cfg(feature = "admin")]
         {
             if let Err(err_msg) = ensure_internal_audit_log_table(&connection).await {
                 crate::error!(
-                    "[GRITSHIELD-FATAL] Failed to register core admin constraints: {}",
+                    "[GRITTON-FATAL] Failed to register core admin constraints: {}",
                     err_msg
                 );
                 return Err(DbErr::Custom(err_msg));
@@ -97,7 +97,7 @@ impl DbManager {
 
         // Framework responsibility: Run pending structural schema changes
         if let Err(e) = Self::run_pending_migrations(&connection).await {
-            error!("[GRITSHIELD] Migration failure warning: {}", e);
+            error!("[GRITTON] Migration failure warning: {}", e);
         }
 
         Ok(Arc::new(connection))
@@ -110,19 +110,19 @@ impl DbManager {
             return Ok(()); // No migrations directory found, skip silently
         }
 
-        info!("[GRITSHIELD] Checking schema migration ledgers...");
+        info!("[GRITTON] Checking schema migration ledgers...");
         let backend = db.get_database_backend();
 
         // 1. Ensure the framework's tracking ledger table exists
         let create_table_sql = match backend {
             sea_orm::DatabaseBackend::MySql => {
-                "CREATE TABLE IF NOT EXISTS gritshield_migrations (
+                "CREATE TABLE IF NOT EXISTS gritton_migrations (
                     version VARCHAR(255) PRIMARY KEY,
                     applied_at BIGINT NOT NULL
                 );"
             }
             _ => {
-                "CREATE TABLE IF NOT EXISTS gritshield_migrations (
+                "CREATE TABLE IF NOT EXISTS gritton_migrations (
                     version TEXT PRIMARY KEY,
                     applied_at BIGINT NOT NULL
                 );"
@@ -152,7 +152,7 @@ impl DbManager {
 
             // Check if this file version has already been executed
             let check_sql = format!(
-                "SELECT 1 FROM gritshield_migrations WHERE version = '{}';",
+                "SELECT 1 FROM gritton_migrations WHERE version = '{}';",
                 file_name.replace("'", "''")
             );
 
@@ -194,7 +194,7 @@ impl DbManager {
                 .unwrap()
                 .as_secs();
             let log_sql = format!(
-                "INSERT INTO gritshield_migrations (version, applied_at) VALUES ('{}', {});",
+                "INSERT INTO gritton_migrations (version, applied_at) VALUES ('{}', {});",
                 file_name.replace("'", "''"),
                 now
             );
@@ -209,7 +209,7 @@ impl DbManager {
             );
         }
 
-        debug!("[GRITSHIELD] Database schema sync finalized.");
+        debug!("[GRITTON] Database schema sync finalized.");
         Ok(())
     }
 }
@@ -287,7 +287,7 @@ pub async fn ensure_internal_audit_log_table(db: &DatabaseConnection) -> Result<
         // If it does not exist, build the vendor-dialect matching DDL syntax from the Entity definition
         if !_table_exists {
             crate::debug!(
-            "[GRITSHIELD] Internal table 'audit_logs' missing. Structural bootstrap initialized."
+            "[GRITTON] Internal table 'audit_logs' missing. Structural bootstrap initialized."
         );
 
             // Sea-ORM Schema builder handles native type mappings dynamically (Json -> JSON/TEXT, NaiveDateTime -> TIMESTAMP, etc.)
@@ -300,12 +300,12 @@ pub async fn ensure_internal_audit_log_table(db: &DatabaseConnection) -> Result<
                 .await
                 .map_err(|e| {
                     format!(
-                        "Failed to dynamically establish GritShield framework auto-audit table: {}",
+                        "Failed to dynamically establish Gritton framework auto-audit table: {}",
                         e
                     )
                 })?;
 
-            crate::info!("[GRITSHIELD] Successfully synchronized framework internal audit tracking table.");
+            crate::info!("[GRITTON] Successfully synchronized framework internal audit tracking table.");
         }
     }
 

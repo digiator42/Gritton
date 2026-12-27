@@ -52,7 +52,7 @@ pub struct McpToolRegistration {
     /// Produces the fully-resolved schema. A function rather than a `Value`
     /// because the schema is assembled at runtime, not in a const context.
     pub input_schema: fn() -> Value,
-    /// The GritShield role a caller must hold. `None` means unrestricted.
+    /// The Gritton role a caller must hold. `None` means unrestricted.
     pub required_role: Option<&'static str>,
     /// Whether the tool starts live, before any admin toggle.
     pub enabled_by_default: bool,

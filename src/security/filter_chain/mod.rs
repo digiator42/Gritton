@@ -1,4 +1,4 @@
-//! Spring-Security-style filter chains for GritShield.
+//! Spring-Security-style filter chains for Gritton.
 //!
 //! A [`SecurityFilterChain`] groups filters and authorization rules behind a
 //! request matcher. The router walks chains in registration order; the first
@@ -19,7 +19,7 @@
 //! each chain states its own matcher, filters, rules, and exception handling.
 //!
 //! ```rust,no_run,ignore
-//! use gritshield::prelude::*;
+//! use gritton::prelude::*;
 //!
 //! let api = SecurityFilterChain::builder()
 //!     .name("api")

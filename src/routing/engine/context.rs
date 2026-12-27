@@ -378,7 +378,7 @@ impl RequestContext {
         }
     }
 
-    /// Extracts the cached role string natively out of GritShield's hybrid state store.
+    /// Extracts the cached role string natively out of Gritton's hybrid state store.
     /// Prioritizes stateful session storage, falling back seamlessly to stateless JWT claims.
     pub fn get_user_role(&self) -> Option<String> {
         // Check stateful session storage first

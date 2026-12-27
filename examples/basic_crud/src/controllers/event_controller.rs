@@ -1,6 +1,6 @@
-use gritshield::deps::async_trait;
-use gritshield::http::Response;
-use gritshield::{
+use gritton::deps::async_trait;
+use gritton::http::Response;
+use gritton::{
     controller, core::event_bus::GritEventHandler, event, routing::RequestContext, GritEvent,
 };
 use serde::{Deserialize, Serialize};

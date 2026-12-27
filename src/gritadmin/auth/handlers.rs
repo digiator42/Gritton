@@ -24,7 +24,7 @@ pub async fn render_login_page(ctx: RequestContext) -> Response {
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>GritShield Administrative Core</title>
+            <title>Gritton Administrative Core</title>
             <style>
                 body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
                 .login-card { background: #1e293b; padding: 2.5rem; border-radius: 12px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3); width: 100%; max-width: 400px; border: 1px solid #334155; }
@@ -40,7 +40,7 @@ pub async fn render_login_page(ctx: RequestContext) -> Response {
         </head>
         <body>
             <div class="login-card">
-                <h2>GritShield Engine</h2>
+                <h2>Gritton Engine</h2>
                 <form id="loginForm">
                     <div class="form-group">
                         <label for="username">Administrative Username</label>

@@ -1,7 +1,7 @@
-use gritshield::http::request::{HttpMethod, Request};
-use gritshield::http::response::{reason_phrase, Cookie, Response};
-use gritshield::security::xss::Sanitizer;
-use gritshield::security::xss::UntrustedString;
+use gritton::http::request::{HttpMethod, Request};
+use gritton::http::response::{reason_phrase, Cookie, Response};
+use gritton::security::xss::Sanitizer;
+use gritton::security::xss::UntrustedString;
 use std::collections::HashMap;
 
 #[test]
@@ -38,14 +38,14 @@ fn test_response_status_and_header_emission() {
     let mut response = Response::ok(Sanitizer::trust("Execution safe"));
     response
         .headers
-        .push(("X-Shield-Defended".to_string(), "True".to_string()));
+        .push(("X-Gritton-Defended".to_string(), "True".to_string()));
     response = response.with_cookie(Cookie::new("session_token", "abc123secret"));
 
     assert_eq!(response.status, 200);
     assert!(response
         .headers
         .iter()
-        .any(|(key, value)| { key == "X-Shield-Defended" && value == "True" }));
+        .any(|(key, value)| { key == "X-Gritton-Defended" && value == "True" }));
     assert_eq!(response.cookies.len(), 1);
 }
 
@@ -172,7 +172,7 @@ fn test_middleware_multi_value_headers_are_preserved() {
 
 #[test]
 fn test_method_not_allowed_status_is_available_to_catch_handlers() {
-    use gritshield::http::response::HttpStatus;
+    use gritton::http::response::HttpStatus;
 
     // A `#[catch(status = 405)]` handler has to build its response through
     // `Response::json`, which takes an `HttpStatus` rather than a bare number.
@@ -187,7 +187,7 @@ fn test_method_not_allowed_status_is_available_to_catch_handlers() {
         .headers
         .iter()
         .any(|(k, v)| k == "Allow" && v == "PUT, PATCH, DELETE"));
-    assert!(matches!(response.body, gritshield::http::response::ResponseBody::Json(_)));
+    assert!(matches!(response.body, gritton::http::response::ResponseBody::Json(_)));
 }
 
 // ==============================================================================
@@ -316,9 +316,9 @@ fn test_resolved_content_type_is_used_when_no_header_is_set() {
 }
 
 fn parse_raw(data: &[u8]) -> Result<Request, String> {
-    use gritshield::deps::tokio::io::AsyncWriteExt;
-    use gritshield::deps::tokio::net::{TcpListener, TcpStream};
-    use gritshield::deps::tokio::runtime::Runtime;
+    use gritton::deps::tokio::io::AsyncWriteExt;
+    use gritton::deps::tokio::net::{TcpListener, TcpStream};
+    use gritton::deps::tokio::runtime::Runtime;
 
     let owned = data.to_vec();
     Runtime::new().unwrap().block_on(async {

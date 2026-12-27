@@ -1,7 +1,7 @@
 use crate::activity;
-use gritshield::deps::serde::{Deserialize, Serialize};
-use gritshield::event;
-use gritshield::GritEvent;
+use gritton::deps::serde::{Deserialize, Serialize};
+use gritton::event;
+use gritton::GritEvent;
 use std::sync::Arc;
 
 #[derive(GritEvent, Clone, Serialize, Deserialize)]

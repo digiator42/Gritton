@@ -11,16 +11,16 @@
 //!   handshake validation and subprotocol negotiation all live there and a
 //!   `run()`-only test cannot see them.
 
-use gritshield::deps::futures_util::{SinkExt, StreamExt};
-use gritshield::deps::serde::{Deserialize, Serialize};
-use gritshield::deps::tokio_tungstenite::tungstenite::Message;
-use gritshield::deps::tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
-use gritshield::routing::engine::RequestContext;
-use gritshield::routing::websocket::{
+use gritton::deps::futures_util::{SinkExt, StreamExt};
+use gritton::deps::serde::{Deserialize, Serialize};
+use gritton::deps::tokio_tungstenite::tungstenite::Message;
+use gritton::deps::tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
+use gritton::routing::engine::RequestContext;
+use gritton::routing::websocket::{
     BoxedWsFuture, WsConnection, WsError, WsOutgoing, WsSink, WebSocketHandler,
     register_ws_route, register_ws_route_with_subprotocols,
 };
-use gritshield::testing::{WsTestServer, TEST_WS_VERSION};
+use gritton::testing::{WsTestServer, TEST_WS_VERSION};
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -105,7 +105,7 @@ async fn spawn_server() -> (SocketAddr, UnboundedReceiver<Event>) {
 
     tokio::spawn(async move {
         let (stream, _) = listener.accept().await.unwrap();
-        let ws_stream = gritshield::deps::tokio_tungstenite::accept_async(stream)
+        let ws_stream = gritton::deps::tokio_tungstenite::accept_async(stream)
             .await
             .unwrap();
         let (conn, _sink) =
@@ -134,7 +134,7 @@ async fn next_text(rx: &mut ClientStream) -> String {
 async fn echo_is_delivered_before_the_client_disconnects() {
     let (addr, _events) = spawn_server().await;
 
-    let (mut ws, _resp) = gritshield::deps::tokio_tungstenite::connect_async(format!("ws://{}", addr))
+    let (mut ws, _resp) = gritton::deps::tokio_tungstenite::connect_async(format!("ws://{}", addr))
         .await
         .unwrap();
 
@@ -156,7 +156,7 @@ async fn echo_is_delivered_before_the_client_disconnects() {
 async fn connect_and_close_share_one_sink_identity() {
     let (addr, mut events) = spawn_server().await;
 
-    let (mut ws, _resp) = gritshield::deps::tokio_tungstenite::connect_async(format!("ws://{}", addr))
+    let (mut ws, _resp) = gritton::deps::tokio_tungstenite::connect_async(format!("ws://{}", addr))
         .await
         .unwrap();
 
@@ -187,7 +187,7 @@ async fn connect_and_close_share_one_sink_identity() {
 async fn malformed_payload_is_reported_to_on_error_and_the_survives() {
     let (addr, mut events) = spawn_server().await;
 
-    let (mut ws, _resp) = gritshield::deps::tokio_tungstenite::connect_async(format!("ws://{}", addr))
+    let (mut ws, _resp) = gritton::deps::tokio_tungstenite::connect_async(format!("ws://{}", addr))
         .await
         .unwrap();
 
@@ -223,10 +223,10 @@ async fn sink_ids_are_unique_per_connection() {
     let (addr_a, _events_a) = spawn_server().await;
     let (addr_b, _events_b) = spawn_server().await;
 
-    let (mut a, _) = gritshield::deps::tokio_tungstenite::connect_async(format!("ws://{}", addr_a))
+    let (mut a, _) = gritton::deps::tokio_tungstenite::connect_async(format!("ws://{}", addr_a))
         .await
         .unwrap();
-    let (mut b, _) = gritshield::deps::tokio_tungstenite::connect_async(format!("ws://{}", addr_b))
+    let (mut b, _) = gritton::deps::tokio_tungstenite::connect_async(format!("ws://{}", addr_b))
         .await
         .unwrap();
 
@@ -609,7 +609,7 @@ impl WebSocketHandler for OrderedEcho {
 
 // The `ws_handler!` macro has to keep producing a handler whose `on_error` gets
 // the connection's sink, and whose optional hooks are all wired up.
-gritshield::ws_handler!(
+gritton::ws_handler!(
     MacroHandler,
     message = Chat,
     on_connect = |_ctx: &RequestContext, ws: &WsSink| {

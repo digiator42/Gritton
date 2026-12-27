@@ -1,8 +1,8 @@
 use crate::components::{InvoiceService, PaymentService, AppConfig};
-use gritshield::http::response::HttpStatus;
-use gritshield::prelude::*;
-use gritshield::routing::engine::ShieldResult;
-use gritshield::GritComponent;
+use gritton::http::response::HttpStatus;
+use gritton::prelude::*;
+use gritton::routing::engine::ShieldResult;
+use gritton::GritComponent;
 use serde_json::json;
 use std::sync::Arc;
 
@@ -49,6 +49,6 @@ impl BillingController {
 
     #[get("/graph")]
     pub async fn graph() -> Response {
-        Response::ok(gritshield::core::ioc::AutoWire::export_mermaid())
+        Response::ok(gritton::core::ioc::AutoWire::export_mermaid())
     }
 }

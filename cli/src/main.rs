@@ -1,4 +1,4 @@
-// gritshield_cli/src/main.rs
+// gritton_cli/src/main.rs
 use clap::{Parser, Subcommand};
 use dialoguer::Select;
 use heck::{AsPascalCase, AsSnakeCase};
@@ -11,7 +11,7 @@ mod migration_runner;
 use crate::migration_runner::MigrationRunner;
 
 #[derive(Parser)]
-#[command(name = "gritshield")]
+#[command(name = "gritton")]
 #[command(about = "ProtectionEngine Firewall & CLI", long_about = None)]
 struct Cli {
     #[command(subcommand)]
@@ -124,7 +124,7 @@ fn create_project(name: &str, enable_admin: bool, enable_swagger: bool) {
     let base_path = Path::new(name);
 
     println!(
-        "\x1b[36m🚀 Creating project '{}' under GritShield architecture...\x1b[0m",
+        "\x1b[36m🚀 Creating project '{}' under Gritton architecture...\x1b[0m",
         name
     );
 
@@ -210,7 +210,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-gritshield = {{ version = "0.2.2"{features_attr} }}
+gritton = {{ version = "0.2.2"{features_attr} }}
 tokio = {{ version = "1.0", features = ["full"] }}
 maud = "0.25"
 serde = {{ version = "1.0", features = ["derive"] }}
@@ -232,7 +232,7 @@ chrono = {{ version = "0.4", features = ["serde"] }}
         "pub mod info;\n",
     );
 
-    let info_ctrl = r#"use gritshield::prelude::*;
+    let info_ctrl = r#"use gritton::prelude::*;
 
 pub struct ApiController;
 
@@ -241,7 +241,7 @@ impl ApiController {
 
     #[get("/info")]
     pub async fn system_info(_ctx: RequestContext) -> Response {
-        Response::ok("GritShield Engine Core Node Online.")
+        Response::ok("Gritton Engine Core Node Online.")
     }
 
     #[get("/health")]
@@ -267,7 +267,7 @@ impl ApiController {
     // Write placeholder security caps module
     write_file(
         &base_path.join("src/security/caps.rs"),
-        r#"use gritshield::declare_security_caps;
+        r#"use gritton::declare_security_caps;
 
 // Define your capability tokens below, e.g. `pub struct ManageBilling;`
 
@@ -280,7 +280,7 @@ declare_security_caps! {
     // Write main.rs with appropriate database configuration
     let main_rs = if db_selection == 4 {
         // No database mode
-        r#"use gritshield::prelude::*;
+        r#"use gritton::prelude::*;
 
 mod controllers;
 mod models;
@@ -297,15 +297,15 @@ async fn serve_static(ctx: RequestContext) -> Response {
 #[launch]
 async fn main() {
     let router = Router::new();
-    Shield::build()
+    Gritton::build()
         .router(router)
         .launch();
 }
 "#
     } else {
         // With database
-        r#"use gritshield::prelude::*;
-use gritshield::database::db::{DbConfig, DbManager};
+        r#"use gritton::prelude::*;
+use gritton::database::db::{DbConfig, DbManager};
 use std::sync::Arc;
 
 mod controllers;
@@ -317,7 +317,7 @@ mod security;
 #[get("/")]
 async fn index(_ctx: RequestContext) -> Response {
     Response::ok(Sanitizer::trust(
-        "<h1>Shield Operational</h1><p>GritShield application is successfully running.</p>",
+        "<h1>Gritton Operational</h1><p>Gritton application is successfully running.</p>",
     ))
 }
 
@@ -334,7 +334,7 @@ async fn main() {
         .mount_db(shared_db);
 
     // Run server
-    Shield::build()
+    Gritton::build()
         .mount_db(shared_db)
         .router(router)
         .launch();
@@ -388,7 +388,7 @@ fn generate_controller(name: &str) {
     }
 
     let template = format!(
-        r#"use gritshield::prelude::*;
+        r#"use gritton::prelude::*;
 
 pub struct {struct_name};
 
@@ -467,7 +467,7 @@ fn generate_model(name: &str) {
 
     let template = format!(
         r#"use chrono::NaiveDateTime;
-use gritshield::{{GritModel, GritRelation}};
+use gritton::{{GritModel, GritRelation}};
 use sea_orm::entity::prelude::*;
 use serde::{{Serialize, Deserialize}};
 
@@ -529,8 +529,8 @@ fn generate_repository(name: &str) {
 
     let template = format!(
         r#"use crate::models::{model}::*;
-use gritshield::{{database::TxnRepository, GritAdmin, GritComponent}};
-use gritshield::database::repository::transaction::CURRENT_TXN;
+use gritton::{{database::TxnRepository, GritAdmin, GritComponent}};
+use gritton::database::repository::transaction::CURRENT_TXN;
 use sea_orm::{{ActiveModelTrait, ConnectionTrait, DatabaseConnection, DbErr, EntityTrait}};
 
 #[derive(Clone, GritAdmin, GritComponent)]
@@ -593,7 +593,7 @@ fn generate_component(name: &str) {
     }
 
     let template = format!(
-        r#"use gritshield::{{GritComponent, prelude::*}};
+        r#"use gritton::{{GritComponent, prelude::*}};
 use std::sync::Arc;
 
 #[derive(Clone, GritComponent)]
@@ -644,7 +644,7 @@ fn generate_event(name: &str) {
     }
 
     let template = format!(
-        r#"use gritshield::{{event, GritEvent, prelude::*}};
+        r#"use gritton::{{event, GritEvent, prelude::*}};
 use serde::{{Deserialize, Serialize}};
 use std::sync::Arc;
 
@@ -698,7 +698,7 @@ fn generate_job(name: &str) {
     }
 
     let template = format!(
-        r#"use gritshield::{{job, GritJob}};
+        r#"use gritton::{{job, GritJob}};
 use serde::{{Deserialize, Serialize}};
 use std::time::Duration;
 
@@ -751,7 +751,7 @@ fn generate_interceptor(name: &str) {
     }
 
     let template = format!(
-        r#"use gritshield::core::aop::{{Interceptor, InvocationContext, BoxFuture}};
+        r#"use gritton::core::aop::{{Interceptor, InvocationContext, BoxFuture}};
 use sea_orm::{{DatabaseConnection, DbErr}};
 use sea_orm_migration::async_trait::async_trait;
 use std::time::Instant;
@@ -803,8 +803,8 @@ fn generate_catch(status: u16) {
     }
 
     let template = format!(
-        r#"use gritshield::catch;
-use gritshield::prelude::*;
+        r#"use gritton::catch;
+use gritton::prelude::*;
 
 #[catch(status = {status})]
 pub async fn handle_{status_lower}(ctx: RequestContext) -> Response {{
@@ -840,7 +840,7 @@ fn generate_caps(name: &str) {
     }
 
     let template = format!(
-        r#"use gritshield::declare_security_caps;
+        r#"use gritton::declare_security_caps;
 
 // Capability tokens — declare your security primitives here.
 // Each capability is backed by a zero-sized marker type.
@@ -974,19 +974,19 @@ fn run_migration(direction: &MigrationDirection, file: &Option<String>) {
 // 🔍 DIAGNOSTICS COMMAND
 // =========================================================================
 fn run_diag(dot: bool, mermaid: bool) {
-    println!("\x1b[36m🔍 GritShield Diagnostics\x1b[0m\n");
+    println!("\x1b[36m🔍 Gritton Diagnostics\x1b[0m\n");
 
     if dot {
         println!("\x1b[33m[DOT] Dependency Injection Graph (Graphviz)\x1b[0m");
-        println!("   Run this in your project context where gritshield is a dependency:");
-        println!("     use gritshield::core::ioc::AutoWire;");
+        println!("   Run this in your project context where gritton is a dependency:");
+        println!("     use gritton::core::ioc::AutoWire;");
         println!("     print!(\"{{}}\", AutoWire::export_dot());");
     }
 
     if mermaid {
         println!("\x1b[33m[MERMAID] Dependency Injection Graph (Markdown)\x1b[0m");
-        println!("   Run this in your project context where gritshield is a dependency:");
-        println!("     use gritshield::core::ioc::AutoWire;");
+        println!("   Run this in your project context where gritton is a dependency:");
+        println!("     use gritton::core::ioc::AutoWire;");
         println!("     print!(\"{{}}\", AutoWire::export_mermaid());");
     }
 

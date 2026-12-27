@@ -1,16 +1,16 @@
-GritShield provides RBAC through session user IDs and middleware.
+Gritton provides RBAC through session user IDs and middleware.
 
 ## Session-Based RBAC
 
-GritShield provides convenient built-in role checking methods directly on `RequestContext` for clean and secure authorization.
+Gritton provides convenient built-in role checking methods directly on `RequestContext` for clean and secure authorization.
 
 > ### First you need to store user roles in the session after login:
 >
 > 💡 ShieldResult<T> is `Result<T, ShieldError>`
 
 ```rust
-use gritshield::routing::engine::ShieldResult;
-use gritshield::security::errors::ShieldError;
+use gritton::routing::engine::ShieldResult;
+use gritton::security::errors::ShieldError;
 
 #[post("/login")]
 async fn login(ctx: RequestContext) -> ShieldResult<Response> {
@@ -70,7 +70,7 @@ pub async fn operator_panel(ctx: RequestContext) -> ShieldResult<Response> {
 
 ## Dynamic Role Inheritance
 
-GritShield Allows you to define hierarchical relationships between roles (e.g., `Admin` inherits from `Manager`, which inherits from `Editor`).
+Gritton Allows you to define hierarchical relationships between roles (e.g., `Admin` inherits from `Manager`, which inherits from `Editor`).
 
 This system enables flexible and maintainable permission structures without hardcoding every role combination.
 
@@ -212,7 +212,7 @@ pub async fn admin_panel(ctx: RequestContext) -> Response {
 }
 ```
 
-GritShield checks the dynamic inheritance tree first if one is defined, then
+Gritton checks the dynamic inheritance tree first if one is defined, then
 falls back to the fixed role checks, giving you zero-boilerplate RBAC.
 
 The `role` attribute is enforced in the connection loop *before* your handler is
@@ -225,7 +225,7 @@ answered with:
 
 ## Runnable example
 
-[`examples/rbac_caps`](https://github.com/digiator42/GritShield/tree/main/examples/rbac_caps)
+[`examples/rbac_caps`](https://github.com/digiator42/Gritton/tree/main/examples/rbac_caps)
 logs in as five roles and measures the whole matrix - role attribute, inline
 `require_role` guard and capability tokens - with no database:
 

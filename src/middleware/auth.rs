@@ -282,7 +282,7 @@ impl Middleware for AuthMiddleware {
                     return MiddlewareResult::Error(Response::forbidden(
                         &std::collections::HashMap::from([(
                             "error",
-                            "GritShield: Anti-Forgery Token Validation Rejected.",
+                            "Gritton: Anti-Forgery Token Validation Rejected.",
                         )]),
                     ));
                 }

@@ -6,12 +6,12 @@
 //! asserted from the outside (what a caller observes) rather than from inside,
 //! because that is the surface that actually matters for security.
 
-use gritshield::mcp::prompt::McpPromptArgument;
-use gritshield::mcp::protocol::{JsonRpcRequest, McpError};
-use gritshield::mcp::registry::registry;
-use gritshield::mcp::{McpEngine, McpPromptMessage as PromptMessage, McpTool, McpToolSchema};
-use gritshield::routing::engine::{Infra, RequestContext};
-use gritshield::{mcp_prompt, mcp_resource, mcp_tool};
+use gritton::mcp::prompt::McpPromptArgument;
+use gritton::mcp::protocol::{JsonRpcRequest, McpError};
+use gritton::mcp::registry::registry;
+use gritton::mcp::{McpEngine, McpPromptMessage as PromptMessage, McpTool, McpToolSchema};
+use gritton::routing::engine::{Infra, RequestContext};
+use gritton::{mcp_prompt, mcp_resource, mcp_tool};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
@@ -181,7 +181,7 @@ async fn ping_no_args() -> Result<Value, String> {
 
 /// A resource whose body is produced at registration time.
 #[mcp_resource(
-    uri = "gritshield://test/build",
+    uri = "gritton://test/build",
     name = "Build info",
     description = "The build this test binary came from",
     mime_type = "text/plain"
@@ -191,7 +191,7 @@ async fn build_info() -> Result<String, String> {
 }
 
 #[mcp_resource(
-    uri = "gritshield://test/secret",
+    uri = "gritton://test/secret",
     name = "Secret",
     description = "Role-gated resource",
     required_role = "SuperAdmin",
@@ -227,7 +227,7 @@ async fn triage(args: Value) -> Result<Vec<PromptMessage>, String> {
 
 fn ctx_with_role(role: &str) -> RequestContext {
     let mut ctx = RequestContext::new();
-    let session = gritshield::security::session::Session {
+    let session = gritton::security::session::Session {
         id: "test-session".to_string(),
         data: [
             ("role".to_string(), role.to_string()),
@@ -295,7 +295,7 @@ fn required_roles_are_carried_onto_the_registry() {
 
 #[test]
 fn the_macro_registers_resources_and_prompts() {
-    assert!(registry().resource("gritshield://test/build").is_some());
+    assert!(registry().resource("gritton://test/build").is_some());
     assert!(registry().prompt("triage").is_some());
 }
 
@@ -409,7 +409,7 @@ async fn ctx_and_infra_tool_dispatches_together() {
 
 #[tokio::test]
 async fn trailing_di_db_tool_dispatches() {
-    gritshield::core::ioc::AutoWire::component(TestDb {
+    gritton::core::ioc::AutoWire::component(TestDb {
         label: "test-db".to_string(),
     });
 
@@ -465,7 +465,7 @@ async fn arguments_are_validated_before_the_handler_runs() {
     .await;
 
     let error = dispatch.response.unwrap().error.unwrap();
-    assert_eq!(error.code, gritshield::mcp::protocol::error_codes::SCHEMA_VIOLATION);
+    assert_eq!(error.code, gritton::mcp::protocol::error_codes::SCHEMA_VIOLATION);
 }
 
 #[tokio::test]
@@ -496,7 +496,7 @@ async fn rbac_is_enforced_on_execution() {
     .await;
 
     let error = dispatch.response.unwrap().error.unwrap();
-    assert_eq!(error.code, gritshield::mcp::protocol::error_codes::FORBIDDEN);
+    assert_eq!(error.code, gritton::mcp::protocol::error_codes::FORBIDDEN);
 }
 
 // ============================================================
@@ -512,12 +512,12 @@ async fn resources_are_listed_and_readable() {
         .iter()
         .filter_map(|r| r["uri"].as_str())
         .collect();
-    assert!(uris.contains(&"gritshield://test/build"));
+    assert!(uris.contains(&"gritton://test/build"));
 
     let read = dispatch(
         "Admin",
         "resources/read",
-        json!({ "uri": "gritshield://test/build" }),
+        json!({ "uri": "gritton://test/build" }),
     )
     .await;
 
@@ -532,12 +532,12 @@ async fn reading_a_role_gated_resource_is_denied() {
     let dispatch = McpEngine::dispatch(
         ctx_with_role("Admin"),
         None,
-        request("resources/read", json!({ "uri": "gritshield://test/secret" })),
+        request("resources/read", json!({ "uri": "gritton://test/secret" })),
     )
     .await;
 
     let error = dispatch.response.unwrap().error.unwrap();
-    assert_eq!(error.code, gritshield::mcp::protocol::error_codes::FORBIDDEN);
+    assert_eq!(error.code, gritton::mcp::protocol::error_codes::FORBIDDEN);
 }
 
 #[tokio::test]
@@ -586,7 +586,7 @@ async fn a_prompt_missing_a_required_argument_fails() {
     let error = dispatch.response.unwrap().error.unwrap();
     assert_eq!(
         error.code,
-        gritshield::mcp::protocol::error_codes::INVALID_PARAMS
+        gritton::mcp::protocol::error_codes::INVALID_PARAMS
     );
     assert!(
         error.message.contains("summary"),
@@ -634,7 +634,7 @@ fn the_trait_based_path_still_works_for_stateful_tools() {
         prefix: String,
     }
 
-    #[gritshield::deps::sea_orm_migration::async_trait::async_trait]
+    #[gritton::deps::sea_orm_migration::async_trait::async_trait]
     impl McpTool for Prefixed {
         fn schema(&self) -> McpToolSchema {
             McpToolSchema::new("prefixed_echo", "Echoes with a prefix", json!({
@@ -650,7 +650,7 @@ fn the_trait_based_path_still_works_for_stateful_tools() {
         }
     }
 
-    let registry = gritshield::mcp::registry::McpRegistry::bootstrap();
+    let registry = gritton::mcp::registry::McpRegistry::bootstrap();
     registry.register_tool(Arc::new(Prefixed {
         prefix: ">> ".to_string(),
     }));
@@ -680,8 +680,8 @@ fn tool_errors_map_onto_protocol_variants() {
 /// this asserts the mount itself rather than the handler bodies.
 #[test]
 fn the_mcp_endpoints_are_mounted_on_the_router() {
-    use gritshield::http::HttpMethod;
-    use gritshield::routing::engine::{Router, RoutingResult};
+    use gritton::http::HttpMethod;
+    use gritton::routing::engine::{Router, RoutingResult};
 
     let router = Router::new();
 
@@ -707,8 +707,8 @@ fn the_mcp_endpoints_are_mounted_on_the_router() {
 /// client learns its verb is wrong instead of that the path is missing.
 #[test]
 fn an_unsupported_mcp_verb_is_rejected() {
-    use gritshield::http::HttpMethod;
-    use gritshield::routing::engine::{Router, RoutingResult};
+    use gritton::http::HttpMethod;
+    use gritton::routing::engine::{Router, RoutingResult};
 
     let router = Router::new();
     assert!(matches!(
@@ -720,7 +720,7 @@ fn an_unsupported_mcp_verb_is_rejected() {
 /// The prefix is configurable so an app can move the surface off `/mcp`.
 #[test]
 fn the_mcp_prefix_is_overridable() {
-    use gritshield::routing::engine::builder::mcp;
+    use gritton::routing::engine::builder::mcp;
 
     // The env var is process-global, so this asserts the default and the
     // normalisation rules rather than racing other tests over the variable.

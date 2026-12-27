@@ -5,7 +5,7 @@ The `#[catch]` macro allows you to define custom error handlers for specific HTT
 ## Basic Usage
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 #[catch(status = 404)]
 async fn not_found_handler(ctx: RequestContext) -> Response {

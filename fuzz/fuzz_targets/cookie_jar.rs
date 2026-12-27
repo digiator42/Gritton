@@ -1,7 +1,7 @@
 #![no_main]
 
-use gritshield::http::response::Cookie;
-use gritshield::security::cookies::CookieJar;
+use gritton::http::response::Cookie;
+use gritton::security::cookies::CookieJar;
 use libfuzzer_sys::fuzz_target;
 
 const KEY: &str = "fuzz-signing-key";

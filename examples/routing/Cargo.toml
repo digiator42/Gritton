@@ -2,10 +2,10 @@
 name = "routing"
 version = "0.1.0"
 edition = "2021"
-description = "GritShield routing developer guide: controllers, path params, route priority, custom middleware and error handling."
+description = "Gritton routing developer guide: controllers, path params, route priority, custom middleware and error handling."
 
 [dependencies]
-gritshield = { path = "../../", default-features = false }
+gritton = { path = "../../", default-features = false }
 
 tokio = { version = "1.0", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }

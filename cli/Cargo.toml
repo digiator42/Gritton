@@ -1,17 +1,17 @@
 [package]
-name = "gritshield_cli"
+name = "gritton_cli"
 version = "0.2.0"
 edition = "2021"
 authors = ["Ahmed Hassan"]
-description = "Command line interface tool for scaffolding secure web engines under the GritShield framework."
+description = "Command line interface tool for scaffolding secure web engines under the Gritton framework."
 license = "Apache-2.0"
-repository = "https://github.com/digiator42/gritshield"
+repository = "https://github.com/digiator42/gritton"
 readme = "readme.md"
-keywords = ["cli", "scaffold", "generator", "gritshield", "web"]
+keywords = ["cli", "scaffold", "generator", "gritton", "web"]
 categories = ["development-tools::cargo-plugins", "command-line-utilities"]
 
 [[bin]]
-name = "gritshield"
+name = "gritton"
 path = "src/main.rs"
 
 [dependencies]

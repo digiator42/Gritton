@@ -172,7 +172,7 @@ mod tests {
     use super::*;
     use crate::security::jwt::Claims;
 
-    const SECRET: &str = "gritshield-mcp-unit-test-secret";
+    const SECRET: &str = "gritton-mcp-unit-test-secret";
 
     #[test]
     fn a_non_bearer_authorization_scheme_is_rejected() {

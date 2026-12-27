@@ -2,10 +2,10 @@
 name = "openapi_swagger"
 version = "0.1.0"
 edition = "2021"
-description = "GritShield OpenAPI/Swagger developer guide: documenting routes and request bodies without writing a spec."
+description = "Gritton OpenAPI/Swagger developer guide: documenting routes and request bodies without writing a spec."
 
 [dependencies]
-gritshield = { path = "../../", features = ["swagger"] }
+gritton = { path = "../../", features = ["swagger"] }
 
 tokio = { version = "1.0", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }

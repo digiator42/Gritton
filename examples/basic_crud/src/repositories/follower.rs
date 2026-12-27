@@ -1,4 +1,4 @@
-use gritshield::GritAdmin;
+use gritton::GritAdmin;
 
 #[derive(GritAdmin)]
 #[repository(

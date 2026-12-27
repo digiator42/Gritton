@@ -1,5 +1,5 @@
-use gritshield::http::request::HttpMethod;
-use gritshield::prelude::*;
+use gritton::http::request::HttpMethod;
+use gritton::prelude::*;
 use lazy_static::lazy_static;
 use maud::{html, Markup, PreEscaped};
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
@@ -67,7 +67,7 @@ pub async fn handler(ctx: RequestContext) -> Response {
     // Render the full page with root-level sidebar
     let page_content = render_documentation_layout(doc_subpath, &title, content_html, sidebar_html);
 
-    render!(ctx, "GritShield Documentation", page_content)
+    render!(ctx, "Gritton Documentation", page_content)
 }
 
 /// Converts a clean URL path to filesystem path with numbered prefixes
@@ -390,4 +390,4 @@ fn render_not_found_content(slug: &str, sidebar_items: &[(String, String, usize)
     html_content
 }
 
-gritshield::register_page!(HttpMethod::GET, handler);
+gritton::register_page!(HttpMethod::GET, handler);

@@ -1,4 +1,4 @@
-GritShield provides built-in WebSocket support using a trait-based handler system with lifecycle hooks, automatic JSON message serialization, and path parameter extraction.
+Gritton provides built-in WebSocket support using a trait-based handler system with lifecycle hooks, automatic JSON message serialization, and path parameter extraction.
 
 ## Overview
 
@@ -9,7 +9,7 @@ WebSockets are registered using the `register_ws!` macro with a handler function
 ### 1. Define Your Message Type
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -23,9 +23,9 @@ pub struct ChatMessage {
 ### 2. Implement WebSocketHandler
 
 ```rust
-use gritshield::prelude::*;
-use gritshield::routing::websocket::{WebSocketHandler, WsSink, WsError, BoxedWsFuture};
-use gritshield::routing::engine::RequestContext;
+use gritton::prelude::*;
+use gritton::routing::websocket::{WebSocketHandler, WsSink, WsError, BoxedWsFuture};
+use gritton::routing::engine::RequestContext;
 
 struct EchoHandler;
 
@@ -69,7 +69,7 @@ impl WebSocketHandler for EchoHandler {
 ```rust
 register_ws!("/ws/echo", |stream, ctx| {
     let handler = EchoHandler;
-    let (conn, _sink) = gritshield::routing::websocket::WsConnection::new(handler, ctx);
+    let (conn, _sink) = gritton::routing::websocket::WsConnection::new(handler, ctx);
     conn.run(stream)
 });
 ```
@@ -81,7 +81,7 @@ Extract dynamic path parameters using `ctx.ws_param()`:
 ```rust
 register_ws!("/ws/room/:room", |stream, ctx| {
     let handler = RoomHandler;
-    let (conn, _sink) = gritshield::routing::websocket::WsConnection::new(handler, ctx);
+    let (conn, _sink) = gritton::routing::websocket::WsConnection::new(handler, ctx);
     conn.run(stream)
 });
 

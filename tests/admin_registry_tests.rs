@@ -13,12 +13,12 @@
 
 #![cfg(feature = "admin")]
 
-use gritshield::database::repository::registry::{ModelMetadata, ADMIN_REGISTRY};
+use gritton::database::repository::registry::{ModelMetadata, ADMIN_REGISTRY};
 use sea_orm::DatabaseConnection;
 
 mod models {
     pub mod widget {
-        use gritshield::{GritModel, GritRelation};
+        use gritton::{GritModel, GritRelation};
         use sea_orm::entity::prelude::*;
         use serde::{Deserialize, Serialize};
 
@@ -40,7 +40,7 @@ mod models {
 
 mod repositories {
     pub mod widget {
-        use gritshield::GritAdmin;
+        use gritton::GritAdmin;
 
         #[derive(Clone, GritAdmin)]
         #[repository(searchable = ["label"], grid_columns = ["id", "label"])]

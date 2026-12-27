@@ -1,6 +1,6 @@
-use gritshield::http::response::HttpStatus;
-use gritshield::prelude::*;
-use gritshield::GritSanitizer;
+use gritton::http::response::HttpStatus;
+use gritton::prelude::*;
+use gritton::GritSanitizer;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 

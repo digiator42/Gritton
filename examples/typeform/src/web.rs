@@ -1,11 +1,11 @@
 use std::time::Duration;
 
-use gritshield::deps::async_trait;
-use gritshield::http::response::HttpStatus;
-use gritshield::http::{Cookie, SameSite};
-use gritshield::middleware::{AfterRequestHook, Middleware, MiddlewareResult};
-use gritshield::prelude::*;
-use gritshield::render;
+use gritton::deps::async_trait;
+use gritton::http::response::HttpStatus;
+use gritton::http::{Cookie, SameSite};
+use gritton::middleware::{AfterRequestHook, Middleware, MiddlewareResult};
+use gritton::prelude::*;
+use gritton::render;
 use serde_json::{json, Map, Value};
 
 use crate::model::{validate_definition, FormDef};
@@ -64,7 +64,7 @@ pub async fn home(ctx: RequestContext) -> Response {
     let forms = store::list_forms();
     render!(ctx, "FormForge", html! {
         h1 { "Multi-step forms with conditional validation" }
-        p.muted { "Every form is stored in memory, validated server-side on each step, and served by gritshield 0.3." }
+        p.muted { "Every form is stored in memory, validated server-side on each step, and served by gritton 0.3." }
         h2 { "Forms" }
         @if forms.is_empty() {
             p { "No forms yet — " a href="/new" { "create your first one" } " in about a minute." }

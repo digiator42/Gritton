@@ -1,7 +1,7 @@
 use crate::models::user;
-use gritshield::database::TxnRepository;
-use gritshield::{database::repository::transaction::CURRENT_TXN, transactional, GritAdmin};
-use gritshield::{intercept, GritComponent};
+use gritton::database::TxnRepository;
+use gritton::{database::repository::transaction::CURRENT_TXN, transactional, GritAdmin};
+use gritton::{intercept, GritComponent};
 use sea_orm::ActiveModelTrait;
 use sea_orm::EntityTrait;
 use sea_orm::{ConnectionTrait, DatabaseConnection, DatabaseTransaction, DbErr, DeleteResult};

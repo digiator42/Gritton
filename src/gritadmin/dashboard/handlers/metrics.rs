@@ -233,7 +233,7 @@ pub async fn admin_metrics_html_handler(ctx: RequestContext) -> Response {
 pub async fn admin_security_matrix_view_handler(ctx: RequestContext) -> Response {
     let current_user_authenticated = ctx.claims.is_some();
 
-    // Extract GritShield Atomic Performance Metrics
+    // Extract Gritton Atomic Performance Metrics
     let total_blocked_ips = ctx.telemetry.total_blocked_ips.load(Ordering::Relaxed);
     let total_rate_limited_reqs = ctx
         .telemetry

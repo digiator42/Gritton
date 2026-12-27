@@ -1,9 +1,9 @@
 mod models;
 mod repositories;
 
-use gritshield::core::logger::LogLevel;
-use gritshield::database::db::{ensure_internal_audit_log_table, DbConfig, DbManager};
-use gritshield::prelude::*;
+use gritton::core::logger::LogLevel;
+use gritton::database::db::{ensure_internal_audit_log_table, DbConfig, DbManager};
+use gritton::prelude::*;
 
 use sea_orm::{ConnectionTrait, DatabaseConnection, Statement};
 
@@ -36,7 +36,7 @@ async fn main() {
         .mount_logger(LogLevel::Info)
         .mount_db(db.clone());
 
-    Shield::build().port("8082").router(router).launch();
+    Gritton::build().port("8082").router(router).launch();
 }
 
 async fn create_schema(db: &DatabaseConnection) {

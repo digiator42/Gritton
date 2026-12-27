@@ -1,6 +1,6 @@
 # Transaction Management & Interceptors
 
-GritShield provides clean, declarative transaction management and AOP method interception via the `#[transactional]` and `#[intercept]` attribute macros, powered by task-local context propagation.
+Gritton provides clean, declarative transaction management and AOP method interception via the `#[transactional]` and `#[intercept]` attribute macros, powered by task-local context propagation.
 
 ## Key Features
 
@@ -20,7 +20,7 @@ GritShield provides clean, declarative transaction management and AOP method int
 Rust
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 use sea_orm::{ActiveModelTrait, DatabaseConnection, DbErr, Set, EntityTrait};
 use crate::models::user;
 
@@ -58,8 +58,8 @@ Implement the `Interceptor` trait to execute logic before or after method execut
 Rust
 
 ```rust
-use gritshield::core::aop::{BoxFuture, Interceptor, InvocationContext};
-use gritshield::deps::async_trait;
+use gritton::core::aop::{BoxFuture, Interceptor, InvocationContext};
+use gritton::deps::async_trait;
 use sea_orm::DbErr;
 
 pub struct AuditLogger;
@@ -176,7 +176,7 @@ UserService::create_user()
 `#[intercept]` and `#[transactional]` are **not** re-exported in the prelude:
 
 ```rust
-use gritshield::{intercept, transactional};
+use gritton::{intercept, transactional};
 ```
 
 Both macros only work on `async` methods of a struct that has a field named

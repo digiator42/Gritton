@@ -1,6 +1,6 @@
-use gritshield::http::response::HttpStatus;
-use gritshield::prelude::*;
-use gritshield::{GritWire, WireContainer};
+use gritton::http::response::HttpStatus;
+use gritton::prelude::*;
+use gritton::{GritWire, WireContainer};
 
 #[derive(Clone)]
 pub struct DatabasePool {
@@ -25,7 +25,7 @@ pub struct AppConfig {
 impl AppConfig {
     pub fn from_env() -> Self {
         Self {
-            app_name: std::env::var("APP_NAME").unwrap_or_else(|_| "gritshield-demo".into()),
+            app_name: std::env::var("APP_NAME").unwrap_or_else(|_| "gritton-demo".into()),
         }
     }
 }
@@ -121,7 +121,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         service,
     });
 
-    Shield::build()
+    Gritton::build()
         .port("8095")
         .router(Router::with_container(container))
         .launch();

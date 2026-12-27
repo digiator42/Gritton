@@ -1,7 +1,7 @@
 #![no_main]
 
-use gritshield::database::repository::jql::{CustomQuerySpec, JqlCompiler};
-use gritshield::deps::sea_orm::DbBackend;
+use gritton::database::repository::jql::{CustomQuerySpec, JqlCompiler};
+use gritton::deps::sea_orm::DbBackend;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {

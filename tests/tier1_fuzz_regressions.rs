@@ -1,11 +1,11 @@
 //! Regression tests for crashes / logic bugs found by the Tier-1 fuzz targets
 //! in `fuzz/fuzz_targets/` (jql, jwt_verify, cookie_jar, mcp_message, mcp_schema).
 
-use gritshield::database::repository::jql::{CustomQuerySpec, JqlCompiler};
-use gritshield::deps::sea_orm::DbBackend;
-use gritshield::http::response::Cookie;
-use gritshield::security::cookies::CookieJar;
-use gritshield::security::jwt::{Claims, JwtHandler};
+use gritton::database::repository::jql::{CustomQuerySpec, JqlCompiler};
+use gritton::deps::sea_orm::DbBackend;
+use gritton::http::response::Cookie;
+use gritton::security::cookies::CookieJar;
+use gritton::security::jwt::{Claims, JwtHandler};
 
 #[test]
 fn jql_valid_query_still_parses_and_compiles() {

@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 mod tests {
-    use gritshield::database::TxnRepository;
+    use gritton::database::TxnRepository;
 use sea_orm::ConnectionTrait;
     use sea_orm::PaginatorTrait;
     use crate::{
@@ -34,7 +34,7 @@ use sea_orm::ConnectionTrait;
 
         // Insert initial valid user
         service
-            .create_user(1, "alice@gritshield.com".to_string())
+            .create_user(1, "alice@gritton.com".to_string())
             .await
             .expect("First insert should succeed");
 
@@ -45,7 +45,7 @@ use sea_orm::ConnectionTrait;
         // Attempt to insert a user with duplicate Primary Key (ID: 1)
         // This will trigger a DB execution failure inside `#[transactional]`
         let result = service
-            .create_user(1, "bob@gritshield.com".to_string())
+            .create_user(1, "bob@gritton.com".to_string())
             .await;
 
         // VERIFICATION 1: The service method returned an Error

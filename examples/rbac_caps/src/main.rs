@@ -2,9 +2,9 @@ mod api;
 mod auth;
 mod security;
 
-use gritshield::http::response::HttpStatus;
-use gritshield::middleware::AuthMiddleware;
-use gritshield::prelude::*;
+use gritton::http::response::HttpStatus;
+use gritton::middleware::AuthMiddleware;
+use gritton::prelude::*;
 use serde_json::json;
 
 const PUBLIC_PATHS: &[&str] = &["/", "/api/ping", "/auth/login"];
@@ -51,5 +51,5 @@ async fn main() {
         .add_role_inheritance("Manager", vec!["Viewer"])
         .add_middleware(auth);
 
-    Shield::build().port("8084").router(router).launch();
+    Gritton::build().port("8084").router(router).launch();
 }

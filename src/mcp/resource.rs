@@ -73,7 +73,7 @@ impl McpResourceRegistration {
             "mimeType": self.mime_type,
         });
         if let Some(role) = self.required_role {
-            descriptor["_gritshield"] = json!({ "requiredRole": role });
+            descriptor["_gritton"] = json!({ "requiredRole": role });
         }
         descriptor
     }
@@ -86,7 +86,7 @@ mod tests {
     #[test]
     fn descriptors_expose_the_wire_field_names() {
         let reg = McpResourceRegistration {
-            uri: "gritshield://system/diagnostics",
+            uri: "gritton://system/diagnostics",
             name: "Diagnostics",
             description: "Live framework counters",
             mime_type: "application/json",
@@ -95,14 +95,14 @@ mod tests {
         };
 
         let descriptor = reg.to_descriptor();
-        assert_eq!(descriptor["uri"], json!("gritshield://system/diagnostics"));
+        assert_eq!(descriptor["uri"], json!("gritton://system/diagnostics"));
         assert_eq!(descriptor["mimeType"], json!("application/json"));
-        assert_eq!(descriptor["_gritshield"]["requiredRole"], json!("Admin"));
+        assert_eq!(descriptor["_gritton"]["requiredRole"], json!("Admin"));
     }
 
     #[test]
     fn json_contents_are_pretty_printed_with_the_json_mime() {
-        let contents = McpResourceContents::json("gritshield://x", &json!({ "a": 1 }));
+        let contents = McpResourceContents::json("gritton://x", &json!({ "a": 1 }));
         assert_eq!(contents.mime_type, "application/json");
         assert!(contents.text.contains("\"a\": 1"));
     }

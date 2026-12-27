@@ -1,5 +1,5 @@
-use gritshield::action;
-use gritshield::prelude::*;
+use gritton::action;
+use gritton::prelude::*;
 use sea_orm::ConnectionTrait;
 
 /// Publish selected posts (sets status to "published")

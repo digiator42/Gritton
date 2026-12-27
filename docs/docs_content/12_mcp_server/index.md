@@ -1,6 +1,6 @@
 # 🤖 MCP Server - Developer Guide
 
-GritShield ships a native [Model Context Protocol](https://modelcontextprotocol.io) server, so Claude,
+Gritton ships a native [Model Context Protocol](https://modelcontextprotocol.io) server, so Claude,
 Codex, Cursor, or any other MCP client can use your service as a tool surface.
 
 Capabilities are declared on your own types and registered at compile time. There is no hand-written
@@ -27,8 +27,8 @@ is the schema the client sees.
 ## Declaring a tool
 
 ```rust
-use gritshield::mcp_tool;
-use gritshield::routing::engine::RequestContext;
+use gritton::mcp_tool;
+use gritton::routing::engine::RequestContext;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -79,10 +79,10 @@ malformed call is rejected at the protocol level rather than inside your busines
 Resources return their body as a `String`. They take no arguments, or the request context:
 
 ```rust
-use gritshield::mcp_resource;
-use gritshield::routing::engine::RequestContext;
+use gritton::mcp_resource;
+use gritton::routing::engine::RequestContext;
 
-#[mcp_resource(uri = "gritshield://config", mime_type = "application/json")]
+#[mcp_resource(uri = "gritton://config", mime_type = "application/json")]
 async fn read_config(_ctx: &RequestContext) -> Result<String, String> {
     Ok(r#"{"mode":"production"}"#.to_string())
 }
@@ -96,8 +96,8 @@ Prompts receive the whole argument payload and return the messages to inject. Ex
 parameter is accepted — raw or typed — and the return type must be `Vec<McpPromptMessage>`.
 
 ```rust
-use gritshield::mcp_prompt;
-use gritshield::mcp::prompt::McpPromptMessage;
+use gritton::mcp_prompt;
+use gritton::mcp::prompt::McpPromptMessage;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -272,7 +272,7 @@ deliberately, since the page can flip a capability off.
 
 ## Runnable example
 
-[`examples/mcp_server`](https://github.com/digiator42/GritShield/tree/main/examples/mcp_server) is a
+[`examples/mcp_server`](https://github.com/digiator42/Gritton/tree/main/examples/mcp_server) is a
 fully commented walkthrough — RBAC across several roles, a disabled destructive tool, resources, typed
 and raw prompts, client configuration, and the admin panel.
 

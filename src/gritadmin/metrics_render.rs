@@ -48,7 +48,7 @@ pub struct AppMetrics {
     pub system: SystemCpuRamMetrics,
     pub database: DatabasePoolMetrics,
     pub process: ProcessMetrics,
-    // --- GritShield Real-Time Telemetry ---
+    // --- Gritton Real-Time Telemetry ---
     pub active_connections: u64,
     pub total_blocked_ips: u64,
     pub total_rate_limited_reqs: u64,
@@ -212,10 +212,10 @@ pub fn render_metrics_dashboard(metrics: &AppMetrics) -> Markup {
                 }
             }
 
-            // --- GRITSHIELD CORE TELEMETRY TRACKER ---
+            // --- GRITTON CORE TELEMETRY TRACKER ---
             div class="bg-gray-950 border border-gray-800 rounded-xl p-4 space-y-3 shadow-md" {
                 div class="flex justify-between items-center" {
-                    span class="text-xxs font-mono uppercase text-gray-400 tracking-wider font-semibold" { "GritShield Network Guard Metrics" }
+                    span class="text-xxs font-mono uppercase text-gray-400 tracking-wider font-semibold" { "Gritton Network Guard Metrics" }
                     span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping" {}
                 }
 

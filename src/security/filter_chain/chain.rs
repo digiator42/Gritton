@@ -170,7 +170,7 @@ impl SecurityFilterChain {
 /// Fluent builder for a [`SecurityFilterChain`].
 ///
 /// ```rust,no_run,ignore
-/// use gritshield::prelude::*;
+/// use gritton::prelude::*;
 ///
 /// let chain = SecurityFilterChain::builder()
 ///     .name("api")

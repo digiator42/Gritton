@@ -23,7 +23,7 @@ Rust
 use async_trait::async_trait;
 use redis::AsyncCommands;
 use std::fmt::Debug;
-use gritshield::core::job_queue::{JobEnvelope, JobStorage};
+use gritton::core::job_queue::{JobEnvelope, JobStorage};
 
 #[derive(Clone)]
 pub struct RedisJobQueue {
@@ -121,7 +121,7 @@ Rust
 
 ```rust
 use std::time::Duration;
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 // 1. Define the Job Data Layout & Execution Logic
 #[derive(Serialize, Deserialize, GritJob)]
@@ -149,7 +149,7 @@ impl EmailController {
     #[post("/send")]
     pub async fn trigger_email(ctx: RequestContext) -> Response {
         let job = SendEmailJob {
-            recipient: "user_1@gritshield.io".to_string(),
+            recipient: "user_1@gritton.io".to_string(),
             template_id: "welcome_onboarding".to_string(),
         };
 

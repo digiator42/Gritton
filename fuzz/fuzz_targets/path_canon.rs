@@ -1,6 +1,6 @@
 #![no_main]
 
-use gritshield::http::request::{percent_decode, sanitize_path};
+use gritton::http::request::{percent_decode, sanitize_path};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {

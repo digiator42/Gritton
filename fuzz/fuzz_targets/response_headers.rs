@@ -1,7 +1,7 @@
 #![no_main]
 
-use gritshield::http::response::{Cookie, Response};
-use gritshield::security::xss::Sanitizer;
+use gritton::http::response::{Cookie, Response};
+use gritton::security::xss::Sanitizer;
 use libfuzzer_sys::fuzz_target;
 
 const ALLOWED_LINE_PREFIXES: &[&str] = &[

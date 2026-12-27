@@ -1,7 +1,7 @@
-use gritshield::core::logger::LogLevel;
-use gritshield::http::response::HttpStatus;
-use gritshield::prelude::*;
-use gritshield::GritSanitizer;
+use gritton::core::logger::LogLevel;
+use gritton::http::response::HttpStatus;
+use gritton::prelude::*;
+use gritton::GritSanitizer;
 use serde::{Deserialize, Serialize};
 
 #[derive(GritSchema, GritSanitizer, Serialize, Deserialize, Debug)]
@@ -51,7 +51,7 @@ impl UserController {
             Ok(user) => user,
             // Let the framework handler honour any registered catch handler.
             Err(e) => {
-                return gritshield::security::errors::default_framework_error_handler(ctx, e).await;
+                return gritton::security::errors::default_framework_error_handler(ctx, e).await;
             }
         };
         Response::json(
@@ -70,5 +70,5 @@ impl UserController {
 #[launch]
 async fn main() {
     let router = Router::new().mount_logger(LogLevel::Trace);
-    Shield::build().port("8083").router(router).launch();
+    Gritton::build().port("8083").router(router).launch();
 }

@@ -159,7 +159,7 @@ pub struct AutoRegisterHook {
     pub register_fn: fn(&GritContainer),
 }
 
-// Allow gritshield::inventory to collect these hooks across the entire codebase
+// Allow gritton::inventory to collect these hooks across the entire codebase
 crate::inventory::collect!(AutoRegisterHook);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -227,7 +227,7 @@ impl AutoWire {
         if let Err(errors) = Self::verify() {
             panic!(
                 "{} ({} missing dependenc{}):\n{}",
-                "GritShield DI graph is incomplete".bold().red(),
+                "Gritton DI graph is incomplete".bold().red(),
                 errors.len().to_string().bold().red(),
                 if errors.len() == 1 { "y" } else { "ies" },
                 errors.join("\n")

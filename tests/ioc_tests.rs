@@ -1,6 +1,6 @@
 use std::sync::Arc;
-use gritshield::core::ioc::AutoWire; 
-use gritshield::{GritComponent, WireContainer, GritWire};
+use gritton::core::ioc::AutoWire; 
+use gritton::{GritComponent, WireContainer, GritWire};
 
 // Mock Dependencies for Testing
 #[derive(Clone)]
@@ -24,8 +24,8 @@ pub struct MockService {
 #[test]
 fn test_dynamic_di_auto_wire_verification() {
     // Submit mock components using framework's provider macro
-    gritshield::inject!(MockDatabase, MockDatabase { url: "sqlite::memory:".into() });
-    gritshield::inject!(MockLogger, MockLogger);
+    gritton::inject!(MockDatabase, MockDatabase { url: "sqlite::memory:".into() });
+    gritton::inject!(MockLogger, MockLogger);
 
     // Verify that the graph passes verification successfully
     let verification_result = AutoWire::verify();
@@ -39,7 +39,7 @@ fn test_dynamic_di_auto_wire_verification() {
     AutoWire::boot_di_container();
 
     // Pull the resolved service instance out of the global CONTEXT
-    let resolved_service = gritshield::core::ioc::CONTEXT
+    let resolved_service = gritton::core::ioc::CONTEXT
         .resolve::<MockService>();
         
     assert!(resolved_service.is_some(), "Failed to dynamically resolve MockService out of active state context");
@@ -87,7 +87,7 @@ pub struct PrebuiltDb {
     pub url: String,
 }
 
-#[gritshield::prebuilt]
+#[gritton::prebuilt]
 fn build_prebuilt_db() -> PrebuiltDb {
     PrebuiltDb { url: "prebuilt://ready".into() }
 }
@@ -114,9 +114,9 @@ pub struct PlainFieldContainer {
 
 #[test]
 fn test_wire_container_components_and_marker() {
-    use gritshield::routing::engine::{RequestContext, Router};
+    use gritton::routing::engine::{RequestContext, Router};
 
-    fn assert_wire_injectable<T: gritshield::core::ioc::GritWireInjectable>() {}
+    fn assert_wire_injectable<T: gritton::core::ioc::GritWireInjectable>() {}
     assert_wire_injectable::<MockTestService>();
 
     let container = Arc::new(GlobalTestContainer {
@@ -147,19 +147,19 @@ pub struct RouteContainerB {
     pub logger: Arc<MockLogger>,
 }
 
-#[gritshield::get("/__strict_a", container = RouteContainerA)]
-async fn strict_a(db: Arc<MockDatabase>) -> gritshield::prelude::Response {
-    gritshield::prelude::Response::ok(db.url.clone())
+#[gritton::get("/__strict_a", container = RouteContainerA)]
+async fn strict_a(db: Arc<MockDatabase>) -> gritton::prelude::Response {
+    gritton::prelude::Response::ok(db.url.clone())
 }
 
-#[gritshield::get("/__strict_b", container = RouteContainerB)]
-async fn strict_b(_logger: Arc<MockLogger>) -> gritshield::prelude::Response {
-    gritshield::prelude::Response::ok("logger ok".to_string())
+#[gritton::get("/__strict_b", container = RouteContainerB)]
+async fn strict_b(_logger: Arc<MockLogger>) -> gritton::prelude::Response {
+    gritton::prelude::Response::ok("logger ok".to_string())
 }
 
 #[test]
 fn test_typed_router_isolates_containers() {
-    use gritshield::routing::engine::Router;
+    use gritton::routing::engine::Router;
 
     let a = Arc::new(RouteContainerA {
         db: Arc::new(MockDatabase { url: "a".into() }),
@@ -187,7 +187,7 @@ pub struct CtxWiredController {
 
 #[test]
 fn test_wire_from_ctx_uses_router_then_context() {
-    use gritshield::routing::engine::{RequestContext, Router};
+    use gritton::routing::engine::{RequestContext, Router};
 
     let container = Arc::new(GlobalTestContainer {
         db: Arc::new(MockDatabase { url: "router".into() }),
@@ -204,7 +204,7 @@ fn test_wire_from_ctx_uses_router_then_context() {
 
 #[test]
 fn test_prebuilt_registers_at_startup() {
-    let db = gritshield::core::ioc::CONTEXT.resolve::<PrebuiltDb>().unwrap();
+    let db = gritton::core::ioc::CONTEXT.resolve::<PrebuiltDb>().unwrap();
     assert_eq!(db.url, "prebuilt://ready");
 }
 
@@ -215,21 +215,21 @@ fn test_plain_wire_container_fields_and_skip() {
         name: "wired".into(),
         external: Some(vec![1, 2, 3]),
     };
-    let db = <PlainFieldContainer as gritshield::core::ioc::HasComponent<MockDatabase>>::get_component(&container);
-    let name = <PlainFieldContainer as gritshield::core::ioc::HasComponent<String>>::get_component(&container);
+    let db = <PlainFieldContainer as gritton::core::ioc::HasComponent<MockDatabase>>::get_component(&container);
+    let name = <PlainFieldContainer as gritton::core::ioc::HasComponent<String>>::get_component(&container);
     assert_eq!(db.url, "plain");
     assert_eq!(*name, "wired");
 
-    gritshield::inject!(SkipDb, SkipDb { url: "skipped".into() });
+    gritton::inject!(SkipDb, SkipDb { url: "skipped".into() });
     AutoWire::boot_di_container();
-    let resolved = gritshield::core::ioc::CONTEXT.resolve::<SkippedService>().unwrap();
+    let resolved = gritton::core::ioc::CONTEXT.resolve::<SkippedService>().unwrap();
     assert_eq!(resolved.db.url, "skipped");
     assert_eq!(resolved.cache, None);
 }
 
 #[cfg(test)]
 mod tests {
-    use gritshield::{core::CONTEXT, mock};
+    use gritton::{core::CONTEXT, mock};
 
 use super::*;
 
@@ -247,7 +247,7 @@ use super::*;
     }
 
     // Mark it injectable so runtime bounds pass
-    gritshield::mark_injectable!(MockRedisService);
+    gritton::mark_injectable!(MockRedisService);
 
     #[test]
     fn test_mock_injection() {

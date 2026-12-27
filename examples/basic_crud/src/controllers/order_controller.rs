@@ -3,11 +3,11 @@ use crate::OrderController;
 use crate::models::user::ActiveModel;
 use crate::services::transaction::UserRegisteredEvent;
 use crate::services::transaction::UserService;
-use gritshield::database::GritRepository;
-use gritshield::http::response::JsonPayload;
-use gritshield::routing::engine::ShieldResult;
-use gritshield::{component, prelude::*};
-use gritshield::{controller, GritComponent, GritSanitizer};
+use gritton::database::GritRepository;
+use gritton::http::response::JsonPayload;
+use gritton::routing::engine::ShieldResult;
+use gritton::{component, prelude::*};
+use gritton::{controller, GritComponent, GritSanitizer};
 use serde::Deserialize;
 use serde_json::json;
 

@@ -1,6 +1,6 @@
 Dependency Injection (IoC) System
 
-GritShield has two ways to declare dependencies. **Paradigm A** (dynamic) discovers
+Gritton has two ways to declare dependencies. **Paradigm A** (dynamic) discovers
 components via `inventory` at boot, builds them lazily through factories in
 `CONTEXT`, and costs one `TypeId` lookup per injected value. **Paradigm B** (strict)
 declares one typed `WireContainer` struct whose fields are turned into
@@ -185,8 +185,8 @@ two containers never collide.
 `#[grit(skip)]` excludes a field from the graph entirely.
 
 ```rust
-use gritshield::prelude::*;
-use gritshield::WireContainer;
+use gritton::prelude::*;
+use gritton::WireContainer;
 
 #[derive(Clone, WireContainer)]
 pub struct AppContainer {
@@ -212,7 +212,7 @@ async fn main() {
 
     let container = Arc::new(AppContainer { db, config, service });
 
-    Shield::build()
+    Gritton::build()
         .router(Router::with_container(container))
         .launch();
 }
@@ -283,7 +283,7 @@ Verification happens inside `Router::new()` (you never call
 edge is reported at once:
 
 ```text
-GritShield DI graph is incomplete (2 missing dependencies):
+Gritton DI graph is incomplete (2 missing dependencies):
   - 'InvoiceService' requires 'DatabasePool', but nothing registered that type. Add #[component] / #[derive(GritComponent)] to it, or register it explicitly with #[prebuilt].
   - 'PaymentService' requires 'DatabasePool', but nothing registered that type.
 ```

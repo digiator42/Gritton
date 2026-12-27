@@ -1,8 +1,8 @@
-use gritshield::mcp_resource;
-use gritshield::routing::engine::RequestContext;
+use gritton::mcp_resource;
+use gritton::routing::engine::RequestContext;
 
 #[mcp_resource(
-    uri = "gritshield://incidents/recent",
+    uri = "gritton://incidents/recent",
     name = "recent_incidents",
     description = "The 20 most recently opened incidents",
     mime_type = "application/json",
@@ -17,7 +17,7 @@ pub async fn recent_incidents(_ctx: &RequestContext) -> Result<String, String> {
 }
 
 #[mcp_resource(
-    uri = "gritshield://system/runbook",
+    uri = "gritton://system/runbook",
     name = "incident_runbook",
     description = "How to handle a production incident here",
     mime_type = "text/markdown"
@@ -33,7 +33,7 @@ pub async fn runbook() -> Result<String, String> {
 }
 
 #[mcp_resource(
-    uri = "gritshield://system/whoami",
+    uri = "gritton://system/whoami",
     name = "caller_identity",
     description = "Who the agent is authenticated as, and with what role",
     mime_type = "application/json"

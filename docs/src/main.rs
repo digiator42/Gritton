@@ -1,4 +1,4 @@
-use gritshield::{http::request::HttpMethod, prelude::*};
+use gritton::{http::request::HttpMethod, prelude::*};
 
 mod pages {
     #[path = "docs/[..path].rs"]
@@ -27,5 +27,5 @@ async fn main() {
         Response::json(200, &"OK")
     });
 
-    gritshield::core::server::ignite("0.0.0.0", "8080", router, false).await;
+    gritton::core::server::ignite("0.0.0.0", "8080", router, false).await;
 }

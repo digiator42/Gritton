@@ -6,14 +6,14 @@
 //! semantics via the `ran` count, status rewrites landing before the lifecycle
 //! hooks observe them, and source compatibility of an `on_request`-only impl.
 
-use gritshield::deps::async_trait;
-use gritshield::futures::future::FutureExt;
-use gritshield::http::request::HttpMethod;
-use gritshield::http::response::Response;
-use gritshield::middleware::{AfterRequestHook, Middleware, MiddlewareResult};
-use gritshield::routing::engine::{RequestContext, Router};
-use gritshield::security::xss::Sanitizer;
-use gritshield::testing::WsTestServer;
+use gritton::deps::async_trait;
+use gritton::futures::future::FutureExt;
+use gritton::http::request::HttpMethod;
+use gritton::http::response::Response;
+use gritton::middleware::{AfterRequestHook, Middleware, MiddlewareResult};
+use gritton::routing::engine::{RequestContext, Router};
+use gritton::security::xss::Sanitizer;
+use gritton::testing::WsTestServer;
 use std::sync::{Arc, Mutex};
 
 /// Records which phases ran, in order, as `exec:<label>` / `resp:<label>`,
@@ -137,7 +137,7 @@ fn event_log(events: &Arc<Mutex<Vec<String>>>) -> Vec<String> {
     events.lock().unwrap().clone()
 }
 
-fn assert_header(res: &gritshield::testing::WsHttpResponse, name: &str, expected: &str) {
+fn assert_header(res: &gritton::testing::WsHttpResponse, name: &str, expected: &str) {
     assert_eq!(
         res.header(name).as_deref(),
         Some(expected),
@@ -148,7 +148,7 @@ fn assert_header(res: &gritshield::testing::WsHttpResponse, name: &str, expected
     );
 }
 
-fn assert_no_header(res: &gritshield::testing::WsHttpResponse, name: &str) {
+fn assert_no_header(res: &gritton::testing::WsHttpResponse, name: &str) {
     assert_eq!(
         res.header(name),
         None,

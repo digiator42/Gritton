@@ -1,8 +1,8 @@
 # Capability RBAC
 
-GritShield provides a dual-layer security model that combines **compile-time structural verification** with **zero-cost runtime validation**.
+Gritton provides a dual-layer security model that combines **compile-time structural verification** with **zero-cost runtime validation**.
 
-By decoupling endpoint security definitions from hardcoded string roles, GritShield ensures that privilege requirements are validated at compile time while remaining fully dynamic during request execution.
+By decoupling endpoint security definitions from hardcoded string roles, Gritton ensures that privilege requirements are validated at compile time while remaining fully dynamic during request execution.
 
 ## Architecture Overview
 
@@ -42,7 +42,7 @@ create `src/security.rs`
 Rust
 
 ```rust
-use gritshield::declare_security_caps;
+use gritton::declare_security_caps;
 
 // Define your system roles as concrete structural tokens.
 // These are the types passed into the capability matrix arrays.
@@ -111,7 +111,7 @@ impl BillingController {
 
 ## Runnable example
 
-[`examples/rbac_caps`](https://github.com/digiator42/GritShield/tree/main/examples/rbac_caps)
+[`examples/rbac_caps`](https://github.com/digiator42/Gritton/tree/main/examples/rbac_caps)
 walks five roles across four authorization styles and prints the measured
 allow/deny matrix:
 

@@ -2,14 +2,14 @@ To add Redis into your crate, you can leverage the dependency injection system. 
 
 ### Step 1: Add the Redis Crate
 
-Since GritShield is asynchronous, enable the `tokio-comp` and `connection-manager` features:
+Since Gritton is asynchronous, enable the `tokio-comp` and `connection-manager` features:
 
 ```toml
 [dependencies]
 redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
 ```
 
-### Step 2: Wrap Redis into a GritShield Component
+### Step 2: Wrap Redis into a Gritton Component
 
 Create a wrapper struct `RedisService` around the async `ConnectionManager`. Since
 it needs a `redis_url` from configuration, register the instance manually with
@@ -59,7 +59,7 @@ instance is shared by the whole process.
 while the router is built). `new()` is async, so await it first.
 
 ```rust
-use gritshield::inject;
+use gritton::inject;
 use your_crate::services::RedisService;
 
 #[tokio::main]
@@ -86,8 +86,8 @@ The derive injects `Arc<RedisService>` for every non-skipped field:
 
 ```rust
 use std::sync::Arc;
-use gritshield::{controller, get, GritComponent};
-use gritshield::prelude::*;
+use gritton::{controller, get, GritComponent};
+use gritton::prelude::*;
 use crate::services::RedisService;
 
 #[derive(GritComponent)]
@@ -119,8 +119,8 @@ container:
 
 ```rust
 use std::sync::Arc;
-use gritshield::{controller, post};
-use gritshield::prelude::*;
+use gritton::{controller, post};
+use gritton::prelude::*;
 use crate::services::RedisService;
 
 #[controller("/api/store")]

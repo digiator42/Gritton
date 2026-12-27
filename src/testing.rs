@@ -13,12 +13,12 @@
 //! same code path a production server does.
 //!
 //! ```no_run
-//! use gritshield::testing::WsTestServer;
+//! use gritton::testing::WsTestServer;
 //!
 //! # async fn example() {
 //! let server = WsTestServer::start().await;
-//! gritshield::routing::websocket::register_ws_route("/ws/echo", |stream, ctx| {
-//!     let (conn, _sink) = gritshield::routing::websocket::WsConnection::new(MyEcho, ctx);
+//! gritton::routing::websocket::register_ws_route("/ws/echo", |stream, ctx| {
+//!     let (conn, _sink) = gritton::routing::websocket::WsConnection::new(MyEcho, ctx);
 //!     Box::pin(conn.run(stream))
 //! });
 //!
@@ -27,14 +27,14 @@
 //! assert_eq!(client.expect_text().await, "hello");
 //! # }
 //! # struct MyEcho;
-//! # impl gritshield::routing::websocket::WebSocketHandler for MyEcho {
+//! # impl gritton::routing::websocket::WebSocketHandler for MyEcho {
 //! #     type Message = String;
 //! #     fn on_message(
 //! #         &self,
 //! #         msg: String,
-//! #         _ctx: &gritshield::routing::engine::RequestContext,
-//! #         ws: gritshield::routing::websocket::WsSink,
-//! #     ) -> gritshield::routing::websocket::BoxedWsFuture {
+//! #         _ctx: &gritton::routing::engine::RequestContext,
+//! #         ws: gritton::routing::websocket::WsSink,
+//! #     ) -> gritton::routing::websocket::BoxedWsFuture {
 //! #         Box::pin(async move { let _ = ws.send_text(msg); })
 //! #     }
 //! # }

@@ -1,6 +1,6 @@
 # MCP Server
 
-GritShield's native MCP server: tools, resources and prompts declared with macros and mounted at `/mcp`.
+Gritton's native MCP server: tools, resources and prompts declared with macros and mounted at `/mcp`.
 
 ```bash
 cargo run --manifest-path examples/mcp_server/Cargo.toml

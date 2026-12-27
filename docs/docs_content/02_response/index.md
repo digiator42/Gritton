@@ -12,11 +12,11 @@ pub struct Response {
 }
 ```
 
-The public API lives in `gritshield::http::response`; `Response` and the string
+The public API lives in `gritton::http::response`; `Response` and the string
 helpers are re-exported through the prelude:
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 ```
 
 Everything else (`HttpStatus`, `JsonPayload`, ...) is imported from its module.
@@ -75,7 +75,7 @@ Response::ok(maud::PreEscaped("<h1>Bold</h1>".to_string()))
 body variant:
 
 ```rust
-use gritshield::http::response::JsonPayload;
+use gritton::http::response::JsonPayload;
 
 #[derive(serde::Serialize)]
 struct ErrorContainer { error: String, missing_fields: Vec<String> }
@@ -167,7 +167,7 @@ Use `Response::json` (or `json_with`) with the typed status enum instead of a
 raw code:
 
 ```rust
-use gritshield::http::response::HttpStatus;
+use gritton::http::response::HttpStatus;
 
 Response::json(HttpStatus::Accepted, &payload)
 ```
@@ -219,7 +219,7 @@ Response::ok("Login successful").with_cookie(local);
 ```
 
 For signed and tamper-resistant cookies use `CookieJar`
-(`gritshield::security::cookies`) — see [Security](../03_security/index.md).
+(`gritton::security::cookies`) — see [Security](../03_security/index.md).
 
 ## Server-Sent Events
 
@@ -229,7 +229,7 @@ client. The response carries the mandated event-stream headers (no caching, no
 proxy buffering, keep-alive).
 
 ```rust
-use gritshield::http::SseStream;
+use gritton::http::SseStream;
 
 #[get("/events")]
 async fn events(_ctx: RequestContext) -> Response {
@@ -255,5 +255,5 @@ wire before any live frame (needed for handshakes). Slow consumers are lagged
 - Streaming bodies omit `Content-Length` and are pumped onto the socket; the
   `Response` writer handles this automatically.
 
-[`IntoResponseBody`]: https://docs.rs/gritshield
-[`SseStream`]: https://docs.rs/gritshield
+[`IntoResponseBody`]: https://docs.rs/gritton
+[`SseStream`]: https://docs.rs/gritton

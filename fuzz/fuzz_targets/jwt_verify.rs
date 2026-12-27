@@ -1,6 +1,6 @@
 #![no_main]
 
-use gritshield::security::jwt::JwtHandler;
+use gritton::security::jwt::JwtHandler;
 use libfuzzer_sys::fuzz_target;
 use std::time::{SystemTime, UNIX_EPOCH};
 

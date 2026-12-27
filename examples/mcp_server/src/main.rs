@@ -2,9 +2,9 @@ mod prompts;
 mod resources;
 mod tools;
 
-use gritshield::core::logger::LogLevel;
-use gritshield::database::db::{DbConfig, DbManager};
-use gritshield::prelude::*;
+use gritton::core::logger::LogLevel;
+use gritton::database::db::{DbConfig, DbManager};
+use gritton::prelude::*;
 
 #[get("/health")]
 pub async fn health() -> Response {
@@ -19,5 +19,5 @@ async fn main() {
         .mount_logger(LogLevel::Debug)
         .mount_db(shared_db);
 
-    Shield::build().port("8080").router(router).launch();
+    Gritton::build().port("8080").router(router).launch();
 }

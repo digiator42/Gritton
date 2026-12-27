@@ -1,6 +1,6 @@
 # basic_crud
 
-A small social-media API that demonstrates GritShield's ORM (SeaORM entities + generated repository DSL).
+A small social-media API that demonstrates Gritton's ORM (SeaORM entities + generated repository DSL).
 
 ## Run
 

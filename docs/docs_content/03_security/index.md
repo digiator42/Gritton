@@ -1,10 +1,10 @@
 # Security Guide
 
-GritShield eliminates OWASP Top 10 vulnerabilities by design. This section covers each security feature in depth.
+Gritton eliminates OWASP Top 10 vulnerabilities by design. This section covers each security feature in depth.
 
 ## OWASP Top 10 Coverage
 
-| # | Vulnerability | GritShield Protection |
+| # | Vulnerability | Gritton Protection |
 |---|---------------|----------------------|
 | 1 | Broken Access Control | AuthMiddleware + session/JWT |
 | 2 | Cryptographic Failures | HMAC-SHA256, environment secrets |
@@ -19,7 +19,7 @@ GritShield eliminates OWASP Top 10 vulnerabilities by design. This section cover
 
 ## Security Headers
 
-GritShield includes these security headers by default:
+Gritton includes these security headers by default:
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
 

@@ -1,5 +1,5 @@
-use gritshield::http::response::HttpStatus;
-use gritshield::prelude::*;
+use gritton::http::response::HttpStatus;
+use gritton::prelude::*;
 
 #[get("/")]
 async fn index_handler(_ctx: RequestContext) -> Response {
@@ -7,7 +7,7 @@ async fn index_handler(_ctx: RequestContext) -> Response {
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>GritShield WebSocket</title>
+    <title>Gritton WebSocket</title>
     <style>
       body { font-family: monospace; padding: 2rem; background: #111827; color: #e5e7eb; }
       pre { background: #1f2937; padding: 1rem; border-radius: 4px; height: 300px; overflow-y: auto; }

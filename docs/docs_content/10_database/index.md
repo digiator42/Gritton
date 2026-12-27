@@ -1,5 +1,5 @@
 
-GritShield integrates with SeaORM for type-safe, async database access.
+Gritton integrates with SeaORM for type-safe, async database access.
 
 ## Quick Start
 

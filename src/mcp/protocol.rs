@@ -16,7 +16,7 @@ pub const SUPPORTED_PROTOCOL_VERSIONS: &[&str] =
     &["2025-06-18", "2025-03-26", "2024-11-05"];
 
 /// Server identity reported in the `initialize` handshake.
-pub const SERVER_NAME: &str = "gritshield";
+pub const SERVER_NAME: &str = "gritton";
 
 pub const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
 

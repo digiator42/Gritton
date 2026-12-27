@@ -25,7 +25,7 @@ Neither `GritEvent`/`GritJob` nor their `#[event]`/`#[job]` attribute macros are
 in the prelude. Import them explicitly:
 
 ```rust
-use gritshield::{event, job, GritEvent, GritJob};
+use gritton::{event, job, GritEvent, GritJob};
 use serde::{Serialize, Deserialize};
 ```
 
@@ -44,8 +44,8 @@ type fire (fan-out).
 
 ```rust
 use std::sync::Arc;
-use gritshield::{event, GritEvent};
-use gritshield::prelude::*;
+use gritton::{event, GritEvent};
+use gritton::prelude::*;
 
 #[derive(Clone, GritEvent)]
 pub struct UserRegisteredEvent {
@@ -101,7 +101,7 @@ with `async fn perform(&self)`. The derive alone only adds a type-name helper;
 `#[job]` generates the `GritJob` trait impl and the compile-time registration.
 
 ```rust
-use gritshield::{job, GritJob};
+use gritton::{job, GritJob};
 use serde::{Serialize, Deserialize};
 
 #[derive(Serialize, Deserialize, GritJob)]
@@ -125,7 +125,7 @@ impl CompressImageJob {
 return `Result<String, String>` (the job id). Inside an HTTP handler the active
 queue is a task-local installed from `router.job_queue`, so no queue argument is
 needed. For an explicit backend use `GritJobExt::{enqueue_immediately,
-enqueue_directly}` (`use gritshield::GritJobExt;`).
+enqueue_directly}` (`use gritton::GritJobExt;`).
 
 ```rust
 use std::time::Duration;

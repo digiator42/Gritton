@@ -33,7 +33,7 @@ use async_trait::async_trait;
 use sea_orm::{DatabaseConnection, ConnectionTrait, Statement, DbBackend};
 use std::sync::Arc;
 use std::fmt::Debug;
-use gritshield::core::job_queue::{JobEnvelope, JobStorage};
+use gritton::core::job_queue::{JobEnvelope, JobStorage};
 
 pub struct PostgresJobQueue {
     db: Arc<DatabaseConnection>,
@@ -159,7 +159,7 @@ Rust
 
 ```rust
 use std::time::Duration;
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 // 1. Define Job
 #[derive(Serialize, Deserialize, GritJob)]

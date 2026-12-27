@@ -2,10 +2,10 @@
 name = "security"
 version = "0.1.0"
 edition = "2021"
-description = "GritShield security developer guide: XSS, CSRF, sessions, rate limiting and IP blacklisting."
+description = "Gritton security developer guide: XSS, CSRF, sessions, rate limiting and IP blacklisting."
 
 [dependencies]
-gritshield = { path = "../../", default-features = false }
+gritton = { path = "../../", default-features = false }
 
 tokio = { version = "1.0", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }

@@ -1,4 +1,4 @@
-use gritshield::{component, prebuilt, GritComponent};
+use gritton::{component, prebuilt, GritComponent};
 use std::sync::Arc;
 
 #[derive(Clone)]

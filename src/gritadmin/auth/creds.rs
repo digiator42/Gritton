@@ -31,7 +31,7 @@ pub fn is_production() -> bool {
     crate::core::env::get_env("APP_ENV", "development") == "production"
 }
 
-/// Hash a password into the value expected by `GRITSHIELD_ADMIN_PASSWORD_HASH`.
+/// Hash a password into the value expected by `GRITTON_ADMIN_PASSWORD_HASH`.
 ///
 /// Use this in a scratch binary, or generate the same format with Python:
 /// `hashlib.pbkdf2_hmac("sha256", password, salt, 210000)`.
@@ -91,10 +91,10 @@ pub fn verify_password_hash(password: &str, encoded: &str) -> bool {
 
 /// Single entry point for the login handler.
 ///
-/// - **Development** — the plain-text password from `GRITSHIELD_ADMIN_PASSWORD`
+/// - **Development** — the plain-text password from `GRITTON_ADMIN_PASSWORD`
 ///   (or the generated one-time password) is accepted. A configured hash is
 ///   also accepted, so production behaviour can be tested locally.
-/// - **Production** — only `GRITSHIELD_ADMIN_PASSWORD_HASH` is consulted; the
+/// - **Production** — only `GRITTON_ADMIN_PASSWORD_HASH` is consulted; the
 ///   plain-text env password is deliberately ignored.
 pub fn verify_admin_credentials(username: &str, password: &str) -> bool {
     let admin = get_admin_credentials();
@@ -122,9 +122,9 @@ pub fn get_admin_credentials() -> &'static AdminCredentials {
     static CREDENTIALS: OnceLock<AdminCredentials> = OnceLock::new();
 
     CREDENTIALS.get_or_init(|| {
-        let env_user = crate::core::env::get_env("GRITSHIELD_ADMIN_USER", "");
-        let env_pass = crate::core::env::get_env("GRITSHIELD_ADMIN_PASSWORD", "");
-        let env_hash = crate::core::env::get_env("GRITSHIELD_ADMIN_PASSWORD_HASH", "");
+        let env_user = crate::core::env::get_env("GRITTON_ADMIN_USER", "");
+        let env_pass = crate::core::env::get_env("GRITTON_ADMIN_PASSWORD", "");
+        let env_hash = crate::core::env::get_env("GRITTON_ADMIN_PASSWORD_HASH", "");
         let hash = if env_hash.trim().is_empty() {
             None
         } else {
@@ -141,7 +141,7 @@ pub fn get_admin_credentials() -> &'static AdminCredentials {
             if hash.is_none() {
                 eprintln!(
                     "{}",
-                    "🚨 GRITSHIELD: APP_ENV=production but GRITSHIELD_ADMIN_PASSWORD_HASH is unset. All admin logins will be denied. Set it to a pbkdf2-sha256 hash."
+                    "🚨 GRITTON: APP_ENV=production but GRITTON_ADMIN_PASSWORD_HASH is unset. All admin logins will be denied. Set it to a pbkdf2-sha256 hash."
                         .red()
                         .bold()
                 );
@@ -149,7 +149,7 @@ pub fn get_admin_credentials() -> &'static AdminCredentials {
                 if parse_hash(value).is_none() {
                     eprintln!(
                         "{}",
-                        "🚨 GRITSHIELD: GRITSHIELD_ADMIN_PASSWORD_HASH is malformed (expected pbkdf2-sha256$<rounds>$<salt>$<hash>). All admin logins will be denied."
+                        "🚨 GRITTON: GRITTON_ADMIN_PASSWORD_HASH is malformed (expected pbkdf2-sha256$<rounds>$<salt>$<hash>). All admin logins will be denied."
                             .red()
                             .bold()
                     );
@@ -176,11 +176,11 @@ pub fn get_admin_credentials() -> &'static AdminCredentials {
         let gen_pass = uuid::Uuid::new_v4().to_string()[..12].to_string();
 
         println!("\n{}", "=========================================================".yellow().bold());
-        println!(" 🔐 {}", "GRITSHIELD ONE-TIME ADMIN CREDENTIALS GENERATED".yellow().bold());
+        println!(" 🔐 {}", "GRITTON ONE-TIME ADMIN CREDENTIALS GENERATED".yellow().bold());
         println!(" 👤 {}", format!("Username: {}", username).cyan().bold());
         println!(" 🔑 {}", format!("Password: {}", gen_pass).green().bold());
-        println!(" ⚠️  {}", "To persist across restarts, set GRITSHIELD_ADMIN_USER and GRITSHIELD_ADMIN_PASSWORD in .env".dimmed());
-        println!(" 🔑 {}", "In production set GRITSHIELD_ADMIN_PASSWORD_HASH instead (plain passwords are ignored).".dimmed());
+        println!(" ⚠️  {}", "To persist across restarts, set GRITTON_ADMIN_USER and GRITTON_ADMIN_PASSWORD in .env".dimmed());
+        println!(" 🔑 {}", "In production set GRITTON_ADMIN_PASSWORD_HASH instead (plain passwords are ignored).".dimmed());
         println!("{}\n", "=========================================================".yellow().bold());
 
         AdminCredentials {

@@ -1,12 +1,12 @@
 //! Phase-1 `Infra` split: handlers may take `Infra` (owned or `Arc`),
 //! `RequestContext`, or both; `ctx.<infra-field>` keeps working via Deref.
 
-use gritshield::deps::serde_json::json;
-use gritshield::deps::tokio::runtime::Runtime;
-use gritshield::http::request::HttpMethod;
-use gritshield::http::response::HttpStatus;
-use gritshield::prelude::*;
-use gritshield::routing::engine::{IntoHandler, RoutingResult};
+use gritton::deps::serde_json::json;
+use gritton::deps::tokio::runtime::Runtime;
+use gritton::http::request::HttpMethod;
+use gritton::http::response::HttpStatus;
+use gritton::prelude::*;
+use gritton::routing::engine::{IntoHandler, RoutingResult};
 use std::collections::HashMap;
 use std::sync::Arc;
 

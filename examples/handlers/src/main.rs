@@ -1,4 +1,4 @@
-//! Handler showcase: every GritShield handler surface in one binary.
+//! Handler showcase: every Gritton handler surface in one binary.
 //!
 //! Run it, then poke the routes listed at `GET /` (and see README.md for
 //! copy-paste curl commands, including the MCP calls).
@@ -13,16 +13,16 @@
 //! - `#[mcp_resource]` and `#[mcp_prompt]` handlers
 //! - a `ws_handler!` WebSocket echo handler at `/ws/echo`
 
-use gritshield::catch;
-use gritshield::http::response::HttpStatus;
-use gritshield::inject;
-use gritshield::mcp::McpPromptMessage as PromptMessage;
-use gritshield::mcp_prompt;
-use gritshield::mcp_resource;
-use gritshield::mcp_tool;
-use gritshield::prelude::*;
-use gritshield::routing::engine::RequestContext;
-use gritshield::routing::websocket::{WsConnection, WsSink};
+use gritton::catch;
+use gritton::http::response::HttpStatus;
+use gritton::inject;
+use gritton::mcp::McpPromptMessage as PromptMessage;
+use gritton::mcp_prompt;
+use gritton::mcp_resource;
+use gritton::mcp_tool;
+use gritton::prelude::*;
+use gritton::routing::engine::RequestContext;
+use gritton::routing::websocket::{WsConnection, WsSink};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::sync::Arc;
@@ -344,7 +344,7 @@ pub async fn db_echo(args: EchoArgs, db: Arc<ShowcaseDb>) -> Result<Value, Strin
 )]
 pub async fn status(ctx: &RequestContext, _args: Value) -> Result<Value, String> {
     Ok(json!({
-        "framework": "GritShield",
+        "framework": "Gritton",
         "caller": ctx.claims.as_ref().map(|c| c.sub.clone()),
     }))
 }
@@ -430,5 +430,5 @@ async fn main() {
     );
 
     let router = Router::new();
-    Shield::build().port("8085").router(router).launch();
+    Gritton::build().port("8085").router(router).launch();
 }

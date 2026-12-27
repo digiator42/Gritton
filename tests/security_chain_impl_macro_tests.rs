@@ -1,9 +1,9 @@
 //! `#[security_chain]` on an inherent impl block: the chain is built from the
 //! type's associated function and auto-applied like the function form.
 
-use gritshield::http::HttpMethod;
-use gritshield::prelude::*;
-use gritshield::testing::WsTestServer;
+use gritton::http::HttpMethod;
+use gritton::prelude::*;
+use gritton::testing::WsTestServer;
 
 struct DeclaredImplChain;
 

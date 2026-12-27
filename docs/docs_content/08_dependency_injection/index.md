@@ -1,6 +1,6 @@
 # Two Worlds of Dependency Injection
 
-GritShield has one DI question to answer: **where do an object's dependencies come from?** There are two answers, and you can use either or both in the same binary.
+Gritton has one DI question to answer: **where do an object's dependencies come from?** There are two answers, and you can use either or both in the same binary.
 
 - **World A — Dynamic (self-wiring):** components register themselves; the framework discovers and builds them at boot.
 - **World B — Strict (typed container):** you declare one typed container struct; the compiler proves every dependency against it.

@@ -1,6 +1,6 @@
 # Deployment Guide
 
-This section covers deploying GritShield applications to production environments.
+This section covers deploying Gritton applications to production environments.
 
 ## Before You Deploy
 
@@ -23,7 +23,7 @@ This section covers deploying GritShield applications to production environments
 - [ ] Logging configured for production
 
 ## Recommended Stack
-[Client] → [CloudFlare/CDN] → [nginx] → [GritShield] → [PostgreSQL]
+[Client] → [CloudFlare/CDN] → [nginx] → [Gritton] → [PostgreSQL]
 ↓
 [Redis (sessions)]
 

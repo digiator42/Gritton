@@ -1,6 +1,6 @@
-use gritshield::http::response::JsonPayload;
-use gritshield::prelude::*;
-use gritshield::GritComponent;
+use gritton::http::response::JsonPayload;
+use gritton::prelude::*;
+use gritton::GritComponent;
 use serde_json::json;
 
 #[derive(GritComponent)]

@@ -1,5 +1,5 @@
-use gritshield::mcp_tool;
-use gritshield::routing::engine::RequestContext;
+use gritton::mcp_tool;
+use gritton::routing::engine::RequestContext;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -10,7 +10,7 @@ use serde_json::Value;
 )]
 pub async fn server_status(_ctx: &RequestContext, _args: Value) -> Result<Value, String> {
     Ok(serde_json::json!({
-        "framework": "GritShield",
+        "framework": "Gritton",
         "version": env!("CARGO_PKG_VERSION"),
         "healthy": true,
     }))

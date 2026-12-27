@@ -1,9 +1,9 @@
 mod index;
 mod ws;
 
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 #[launch]
 async fn main() {
-    Shield::build().port("8087").launch();
+    Gritton::build().port("8087").launch();
 }

@@ -1,7 +1,7 @@
 use crate::root::layout::main_layout;
-use gritshield::http::response::Response;
-use gritshield::routing::engine::RequestContext;
-use gritshield::security::xss::Sanitizer;
+use gritton::http::response::Response;
+use gritton::routing::engine::RequestContext;
+use gritton::security::xss::Sanitizer;
 use maud::html;
 
 pub async fn handler(ctx: RequestContext) -> Response {
@@ -24,4 +24,4 @@ pub async fn handler(ctx: RequestContext) -> Response {
     res
 }
 
-gritshield::register_fallback_page!(handler);
+gritton::register_fallback_page!(handler);

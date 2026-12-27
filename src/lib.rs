@@ -23,31 +23,31 @@ pub mod gritadmin;
 #[cfg(feature = "admin")]
 pub use gritadmin::shell::admin_shell;
 
-pub use gritshield_macros::action;
-pub use gritshield_macros::catch;
-pub use gritshield_macros::component;
-pub use gritshield_macros::controller;
-pub use gritshield_macros::event;
-pub use gritshield_macros::intercept;
-pub use gritshield_macros::job;
-pub use gritshield_macros::launch;
-pub use gritshield_macros::prebuilt;
-pub use gritshield_macros::security_chain;
-pub use gritshield_macros::transactional;
+pub use gritton_macros::action;
+pub use gritton_macros::catch;
+pub use gritton_macros::component;
+pub use gritton_macros::controller;
+pub use gritton_macros::event;
+pub use gritton_macros::intercept;
+pub use gritton_macros::job;
+pub use gritton_macros::launch;
+pub use gritton_macros::prebuilt;
+pub use gritton_macros::security_chain;
+pub use gritton_macros::transactional;
 #[cfg(feature = "admin")]
-pub use gritshield_macros::GritAdmin;
-pub use gritshield_macros::GritComponent;
-pub use gritshield_macros::GritEvent;
-pub use gritshield_macros::GritJob;
-pub use gritshield_macros::GritModel;
-pub use gritshield_macros::GritRelation;
-pub use gritshield_macros::GritSanitizer;
+pub use gritton_macros::GritAdmin;
+pub use gritton_macros::GritComponent;
+pub use gritton_macros::GritEvent;
+pub use gritton_macros::GritJob;
+pub use gritton_macros::GritModel;
+pub use gritton_macros::GritRelation;
+pub use gritton_macros::GritSanitizer;
 #[cfg(feature = "swagger")]
-pub use gritshield_macros::GritSchema;
-pub use gritshield_macros::GritWire;
-pub use gritshield_macros::WireContainer;
-pub use gritshield_macros::{delete, get, patch, post, put};
-pub use gritshield_macros::{mcp_prompt, mcp_resource, mcp_tool};
+pub use gritton_macros::GritSchema;
+pub use gritton_macros::GritWire;
+pub use gritton_macros::WireContainer;
+pub use gritton_macros::{delete, get, patch, post, put};
+pub use gritton_macros::{mcp_prompt, mcp_resource, mcp_tool};
 
 // explicit module namespace for startup macros
 pub mod startup {
@@ -78,7 +78,7 @@ pub mod deps {
 
 /// The Prelude module contains everything you need to build an app.
 /// Instead of importing 10 different things, just use:
-/// use gritshield::prelude::*;
+/// use gritton::prelude::*;
 pub mod prelude {
     pub use crate::http::form::{FormData, UploadedFile};
     pub use crate::http::request::Request;
@@ -102,8 +102,7 @@ pub mod prelude {
 
     // Critical functions
     pub use crate::core::env::get_env;
-    pub use crate::core::GritShield;
-    pub use crate::core::Shield;
+    pub use crate::core::Gritton;
     pub use crate::http::ignite;
 
     // Re-export macros for the prelude

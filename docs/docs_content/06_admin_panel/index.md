@@ -3,7 +3,7 @@
 GritAdmin provides an auto-generated administrative interface for your database tables. Simply annotate your repository with `#[derive(GritAdmin)]` and you get a complete CRUD admin panel with advanced filtering, inline editing, and a powerful query explorer.
 
 > A runnable version of this page lives in
-> [`examples/admin_panel`](https://github.com/digiator42/GritShield/tree/main/examples/admin_panel) -
+> [`examples/admin_panel`](https://github.com/digiator42/Gritton/tree/main/examples/admin_panel) -
 > four small files, starts with no configuration, and its README lists the
 > failure modes that are easy to hit here (module paths, `mount_db`, read-only
 > columns, the credentials fallback).
@@ -18,7 +18,7 @@ The panel is behind the `admin` cargo feature, plus a driver for your database:
 
 ```toml
 [dependencies]
-gritshield = { version = "0.3.1", features = ["admin", "sqlite"] }
+gritton = { version = "0.3.1", features = ["admin", "sqlite"] }
 ```
 
 There is no `mount_admin()` to call. `Router::new()` mounts the panel routes when
@@ -33,8 +33,8 @@ Add the following to your `.env` file or change with your credentials:
 ```env
 # Development: plain-text password is accepted for convenience.
 APP_ENV=development
-GRITSHIELD_ADMIN_USER=admin
-GRITSHIELD_ADMIN_PASSWORD=gritshield2026
+GRITTON_ADMIN_USER=admin
+GRITTON_ADMIN_PASSWORD=gritton2026
 ```
 
 These credentials are used to log into the panel at `/admin/login`.
@@ -45,13 +45,13 @@ These credentials are used to log into the panel at `/admin/login`.
 
 ### Production: hashed password only
 
-When `APP_ENV=production`, the plain-text `GRITSHIELD_ADMIN_PASSWORD` is
-**ignored**. Set `GRITSHIELD_ADMIN_PASSWORD_HASH` instead:
+When `APP_ENV=production`, the plain-text `GRITTON_ADMIN_PASSWORD` is
+**ignored**. Set `GRITTON_ADMIN_PASSWORD_HASH` instead:
 
 ```env
 APP_ENV=production
-GRITSHIELD_ADMIN_USER=admin
-GRITSHIELD_ADMIN_PASSWORD_HASH=pbkdf2-sha256$210000$<salt-hex>$<hash-hex>
+GRITTON_ADMIN_USER=admin
+GRITTON_ADMIN_PASSWORD_HASH=pbkdf2-sha256$210000$<salt-hex>$<hash-hex>
 ```
 
 Format: `pbkdf2-sha256$<rounds>$<salt-hex>$<hash-hex>` — 16-byte salt, 32-byte
@@ -126,7 +126,7 @@ Now create a repository struct and annotate it with `#[derive(GritAdmin)]` and
 
 ```rust
 // src/repositories/user.rs
-use gritshield::GritAdmin;
+use gritton::GritAdmin;
 #[derive(GritAdmin)]
 #[repository(
     searchable = ["email", "username"],       // Columns searchable via admin search
@@ -173,7 +173,7 @@ let db = DbManager::connect(DbConfig::default()).await?;
 
 // The table the panel writes every edit and delete into. Skip this and the grid
 // looks correct right up until the first save, which then fails.
-gritshield::database::db::ensure_internal_audit_log_table(&db).await?;
+gritton::database::db::ensure_internal_audit_log_table(&db).await?;
 
 let router = Router::new()
     .mount_db(db);
@@ -231,7 +231,7 @@ Controls which columns appear in the table and their display order. Columns are 
 ```rust
 grid_columns = ["id", "email", "username", "created_at", "status"]
 ```
-![grid_columns](/GritShield/docs/images/grid_columns.png)
+![grid_columns](/Gritton/docs/images/grid_columns.png)
 
 ### `read_only`
 
@@ -259,7 +259,7 @@ The panel generates a developer surface. Four things to decide yourself:
   client that branches on status code reads a failed login as a success. There
   is still no lockout, delay or attempt counter on that path, so put a rate
   limiter in front of it or keep the panel behind your own authenticating proxy.
-  Set `GRITSHIELD_ADMIN_PASSWORD_HASH` in production — plain-text comparison is
+  Set `GRITTON_ADMIN_PASSWORD_HASH` in production — plain-text comparison is
   development-only and is ignored there.
 - **Sessions are in process memory.** The store is a global `HashMap`, so
   sessions do not survive a restart and do not work across replicas. The cookie
@@ -285,7 +285,7 @@ Any editable field (not in `read_only`) can be modified directly in the grid:
 
 Changes are automatically persisted.
 
-![inline_edit](/GritShield/docs/images/inline_edit.png)
+![inline_edit](/Gritton/docs/images/inline_edit.png)
 
 ---
 
@@ -323,7 +323,7 @@ Traditional page-by-page navigation with page numbers.
 
 **Toggle between modes** using the "Navigation" dropdown in the filter bar.
 
-![infinite_scroll](/GritShield/docs/images/infinite_scroll.png)
+![infinite_scroll](/Gritton/docs/images/infinite_scroll.png)
 
 ---
 
@@ -357,7 +357,7 @@ SELECT users.username, posts.title FROM users JOIN posts ON users.id = posts.use
 SELECT id, email, created_at FROM users WHERE created_at > '2024-01-01'
 ```
 
-![jql_explorer](/GritShield/docs/images/query_explorer.png)
+![jql_explorer](/Gritton/docs/images/query_explorer.png)
 
 ---
 

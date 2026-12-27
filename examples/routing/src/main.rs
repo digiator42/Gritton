@@ -1,4 +1,4 @@
-use gritshield::prelude::*;
+use gritton::prelude::*;
 use std::time::Duration;
 
 mod basics;
@@ -19,5 +19,5 @@ async fn main() {
 
     router.debug_dump_tree();
 
-    Shield::build().port("8081").router(router).launch();
+    Gritton::build().port("8081").router(router).launch();
 }

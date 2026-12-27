@@ -43,7 +43,7 @@ pub struct McpToolSchema {
     pub description: String,
     /// Valid JSON Schema describing the arguments.
     pub input_schema: Value,
-    /// The GritShield role a caller must hold. `None` means unrestricted.
+    /// The Gritton role a caller must hold. `None` means unrestricted.
     pub required_role: Option<&'static str>,
     /// Whether the tool starts enabled. The kill switch can flip this at runtime.
     pub enabled: bool,
@@ -485,7 +485,7 @@ fn render(value: &Value) -> String {
 /// Convenience builder for writing schemas inline in Rust.
 ///
 /// ```no_run
-/// use gritshield::mcp::schema::SchemaBuilder;
+/// use gritton::mcp::schema::SchemaBuilder;
 /// use serde_json::json;
 ///
 /// let schema = SchemaBuilder::new()

@@ -1,25 +1,25 @@
-# GritShield
+# Gritton
 
-[![crates.io](https://img.shields.io/crates/v/gritshield.svg)](https://crates.io/crates/gritshield)
+[![crates.io](https://img.shields.io/crates/v/gritton.svg)](https://crates.io/crates/gritton)
 [![Rust](https://img.shields.io/badge/rust-1.70%2B-orange.svg)](https://www.rust-lang.org/)
 
-GritShield is an **async-first, security-hardened** web framework for Rust that mitigates the majority of OWASP Top 10 vulnerabilities by design.
+Gritton is an **async-first, security-hardened** web framework for Rust that mitigates the majority of OWASP Top 10 vulnerabilities by design.
 
 ---
 
 ## Intro
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 #[get("/")]
 async fn hello() -> &'static str {
-    "Hello, GritShield!"
+    "Hello, Gritton!"
 }
 
 #[launch]
 async fn main() {
-    Shield::build().launch();
+    Gritton::build().launch();
 }
 ```
 
@@ -28,7 +28,7 @@ Run with `cargo run` and open `http://localhost:8080/`.
 Group routes under a shared prefix with a controller:
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 pub struct ApiController;
 
@@ -36,7 +36,7 @@ pub struct ApiController;
 impl ApiController {
     #[get("/hello")]
     async fn hello() -> &'static str {
-        "Hello, GritShield!"
+        "Hello, Gritton!"
     }
 }
 ```
@@ -48,7 +48,7 @@ Now `http://localhost:8080/api/v1/hello` works too.
 ## Features
 
 Each feature below has a minimal snippet. Follow the linked page in the
-[macro library docs](https://digiator42.github.io/GritShield/docs/05_macros_library/index.html)
+[macro library docs](https://digiator42.github.io/Gritton/docs/05_macros_library/index.html)
 for the full API.
 
 ### 🔒 Security-First
@@ -56,9 +56,9 @@ for the full API.
 Built-in XSS encoding, CSRF tokens, signed sessions/JWT, rate limiting and IP blacklisting.
 
 ```rust
-use gritshield::prelude::*;
-use gritshield::middleware::{AuthMiddleware, IPBlacklistMiddleware, RateLimitMiddleware};
-use gritshield::security::rate_limit::RateLimiter;
+use gritton::prelude::*;
+use gritton::middleware::{AuthMiddleware, IPBlacklistMiddleware, RateLimitMiddleware};
+use gritton::security::rate_limit::RateLimiter;
 use std::time::Duration;
 
 // User input is untrusted; encode it before rendering.
@@ -75,14 +75,14 @@ let router = Router::new()
     .add_middleware(IPBlacklistMiddleware::new(vec!["192.168.1.100"]));
 ```
 
-Docs: [Security](https://digiator42.github.io/GritShield/docs/03_security/index.html) · [Security filter chains](https://digiator42.github.io/GritShield/docs/03_security/filter_chain.html)
+Docs: [Security](https://digiator42.github.io/Gritton/docs/03_security/index.html) · [Security filter chains](https://digiator42.github.io/Gritton/docs/03_security/filter_chain.html)
 
 ### 🏗️ Spring Boot‑Like DI
 
 Two DI engines. The dynamic container (`#[component]` for constructor injection, `#[derive(GritComponent)]` for field injection) costs one `TypeId` lookup per injected value. The compile-time engine (`GritWire` + `WireContainer`) resolves the graph in `main` with zero runtime overhead. Missing dependencies are caught as early as the model allows:
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 use std::sync::Arc;
 
 pub struct DatabasePool;
@@ -97,14 +97,14 @@ async fn list(pool: DatabasePool) -> &'static str {
     "users"
 }
 ```
-Docs: [Dependency injection macros](https://digiator42.github.io/GritShield/docs/05_macros_library/dependency_injection_macros.html)
+Docs: [Dependency injection macros](https://digiator42.github.io/Gritton/docs/05_macros_library/dependency_injection_macros.html)
 
 ### ⚡ Declarative AOP & Interceptors (`#[intercept]`)
 
 Wrap service methods with reusable cross-cutting concerns, and use the shorthand `#[transactional]` for `BEGIN`/`COMMIT`/`ROLLBACK`.
 
 ```rust
-use gritshield::{intercept, transactional};
+use gritton::{intercept, transactional};
 use sea_orm::{EntityTrait, Set, DbErr};
 
 impl UserService {
@@ -123,14 +123,14 @@ impl UserService {
 }
 ```
 
-Docs: [Transactional & intercept macros](https://digiator42.github.io/GritShield/docs/05_macros_library/transaction.html)
+Docs: [Transactional & intercept macros](https://digiator42.github.io/Gritton/docs/05_macros_library/transaction.html)
 
 ### 📊 Auto Admin Panel
 
 Full CRUD admin UI with zero frontend code. Annotate a repository and open `/admin/login`.
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 #[derive(GritAdmin)]
 #[repository(
@@ -143,7 +143,7 @@ pub struct UserRepository {
 }
 ```
 
-Docs: [Admin panel](https://digiator42.github.io/GritShield/docs/06_admin_panel/index.html) · [Query DSL macros](https://digiator42.github.io/GritShield/docs/05_macros_library/query_dsl_macros.html)
+Docs: [Admin panel](https://digiator42.github.io/Gritton/docs/06_admin_panel/index.html) · [Query DSL macros](https://digiator42.github.io/Gritton/docs/05_macros_library/query_dsl_macros.html)
 
 ### 🔍 JQL Query Explorer
 
@@ -156,15 +156,15 @@ JOIN posts ON users.id = posts.user_id
 WHERE posts.status = 'published'
 ```
 
-Docs: [Query Explorer](https://digiator42.github.io/GritShield/docs/06_admin_panel/index.html#query-explorer)
+Docs: [Query Explorer](https://digiator42.github.io/Gritton/docs/06_admin_panel/index.html#query-explorer)
 
 ### 📝 OpenAPI/Swagger
 
 Enable the `swagger` feature and routes plus `GritSchema` payloads document themselves at `/admin/docs` and `/admin/docs/openapi.json`.
 
 ```rust
-use gritshield::prelude::*;
-use gritshield::{GritSanitizer, GritSchema};
+use gritton::prelude::*;
+use gritton::{GritSanitizer, GritSchema};
 use serde::{Deserialize, Serialize};
 
 #[derive(GritSchema, GritSanitizer, Serialize, Deserialize)]
@@ -178,14 +178,14 @@ async fn create_user(ctx: RequestContext) -> Response {
 }
 ```
 
-Docs: [OpenAPI / Swagger](https://digiator42.github.io/GritShield/docs/04_routing/openapi_swagger.html) · [GritSchema](https://digiator42.github.io/GritShield/docs/05_macros_library/query_dsl_macros.html)
+Docs: [OpenAPI / Swagger](https://digiator42.github.io/Gritton/docs/04_routing/openapi_swagger.html) · [GritSchema](https://digiator42.github.io/Gritton/docs/05_macros_library/query_dsl_macros.html)
 
 ### 🔐 RBAC + Capabilities
 
 Gate routes with a `role` argument, `ctx.require_role(...)` guards, or compile-time capability tokens.
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 #[get("/admin", role = "Admin")]
 async fn admin() -> &'static str {
@@ -203,14 +203,14 @@ async fn logs() -> &'static str {
 }
 ```
 
-Docs: [RBAC](https://digiator42.github.io/GritShield/docs/03_security/rbac.html) · [Capability RBAC](https://digiator42.github.io/GritShield/docs/03_security/caps.html)
+Docs: [RBAC](https://digiator42.github.io/Gritton/docs/03_security/rbac.html) · [Capability RBAC](https://digiator42.github.io/Gritton/docs/03_security/caps.html)
 
 ### 🧩 ORM / Query DSL
 
 SeaORM-backed models with JPA-style query methods generated at compile time: `find_by_*`, `_like`, `_between`, `_gt`, count/delete variants, and `with_*` relation loaders. No hand-written repository boilerplate.
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 use sea_orm::entity::prelude::*;
 
 #[derive(Clone, Debug, PartialEq, DeriveEntityModel, GritModel)]
@@ -235,15 +235,15 @@ let recent = user_repo.find_by_created_at_gt(since).await?;
 let user = user_repo.find_by_id(1).with_posts().await?;
 ```
 
-Docs: [Query DSL macros](https://digiator42.github.io/GritShield/docs/05_macros_library/query_dsl_macros.html) · [Database](https://digiator42.github.io/GritShield/docs/10_database/index.html)
+Docs: [Query DSL macros](https://digiator42.github.io/Gritton/docs/05_macros_library/query_dsl_macros.html) · [Database](https://digiator42.github.io/Gritton/docs/10_database/index.html)
 
 ### 🤖 Native MCP Server
 
 Turn any function into an AI agent tool with `#[mcp_tool]`, `#[mcp_resource]` and `#[mcp_prompt]`; SSE, streamable HTTP and stdio transports are built in, with a kill switch and capability manager at `/admin/mcp`.
 
 ```rust
-use gritshield::mcp_tool;
-use gritshield::routing::engine::RequestContext;
+use gritton::mcp_tool;
+use gritton::routing::engine::RequestContext;
 use serde_json::Value;
 
 #[mcp_tool(
@@ -256,7 +256,7 @@ async fn lookup_user(_ctx: &RequestContext, args: Value) -> Result<Value, String
 }
 ```
 
-Docs: [MCP server](https://digiator42.github.io/GritShield/docs/12_mcp_server/index.html)
+Docs: [MCP server](https://digiator42.github.io/Gritton/docs/12_mcp_server/index.html)
 
 
 ## License

@@ -1,11 +1,11 @@
 # OpenAPI / Swagger
 
-Enable the `swagger` feature and GritShield documents the routes you already
+Enable the `swagger` feature and Gritton documents the routes you already
 have. No spec file, no annotations to keep in sync.
 
 ```toml
 [dependencies]
-gritshield = { path = "../../", features = ["swagger"] }
+gritton = { path = "../../", features = ["swagger"] }
 ```
 
 `Router::new()` then mounts two routes on your behalf:
@@ -28,7 +28,7 @@ as well.
 ## What is generated
 
 Every route attribute becomes an operation under the `Developer Routes` tag.
-Path parameters are rewritten from GritShield's `:id` syntax to OpenAPI's
+Path parameters are rewritten from Gritton's `:id` syntax to OpenAPI's
 `{id}` and marked required:
 
 ```json
@@ -119,7 +119,7 @@ endpoints (`/admin/<model>`, `/admin/<model>/{id}`, `update-cell`,
 
 ## Runnable example
 
-[`examples/openapi_swagger`](https://github.com/digiator42/GritShield/tree/main/examples/openapi_swagger)
+[`examples/openapi_swagger`](https://github.com/digiator42/Gritton/tree/main/examples/openapi_swagger)
 - four routes, one `GritSchema` payload, no database:
 
 ```bash

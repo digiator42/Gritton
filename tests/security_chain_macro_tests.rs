@@ -1,9 +1,9 @@
 //! `#[security_chain]` on free functions: compile-time discovery, ordering and
 //! automatic application by `Router::new()`.
 
-use gritshield::http::HttpMethod;
-use gritshield::prelude::*;
-use gritshield::testing::WsTestServer;
+use gritton::http::HttpMethod;
+use gritton::prelude::*;
+use gritton::testing::WsTestServer;
 
 #[security_chain(name = "overlap", order = 5)]
 fn declared_overlap() -> SecurityFilterChain {

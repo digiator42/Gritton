@@ -1,8 +1,8 @@
-use gritshield::futures::future::FutureExt;
-use gritshield::http::request::{HttpMethod, Request};
-use gritshield::http::response::Response;
-use gritshield::routing::engine::{RequestContext, Router, RoutingResult};
-use gritshield::security::xss::Sanitizer;
+use gritton::futures::future::FutureExt;
+use gritton::http::request::{HttpMethod, Request};
+use gritton::http::response::Response;
+use gritton::routing::engine::{RequestContext, Router, RoutingResult};
+use gritton::security::xss::Sanitizer;
 use std::collections::HashMap;
 
 // Define a Mock Handler for a route

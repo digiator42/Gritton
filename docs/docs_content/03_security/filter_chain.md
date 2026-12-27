@@ -1,6 +1,6 @@
 # Security Filter Chains
 
-`SecurityFilterChain` is GritShield's Spring Security–style authorization model.
+`SecurityFilterChain` is Gritton's Spring Security–style authorization model.
 Instead of one global `AuthMiddleware` deciding every route, you declare one or
 more chains: each chain matches a set of requests, runs its filters in order,
 then applies authorization rules to what survived.
@@ -19,7 +19,7 @@ A runnable version with JWT, session, role, method and CSRF rules lives in
 ## Quick start
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 let router = Router::new()
     .route(("/api/me", HttpMethod::GET, me_handler))
@@ -35,10 +35,10 @@ let router = Router::new()
     );
 ```
 
-With `Shield`, attach the chain the same way:
+With `Gritton`, attach the chain the same way:
 
 ```rust
-Shield::new()
+Gritton::new()
     .add_security_chain(chain)
     .launch()
     .await;
@@ -52,7 +52,7 @@ binary, sorts them by `order` (lower first, then by `name`), and installs them
 before any chain added with `.add_security_chain(...)`.
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 #[security_chain(name = "api", order = 10)]
 fn api() -> SecurityFilterChain {
@@ -87,7 +87,7 @@ impl AdminChain {
   chain to a larger app.
 - Each integration-test binary gets its own registrations, so chains declared in
   test files stay isolated.
-- `Shield::add_security_chain` still works for chains built from runtime values;
+- `Gritton::add_security_chain` still works for chains built from runtime values;
   declarative chains always come first.
 
 The example (`examples/security_filter_chain`) uses both forms.

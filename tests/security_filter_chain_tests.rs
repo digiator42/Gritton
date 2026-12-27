@@ -4,20 +4,20 @@
 //! matching, filter short-circuits, authorization rules, entry points and the
 //! response-phase ordering are tested end to end rather than in isolation.
 
-use gritshield::deps::async_trait;
-use gritshield::futures::future::FutureExt;
-use gritshield::http::request::HttpMethod;
-use gritshield::http::response::Response;
-use gritshield::middleware::{Middleware, MiddlewareResult};
-use gritshield::routing::engine::{RequestContext, Router};
-use gritshield::routing::matcher::RequestMatcher;
-use gritshield::security::filter_chain::{
+use gritton::deps::async_trait;
+use gritton::futures::future::FutureExt;
+use gritton::http::request::HttpMethod;
+use gritton::http::response::Response;
+use gritton::middleware::{Middleware, MiddlewareResult};
+use gritton::routing::engine::{RequestContext, Router};
+use gritton::routing::matcher::RequestMatcher;
+use gritton::security::filter_chain::{
     AccessDeniedHandler, AccessRule, AuthenticationEntryPoint, FilterResult, SecurityFilter,
     SecurityFilterChain,
 };
-use gritshield::security::jwt::{Claims, JwtHandler};
-use gritshield::security::xss::Sanitizer;
-use gritshield::testing::{WsHttpResponse, WsTestServer};
+use gritton::security::jwt::{Claims, JwtHandler};
+use gritton::security::xss::Sanitizer;
+use gritton::testing::{WsHttpResponse, WsTestServer};
 use std::sync::{Arc, Mutex};
 
 fn ok_route(router: Router, path: &str) -> Router {

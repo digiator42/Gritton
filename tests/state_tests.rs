@@ -1,5 +1,5 @@
-use gritshield::security::cookies::CookieJar;
-use gritshield::security::session::SessionStore;
+use gritton::security::cookies::CookieJar;
+use gritton::security::session::SessionStore;
 use std::collections::HashMap;
 
 // ==============================================================================

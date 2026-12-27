@@ -62,12 +62,12 @@ Place your handlers in `src/pages/`:
 Inside the file, use the `register_page!` macro:
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 register_page!(HttpMethod::GET, |_| async { "Hello from file route" });
 ```
 
-GritShield automatically discovers `.rs` files under `src/pages` and mounts them.
+Gritton automatically discovers `.rs` files under `src/pages` and mounts them.
 
 ```rust
 let router = Router::new()

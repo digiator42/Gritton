@@ -1,5 +1,5 @@
 
-GritShield uses SeaORM's migration system for schema management.
+Gritton uses SeaORM's migration system for schema management.
 
 ## Setup
 

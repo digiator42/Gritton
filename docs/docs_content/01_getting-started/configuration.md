@@ -1,30 +1,30 @@
 # Configuration
 
-GritShield uses simple environment variables for configuration with `.env` file support, for most of cases configuration is done programmatically.
+Gritton uses simple environment variables for configuration with `.env` file support, for most of cases configuration is done programmatically.
 
-## Shield Builder Pattern
+## Gritton Builder Pattern
 
-The recommended way to configure and launch your GritShield application is using the `Shield` builder pattern:
+The recommended way to configure and launch your Gritton application is using the `Gritton` builder pattern:
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 #[launch]
 async fn main() {
-    Shield::build()
+    Gritton::build()
         .router(router) // if you need custom router
         .launch();
 }
 ```
 
-### Shield Configuration Options
+### Gritton Configuration Options
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 #[launch]
 async fn main() {
-    Shield::build()
+    Gritton::build()
         .host("0.0.0.0")              // Set custom host (default: 127.0.0.1)
         .port("3000")                 // Set custom port (default: 8080)
         .log_level(LogLevel::Debug)   // Set log level
@@ -37,7 +37,7 @@ async fn main() {
 
 ### Environment Variables Integration
 
-`Shield::build()` automatically loads configuration from environment variables:
+`Gritton::build()` automatically loads configuration from environment variables:
 
 ```env
 HOST=0.0.0.0
@@ -49,20 +49,10 @@ GRIT_LOG=debug
 
 ```rust
 // Launch with defaults (127.0.0.1:8080)
-Shield::build().router(router).launch();
+Gritton::build().router(router).launch();
 
 // Launch with custom host and port
-Shield::build().router(router).launch_with("0.0.0.0", "3000");
-```
-
-### GritShield Alias
-
-You can also use `GritShield` as an alias for `Shield`:
-
-```rust
-GritShield::build()
-    .router(router)
-    .launch();
+Gritton::build().router(router).launch_with("0.0.0.0", "3000");
 ```
 
 ## Hot Reload (Development)
@@ -99,7 +89,7 @@ DATABASE_URL=postgres://user:pass@localhost/mydb
 ## Reading Configuration
 
 ```rust
-use gritshield::core::env::get_env;
+use gritton::core::env::get_env;
 
 let db_url = get_env("DATABASE_URL", "sqlite::memory:");
 let is_production = get_env("APP_ENV", "development") == "production";

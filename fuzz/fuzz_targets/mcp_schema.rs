@@ -1,7 +1,7 @@
 #![no_main]
 
-use gritshield::deps::serde_json::{json, Value};
-use gritshield::mcp::schema::validate;
+use gritton::deps::serde_json::{json, Value};
+use gritton::mcp::schema::validate;
 use libfuzzer_sys::fuzz_target;
 use std::sync::OnceLock;
 
@@ -34,7 +34,7 @@ fn schemas() -> &'static [Value] {
 fuzz_target!(|data: &[u8]| {
     // Schemas are developer-supplied (fixed above); the instance is the
     // attacker-controlled bytes, as it is from an MCP client / LLM.
-    if let Ok(instance) = gritshield::deps::serde_json::from_slice::<Value>(data) {
+    if let Ok(instance) = gritton::deps::serde_json::from_slice::<Value>(data) {
         for schema in schemas() {
             let _ = validate(schema, &instance);
         }

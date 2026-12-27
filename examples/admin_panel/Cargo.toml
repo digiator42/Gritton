@@ -2,10 +2,10 @@
 name = "admin_panel"
 version = "0.1.0"
 edition = "2021"
-description = "GritShield admin panel example: exposing models for CRUD and audit."
+description = "Gritton admin panel example: exposing models for CRUD and audit."
 
 [dependencies]
-gritshield = { path = "../../", features = ["admin", "sqlite"] }
+gritton = { path = "../../", features = ["admin", "sqlite"] }
 tokio = { version = "1.0", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

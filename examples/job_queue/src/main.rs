@@ -3,8 +3,8 @@ mod api;
 mod events;
 mod jobs;
 
-use gritshield::core::logger::LogLevel;
-use gritshield::prelude::*;
+use gritton::core::logger::LogLevel;
+use gritton::prelude::*;
 
 #[launch]
 async fn main() {
@@ -12,5 +12,5 @@ async fn main() {
 
     let router = Router::new().mount_logger(LogLevel::Info);
 
-    Shield::build().port("8086").router(router).launch();
+    Gritton::build().port("8086").router(router).launch();
 }

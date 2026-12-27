@@ -288,10 +288,10 @@ impl McpEngine {
             "serverInfo": {
                 "name": SERVER_NAME,
                 "version": SERVER_VERSION,
-                "framework": "GritShield"
+                "framework": "Gritton"
             },
             "instructions": "Tools are RBAC-gated. Call tools/list to discover what this identity may use.",
-            "_gritshield": {
+            "_gritton": {
                 "callerRole": ctx.get_user_role(),
                 "authenticated": ctx.get_user_id().is_some()
             }
@@ -768,7 +768,7 @@ mod tests {
 
         let result = response.response.unwrap().result.unwrap();
         assert_eq!(result["protocolVersion"], json!(PROTOCOL_VERSION));
-        assert_eq!(result["serverInfo"]["name"], json!("gritshield"));
+        assert_eq!(result["serverInfo"]["name"], json!("gritton"));
         assert!(result["capabilities"]["tools"].is_object());
     }
 

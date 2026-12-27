@@ -1,8 +1,8 @@
 use crate::activity;
 use crate::events::OrderPlaced;
-use gritshield::deps::serde::{Deserialize, Serialize};
-use gritshield::job;
-use gritshield::GritJob;
+use gritton::deps::serde::{Deserialize, Serialize};
+use gritton::job;
+use gritton::GritJob;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 #[derive(Serialize, Deserialize, GritJob)]

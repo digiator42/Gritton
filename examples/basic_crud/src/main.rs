@@ -1,6 +1,6 @@
-use gritshield::core::event_bus::EventBusGraph;
-use gritshield::GritEvent;
-use gritshield::{
+use gritton::core::event_bus::EventBusGraph;
+use gritton::GritEvent;
+use gritton::{
     component,
     core::{ioc::AutoWire, logger::Logger, schema::export_openapi, LogLevel},
     database::db::{DbConfig, DbManager},

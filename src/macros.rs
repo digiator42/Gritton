@@ -135,7 +135,7 @@ macro_rules! register_page {
 macro_rules! register_ws {
     ($path:expr, $handler:expr) => {
         #[$crate::ctor::ctor(unsafe)]
-        fn __gritshield_ws_route_init() {
+        fn __gritton_ws_route_init() {
             // Registered through the generic form so the closure is boxed into a
 // `WsHandlerFn` inside the framework. Naming the type here would hand
 // `register_ws_route` an `Arc<dyn Fn..>`, which does not satisfy an `Fn` bound.
@@ -267,9 +267,9 @@ macro_rules! declare_security_caps {
     ($( $cap:ty => [ $( $role:ty ),* ] ),* $(,)?) => {
 
         $(
-            impl ::gritshield::security::rbac::GritSecurityCheck for $cap {}
+            impl ::gritton::security::rbac::GritSecurityCheck for $cap {}
             
-            impl ::gritshield::security::rbac::GritCapabilityRuntime for $cap {
+            impl ::gritton::security::rbac::GritCapabilityRuntime for $cap {
                 fn name() -> &'static str {
                     std::stringify!($cap)
                 }
@@ -279,7 +279,7 @@ macro_rules! declare_security_caps {
             }
 
             // Automatically submit this layout metadata to our dashboard registry!
-            gritshield::inventory::submit! {
+            gritton::inventory::submit! {
                 $crate::routing::engine::route::CapabilityRegistration {
                     name: std::stringify!($cap),
                     allowed_roles: &[ $( std::stringify!($role) ),* ],

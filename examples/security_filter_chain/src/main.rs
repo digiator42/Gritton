@@ -1,7 +1,7 @@
-use gritshield::deps::async_trait;
-use gritshield::http::HttpMethod;
-use gritshield::prelude::*;
-use gritshield::security::jwt::Claims;
+use gritton::deps::async_trait;
+use gritton::http::HttpMethod;
+use gritton::prelude::*;
+use gritton::security::jwt::Claims;
 use serde_json::json;
 
 const JWT_SECRET: &str = "demo-only-secret-change-me-in-production";
@@ -174,12 +174,12 @@ async fn main() {
         .sign(&Claims::new("bob".to_string(), "User".to_string(), 3600))
         .expect("demo User token");
 
-    println!("GritShield security filter chain example");
+    println!("Gritton security filter chain example");
     println!("  http://{ADDRESS}:{PORT}/health");
     println!("Admin bearer token: {admin_token}");
     println!("User bearer token:  {user_token}");
 
-    Shield::build()
+    Gritton::build()
         .host(ADDRESS)
         .port(PORT)
         .router(Router::new())

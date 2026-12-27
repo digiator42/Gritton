@@ -1,11 +1,11 @@
 #![no_main]
 
-use gritshield::deps::futures::future::FutureExt;
-use gritshield::http::request::{percent_decode, sanitize_path, HttpMethod};
-use gritshield::http::response::Response;
-use gritshield::routing::engine::{RequestContext, Router, RoutingResult};
-use gritshield::routing::matcher::PathPattern;
-use gritshield::security::xss::Sanitizer;
+use gritton::deps::futures::future::FutureExt;
+use gritton::http::request::{percent_decode, sanitize_path, HttpMethod};
+use gritton::http::response::Response;
+use gritton::routing::engine::{RequestContext, Router, RoutingResult};
+use gritton::routing::matcher::PathPattern;
+use gritton::security::xss::Sanitizer;
 use libfuzzer_sys::fuzz_target;
 use std::sync::OnceLock;
 

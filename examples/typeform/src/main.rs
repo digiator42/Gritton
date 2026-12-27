@@ -4,7 +4,7 @@ mod store;
 mod validate;
 mod web;
 
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 #[launch]
 async fn main() {
@@ -12,5 +12,5 @@ async fn main() {
         .add_middleware(web::ApiGuard)
         .add_after_hook(web::StatsHook);
 
-    Shield::build().port("8090").router(router).launch();
+    Gritton::build().port("8090").router(router).launch();
 }

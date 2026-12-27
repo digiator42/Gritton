@@ -1,4 +1,4 @@
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 pub fn main_layout(title: &str, content: maud::Markup, _: &RequestContext) -> maud::Markup {
     html! {

@@ -22,7 +22,7 @@ pub async fn ignite(host: &str, port: &str, router: Router) {
 
     info!(
         "{} {}:{}",
-        "[GRITSHIELD] Server Online at".green().bold(),
+        "[GRITTON] Server Online at".green().bold(),
         host,
         port
     );
@@ -62,7 +62,7 @@ pub async fn ignite(host: &str, port: &str, router: Router) {
             _ = tokio::signal::ctrl_c() => {
                 info!(
                     "{}",
-                    "[GRITSHIELD] Shutdown signal received"
+                    "[GRITTON] Shutdown signal received"
                         .yellow()
                         .bold()
                 );
@@ -133,11 +133,11 @@ pub async fn ignite(host: &str, port: &str, router: Router) {
     }
 
     // Drain active requests
-    info!("{}", "[GRITSHIELD] Draining active connections...".yellow());
+    info!("{}", "[GRITTON] Draining active connections...".yellow());
 
     while active_connections.load(Ordering::SeqCst) > 0 {
         sleep(Duration::from_millis(100)).await;
     }
 
-    info!("{}", "[GRITSHIELD] Shutdown complete".green().bold());
+    info!("{}", "[GRITTON] Shutdown complete".green().bold());
 }

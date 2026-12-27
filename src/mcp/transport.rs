@@ -40,7 +40,7 @@ fn reject(outcome_value: &McpAuthOutcome) -> Response {
                 mapped,
                 &json!({
                     "error": reason,
-                    "gritshield": "mcp authentication required",
+                    "gritton": "mcp authentication required",
                 }),
             )
         }
@@ -338,7 +338,7 @@ pub async fn handle_server_info(_ctx: RequestContext) -> Response {
             "sse": format!("{}/sse", DEFAULT_MCP_PREFIX),
             "message": format!("{}/message", DEFAULT_MCP_PREFIX),
             "streamableHttp": DEFAULT_MCP_PREFIX,
-            "stdio": "gritshield::mcp::stdio::serve_stdio()"
+            "stdio": "gritton::mcp::stdio::serve_stdio()"
         },
         "counts": counts,
         "audit": audit_stats,

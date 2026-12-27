@@ -1,4 +1,4 @@
-// gritshield_cli/src/migration_runner.rs
+// gritton_cli/src/migration_runner.rs
 use sea_orm::{ConnectOptions, Database, DatabaseConnection, Statement, ConnectionTrait};
 use std::fs;
 use std::path::Path;
@@ -23,13 +23,13 @@ impl MigrationRunner {
         let backend = db.get_database_backend();
         let create_table_sql = match backend {
             sea_orm::DatabaseBackend::MySql => {
-                "CREATE TABLE IF NOT EXISTS gritshield_migrations (
+                "CREATE TABLE IF NOT EXISTS gritton_migrations (
                     version VARCHAR(255) PRIMARY KEY,
                     applied_at BIGINT NOT NULL
                 );"
             }
             _ => {
-                "CREATE TABLE IF NOT EXISTS gritshield_migrations (
+                "CREATE TABLE IF NOT EXISTS gritton_migrations (
                     version TEXT PRIMARY KEY,
                     applied_at BIGINT NOT NULL
                 );"
@@ -78,7 +78,7 @@ impl MigrationRunner {
 
             // Check if already applied
             let check_sql = format!(
-                "SELECT 1 FROM gritshield_migrations WHERE version = '{}'",
+                "SELECT 1 FROM gritton_migrations WHERE version = '{}'",
                 file_name.replace("'", "''")
             );
 
@@ -116,7 +116,7 @@ impl MigrationRunner {
                 .as_secs();
 
             let log_sql = format!(
-                "INSERT INTO gritshield_migrations (version, applied_at) VALUES ('{}', {})",
+                "INSERT INTO gritton_migrations (version, applied_at) VALUES ('{}', {})",
                 file_name.replace("'", "''"),
                 now
             );
@@ -166,7 +166,7 @@ impl MigrationRunner {
 
             // Check if this migration has been applied
             let check_sql = format!(
-                "SELECT 1 FROM gritshield_migrations WHERE version = '{}'",
+                "SELECT 1 FROM gritton_migrations WHERE version = '{}'",
                 file_name.replace("'", "''")
             );
 
@@ -199,7 +199,7 @@ impl MigrationRunner {
 
             // Remove from ledger
             let delete_sql = format!(
-                "DELETE FROM gritshield_migrations WHERE version = '{}'",
+                "DELETE FROM gritton_migrations WHERE version = '{}'",
                 file_name.replace("'", "''")
             );
 

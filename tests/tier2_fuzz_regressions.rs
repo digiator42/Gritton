@@ -2,13 +2,13 @@
 //! (router_differential, response_headers, path_canon) and the
 //! TemplateEngine traversal fix.
 
-use gritshield::futures::future::FutureExt;
-use gritshield::http::request::{percent_decode, sanitize_path, HttpMethod};
-use gritshield::http::response::{Cookie, Response};
-use gritshield::routing::engine::{RequestContext, Router, RoutingResult};
-use gritshield::routing::matcher::PathPattern;
-use gritshield::routing::templates::TemplateEngine;
-use gritshield::security::xss::Sanitizer;
+use gritton::futures::future::FutureExt;
+use gritton::http::request::{percent_decode, sanitize_path, HttpMethod};
+use gritton::http::response::{Cookie, Response};
+use gritton::routing::engine::{RequestContext, Router, RoutingResult};
+use gritton::routing::matcher::PathPattern;
+use gritton::routing::templates::TemplateEngine;
+use gritton::security::xss::Sanitizer;
 
 fn ok_handler(_ctx: RequestContext) -> std::future::Ready<Response> {
     std::future::ready(Response::ok(Sanitizer::trust("ok")))

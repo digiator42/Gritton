@@ -1,6 +1,6 @@
-use gritshield::http::response::HttpStatus;
-use gritshield::http::{Cookie, SameSite};
-use gritshield::prelude::*;
+use gritton::http::response::HttpStatus;
+use gritton::http::{Cookie, SameSite};
+use gritton::prelude::*;
 use serde_json::json;
 
 fn authenticate(username: &str, password: &str) -> Option<&'static str> {

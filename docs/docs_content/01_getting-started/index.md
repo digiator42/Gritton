@@ -1,6 +1,6 @@
-# Getting Started with GritShield
+# Getting Started with Gritton
 
-Welcome to GritShield! This guide will help you build your first secure web application.
+Welcome to Gritton! This guide will help you build your first secure web application.
 
 ## Prerequisites
 
@@ -16,26 +16,26 @@ cargo new myapp
 cd myapp
 ```
 
-Add GritShield to Cargo.toml:
+Add Gritton to Cargo.toml:
 
 ```toml
 [dependencies]
-gritshield = { version = "0.3.0" }
+gritton = { version = "0.3.0" }
 ```
 
 Create your first handler in src/main.rs:
 
 ```rust
-use gritshield::prelude::*;
+use gritton::prelude::*;
 
 #[get("/")]
 async fn hello(ctx: RequestContext) -> &'static str {
-    "Hello, GritShield!"
+    "Hello, Gritton!"
 }
 
 #[launch]
 async fn main() {
-    Shield::build().launch();
+    Gritton::build().launch();
 }
 ```
 

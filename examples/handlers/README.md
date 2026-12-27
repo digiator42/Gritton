@@ -1,6 +1,6 @@
 # Handler showcase
 
-One binary demonstrating every GritShield handler surface and the
+One binary demonstrating every Gritton handler surface and the
 parameter combinations each one accepts. Run it from this directory
 (the `/static/**` handler serves `./static` relative to the working
 directory):

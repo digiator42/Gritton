@@ -1,12 +1,12 @@
 use crate::models::user;
 use crate::repositories::user::UserRepository;
 use chrono::Utc;
-use gritshield::core::aop::{BoxFuture, Interceptor, InvocationContext};
-use gritshield::database::TxnRepository;
-use gritshield::deps::async_trait;
-use gritshield::{event, intercept, GritEvent};
-use gritshield::{job, transactional, GritJob};
-use gritshield::{GritComponent, GritJobExt};
+use gritton::core::aop::{BoxFuture, Interceptor, InvocationContext};
+use gritton::database::TxnRepository;
+use gritton::deps::async_trait;
+use gritton::{event, intercept, GritEvent};
+use gritton::{job, transactional, GritJob};
+use gritton::{GritComponent, GritJobExt};
 use sea_orm::ActiveValue::Set;
 use sea_orm::EntityTrait;
 use sea_orm::{DatabaseConnection, DbErr};

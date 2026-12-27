@@ -1,7 +1,7 @@
 use async_trait::async_trait;
-use gritshield::http::response::HttpStatus;
-use gritshield::middleware::{AfterRequestHook, Middleware, MiddlewareResult};
-use gritshield::prelude::*;
+use gritton::http::response::HttpStatus;
+use gritton::middleware::{AfterRequestHook, Middleware, MiddlewareResult};
+use gritton::prelude::*;
 use serde_json::json;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;

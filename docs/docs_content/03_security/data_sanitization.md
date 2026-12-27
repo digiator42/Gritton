@@ -1,6 +1,6 @@
 # Data Sanitization 
 
-GritShield provides built-in, compile-time payload sanitization macros. It runs immediately after deserialization, cleansing input fields (trimming whitespace, escaping XSS vectors, normalizing cases) before your controller handlers ever see the data.
+Gritton provides built-in, compile-time payload sanitization macros. It runs immediately after deserialization, cleansing input fields (trimming whitespace, escaping XSS vectors, normalizing cases) before your controller handlers ever see the data.
 
 ## Quick Start
 
@@ -9,7 +9,7 @@ Derive `GritSanitizer` on your request DTO and annotate string fields with `#[cl
 Rust
 
 ```rust
-use gritshield::GritSanitizer;
+use gritton::GritSanitizer;
 use serde::Deserialize;
 
 #[derive(Deserialize, GritSanitizer)]

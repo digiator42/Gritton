@@ -1,5 +1,5 @@
 
-GritShield's router is built on a trie (prefix tree) for efficient path matching with O(n) complexity where n is the number of path segments.
+Gritton's router is built on a trie (prefix tree) for efficient path matching with O(n) complexity where n is the number of path segments.
 
 ## Basic Examples
 

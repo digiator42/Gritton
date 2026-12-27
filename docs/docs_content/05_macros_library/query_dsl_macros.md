@@ -10,7 +10,7 @@ Defines your database entity with automatic repository generation and query DSL.
 ### Usage
 ```rust
 
-use gritshield::{GritModel, GritRelation};
+use gritton::{GritModel, GritRelation};
 use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};
 

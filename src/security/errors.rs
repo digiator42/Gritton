@@ -146,7 +146,7 @@ async fn render_html_error(_: RequestContext, err: ShieldError, status_code: u16
     let (title, summary, technical_details, backtrace) = match err {
         ShieldError::Panic { message, backtrace } => (
             "Internal Server Error",
-            "A critical runtime exception was caught by GritShield's isolation boundary.",
+            "A critical runtime exception was caught by Gritton's isolation boundary.",
             message,
             Some(backtrace),
         ),
@@ -237,7 +237,7 @@ async fn render_html_error(_: RequestContext, err: ShieldError, status_code: u16
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GritShield Safety Portal - {title}</title>
+    <title>Gritton Safety Portal - {title}</title>
     <style>
         :root {{
             --bg-main: #0B0F19;
@@ -296,7 +296,7 @@ async fn render_html_error(_: RequestContext, err: ShieldError, status_code: u16
         {backtrace_html}
 
         <div class="footer">
-            <span>Powered by <strong>GritShield Security Framework</strong></span>
+            <span>Powered by <strong>Gritton Security Framework</strong></span>
             <span>Ref: {status_code}-ERR</span>
         </div>
     </div>

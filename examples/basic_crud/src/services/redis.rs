@@ -1,4 +1,4 @@
-use gritshield::prebuilt;
+use gritton::prebuilt;
 use redis::aio::ConnectionManager;
 use redis::AsyncCommands;
 use std::sync::Arc;

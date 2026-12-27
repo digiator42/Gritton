@@ -1,5 +1,5 @@
-use gritshield::mcp::prompt::McpPromptMessage;
-use gritshield::mcp_prompt;
+use gritton::mcp::prompt::McpPromptMessage;
+use gritton::mcp_prompt;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -41,9 +41,9 @@ pub async fn onboarding_tour(args: Value) -> Result<Vec<McpPromptMessage>, Strin
         .unwrap_or("everything");
 
     Ok(vec![McpPromptMessage::user(format!(
-        "You are connected to a GritShield MCP server. Focus area: {}.\n\n\
+        "You are connected to a Gritton MCP server. Focus area: {}.\n\n\
          Before you start:\n\
-         1. Call `resources/read` on `gritshield://system/runbook`.\n\
+         1. Call `resources/read` on `gritton://system/runbook`.\n\
          2. Call `tools/list` and tell the user what is available.\n\
          3. Ask which incident they want to work on before calling any tool.\n\n\
          Tools that delete or mutate state stay disabled until an operator \

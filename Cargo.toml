@@ -1,12 +1,12 @@
 [package]
-name = "gritshield"
+name = "gritton"
 version = "0.1.0"
 authors = ["Ahmed Hassan digiator2020@gmail.com"]
 edition = "2021"
 description = "A security-first, high-performance framework."
 license = "Apache-2.0"
-repository = "https://github.com/digiator42/gritshield"
-documentation = "https://docs.rs/gritshield"
+repository = "https://github.com/digiator42/gritton"
+documentation = "https://docs.rs/gritton"
 readme = "readme.md"
 keywords = ["web", "framework", "orm", "security", "async"]
 categories = ["web-programming::http-server"]
@@ -41,7 +41,7 @@ uuid = { version = "1.0", features = ["v4"] }
 pulldown-cmark = "0.9"
 maud = "0.25"
 # The macro crate lives in-tree
-gritshield_macros = { version = "0.1.0", path = "gritshield_macros" }
+gritton_macros = { version = "0.1.0", path = "gritton_macros" }
 inventory = "0.3"
 notify = "4.0"
 

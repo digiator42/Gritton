@@ -1,4 +1,4 @@
-use gritshield::security::{jwt::JwtHandler, xss::{Sanitizer, UntrustedString}};
+use gritton::security::{jwt::JwtHandler, xss::{Sanitizer, UntrustedString}};
 use regex::Regex;
 use std::{
     io::{Read, Write},
@@ -6,7 +6,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use gritshield::security::jwt::{Claims};
+use gritton::security::jwt::{Claims};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Try to reach the test server; `None` means "skip this test".
@@ -182,7 +182,7 @@ fn test_xss_trusted_string_bypass() {
 
 #[test]
 fn test_jwt_signature_and_claims_lifecycle() {
-    let secret_key = "super_secret_crypto_key_for_gritshield_testing_32_bytes";
+    let secret_key = "super_secret_crypto_key_for_gritton_testing_32_bytes";
     
     // Get current Unix timestamp
     let now = SystemTime::now()
@@ -214,8 +214,8 @@ fn test_jwt_signature_and_claims_lifecycle() {
 
 #[test]
 fn test_jwt_tamper_rejection() {
-    let secret_key = "super_secret_crypto_key_for_gritshield_testing_32_bytes";
-    let wrong_key = "wrong_attacker_secret_key_for_gritshield_testing_32_bytes";
+    let secret_key = "super_secret_crypto_key_for_gritton_testing_32_bytes";
+    let wrong_key = "wrong_attacker_secret_key_for_gritton_testing_32_bytes";
     
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
     let original_claims = Claims {

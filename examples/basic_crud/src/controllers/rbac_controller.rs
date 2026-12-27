@@ -1,4 +1,4 @@
-use gritshield::{controller, prelude::*};
+use gritton::{controller, prelude::*};
 use crate::security::caps::ManageBilling;
 
 pub struct BillingController;
