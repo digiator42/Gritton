@@ -20,7 +20,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Scaffold a brand new production-ready Gritshield application
+    /// Scaffold a brand new production-ready Gritton application
     New {
         /// Application name
         name: String,

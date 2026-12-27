@@ -1,6 +1,6 @@
-# Gritshield Route Macros
+# Gritton Route Macros
 
-A set of procedural macros for defining most of **Gritshield** features.
+A set of procedural macros for defining most of **Gritton** features.
 
 Documentation [here](https://digiator42.github.io/Gritton/docs/05_macros_library/index.html).
 

@@ -1,16 +1,20 @@
 [workspace]
 resolver = "2"
+# The submodule backends are explicit members; their parent directories are
+# excluded below because they contain no manifest of their own.
+# LuxShield is a nested workspace (backend + lux-common) and is checked there.
 members = [
     "dependency_injection/dynamic",
     "dependency_injection/trait_bound",
     "cyperflow/backend",
     "gritjira/backend",
-    "LuxShield/backend",
     "*",
 ]
 exclude = [
     "acc",
     "cyperflow",
+    "dependency_injection",
     "gritjira",
     "LuxShield",
+    "target",
 ]

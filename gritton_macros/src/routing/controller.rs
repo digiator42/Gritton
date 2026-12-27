@@ -107,7 +107,7 @@ fn infra_resolution(arg_name: &Ident, arg_type: &Type) -> Option<(TokenStream, T
     let ty_str = quote! { #arg_type }.to_string().replace(' ', "");
     // Mangled binding name: a handler literally named e.g. `infra` must not
     // have its callee shadowed by the generated `let infra = …` binding.
-    let binding = Ident::new(&format!("__gritshield_infra_{arg_name}"), arg_name.span());
+    let binding = Ident::new(&format!("__Gritton_infra_{arg_name}"), arg_name.span());
     let stmt = if ty_str == "Arc<Infra>" || ty_str.ends_with("::Arc<Infra>") {
         quote! { let #binding = ctx.infra.clone(); }
     } else if ty_str == "Infra" || ty_str.ends_with("::Infra") {

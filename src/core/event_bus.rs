@@ -153,7 +153,7 @@ impl EventBusGraph {
     pub fn export_dot() -> String {
         let mut dot = String::new();
 
-        dot.push_str("digraph GritshieldEventsJobs {\n");
+        dot.push_str("digraph GrittonEventsJobs {\n");
         // Reduced rank separation and added global graph padding
         dot.push_str("  graph [rankdir=LR, bgcolor=\"#030712\", fontname=\"monospace\", fontsize=10, pad=\"0.3\", nodesep=\"0.4\", ranksep=\"0.5\"];\n");
         // CRITICAL FIX: Set explicit fontsize=10 and margin on nodes so text doesn't overflow shapes

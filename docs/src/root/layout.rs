@@ -16,7 +16,7 @@ pub fn main_layout(title: &str, content: maud::Markup, _: &RequestContext) -> ma
                     }
                 }
                 footer {
-                    p { "Crafted safely with Gritshield Web Engine" }
+                    p { "Crafted safely with Gritton Web Engine" }
                 }
             }
         }

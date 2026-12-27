@@ -2,10 +2,10 @@
 name = "formforge"
 version = "0.1.0"
 edition = "2021"
-description = "Multi-step form builder with conditional validation, built on gritton 0.3"
+description = "Multi-step form builder with conditional validation, built on gritton"
 
 [dependencies]
-gritton = "0.3"
+gritton = { path = "../.." }
 maud = "0.25"
 tokio = { version = "1.0", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
