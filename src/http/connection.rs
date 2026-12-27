@@ -6,7 +6,7 @@ use crate::{
     },
     middleware::MiddlewareResult,
     routing::{
-        engine::{infra::Infra, RequestContext, Router, RoutingResult},
+        engine::{RequestContext, Router, RoutingResult},
         websocket::{has_ws_route, match_ws_route, SUPPORTED_WS_VERSION},
     },
     security::{
@@ -145,15 +145,7 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
                     req.headers.keys().map(|k| k.to_lowercase()).collect();
 
                 let mut ctx = RequestContext {
-                    infra: Arc::new(Infra {
-                        container: router.container.clone(),
-                        wire_components: router.wire_components.clone(),
-                        telemetry: router.telemetry.clone(),
-                        event_bus: router.event_bus.clone(),
-                        job_queue: router.job_queue.clone(),
-                        db: router.db.clone(),
-                        role_inheritance: router.role_inheritance.clone(),
-                    }),
+                    infra: router.infra.clone(),
                     params,
                     headers: req.headers.clone(),
                     peer_addr,

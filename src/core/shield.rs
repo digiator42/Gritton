@@ -85,7 +85,10 @@ impl Shield {
         self
     }
 
-    /// Use a custom router instead of the default
+    /// Use a custom router instead of the default. Settings collected on
+    /// this builder (`mount_db`, `add_middleware`, `log_level`,
+    /// `add_security_chain`) are still applied on top of it at launch —
+    /// see `merge_into`.
     pub fn router(mut self, router: Router) -> Self {
         self.router = Some(router);
         self
@@ -101,36 +104,45 @@ impl Shield {
         self.launch_with_defaults(host, port)
     }
 
-    fn launch_with_defaults(self, host: &str, port: &str) {
-        // Build router
-        let mut router = self.router.unwrap_or_else(|| {
-            let mut r = Router::new();
-            if let Some(level) = self.log_level {
-                r = r.mount_logger(level);
-            }
-            if let Some(db) = self.db {
-                r = r.mount_db(db);
-            }
-            for mw in self.middlewares {
-                r = r.add_middleware(mw);
-            }
-            r
-        });
-
-        for chain in self.security_chains {
+    /// Applies everything collected on this builder onto `router` (custom
+    /// or default): log level, database (overrides the router's if set),
+    /// middlewares and security chains appended after the router's own.
+    /// Previously these were silently dropped when a custom router was
+    /// supplied via `.router(..)`.
+    fn merge_into(mut self, mut router: Router) -> Router {
+        if let Some(level) = self.log_level {
+            router = router.mount_logger(level);
+        }
+        if let Some(db) = self.db.take() {
+            router = router.mount_db(db);
+        }
+        for mw in self.middlewares.drain(..) {
+            router = router.add_middleware(mw);
+        }
+        for chain in self.security_chains.drain(..) {
             router = router.add_security_chain(chain);
         }
+        router
+    }
 
+    fn launch_with_defaults(self, host: &str, port: &str) {
         let final_host = if self.host.is_empty() {
-            host
+            host.to_string()
         } else {
-            &self.host
+            self.host.clone()
         };
         let final_port = if self.port.is_empty() {
-            port
+            port.to_string()
         } else {
-            &self.port
+            self.port.clone()
         };
+
+        // Build router: custom-supplied or default, with builder settings
+        // merged on top either way.
+        let mut this = self;
+        let base_router = this.router.take().unwrap_or_else(Router::new);
+        let router = this.merge_into(base_router);
+        let (final_host, final_port) = (final_host.as_str(), final_port.as_str());
 
         // Launch using the framework's runtime
         if let Ok(_handle) = tokio::runtime::Handle::try_current() {
@@ -153,3 +165,34 @@ impl Shield {
 
 // Also provide a builder-style `GritShield` alias for clarity
 pub type GritShield = Shield;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::middleware::IPBlacklistMiddleware;
+
+    #[test]
+    fn builder_settings_merge_onto_supplied_router() {
+        // Regression: with a custom router, mount_db/add_middleware/
+        // log_level used to be silently dropped at launch.
+        let supplied = Router::new();
+        let before = supplied.middlewares.len();
+
+        let shield = Shield::default()
+            .log_level(LogLevel::Debug)
+            .add_middleware(IPBlacklistMiddleware::new(vec![]));
+        let merged = shield.merge_into(supplied);
+
+        // IP blacklist middleware merged in; log_level took effect via
+        // mount_logger (enables lifecycle logs, adds no middleware).
+        assert_eq!(merged.middlewares.len(), before + 1);
+        assert!(merged.enable_lifecycle_logs);
+    }
+
+    #[test]
+    fn merge_onto_default_router_matches() {
+        let shield = Shield::default().add_middleware(IPBlacklistMiddleware::new(vec![]));
+        let merged = shield.merge_into(Router::new());
+        assert_eq!(merged.middlewares.len(), 1);
+    }
+}

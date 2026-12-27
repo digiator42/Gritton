@@ -1,4 +1,3 @@
-// 📁 In your framework: src/html/templates.rs
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
 use std::fs;

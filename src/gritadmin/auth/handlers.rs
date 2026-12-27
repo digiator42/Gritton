@@ -251,7 +251,7 @@ impl Middleware for AdminAuthMiddleware {
 
         if is_authorized_admin {
             debug!("[ADMIN AUTH] ✓ Direct store authentication check passed.");
-            // Pass Next(None) so we don't return a state that overwrites ctx.session in your connection runner
+            // Pass Next(None) so we don't return a state that overwrites ctx.session
             MiddlewareResult::Next(None)
         } else {
             debug!(

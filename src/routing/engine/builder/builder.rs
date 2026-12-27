@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 impl Router {
     pub fn mount_db(mut self, db: Arc<DatabaseConnection>) -> Self {
-        self.db = Some(db);
+        self.infra_mut().db = Some(db);
         self
     }
 
@@ -34,7 +34,7 @@ impl Router {
     /// Builder method to dynamically define role hierarchies at startup
     pub fn add_role_inheritance(mut self, parent: &str, children: Vec<&str>) -> Self {
         let child_strings = children.into_iter().map(|s| s.to_string()).collect();
-        let map = Arc::make_mut(&mut self.role_inheritance);
+        let map = Arc::make_mut(&mut self.infra_mut().role_inheritance);
         map.insert(parent.to_string(), child_strings);
         self
     }
