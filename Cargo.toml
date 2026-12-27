@@ -1,6 +1,6 @@
 [package]
 name = "gritshield"
-version = "0.3.2"
+version = "0.1.0"
 authors = ["Ahmed Hassan digiator2020@gmail.com"]
 edition = "2021"
 description = "A security-first, high-performance framework."
@@ -10,6 +10,9 @@ documentation = "https://docs.rs/gritshield"
 readme = "readme.md"
 keywords = ["web", "framework", "orm", "security", "async"]
 categories = ["web-programming::http-server"]
+# Ship only the library source (incl. the in-tree macros crate under src/).
+# Tests, examples, docs and site stay in the repository.
+include = ["src/**"]
 
 [features]
 # Users default opt-in.
@@ -38,7 +41,7 @@ uuid = { version = "1.0", features = ["v4"] }
 pulldown-cmark = "0.9"
 maud = "0.25"
 # The macro crate lives in-tree
-gritshield_macros = { version = "0.3.2", path = "src/gritshield_macros" }
+gritshield_macros = { version = "0.1.0", path = "src/gritshield_macros" }
 inventory = "0.3"
 notify = "4.0"
 
