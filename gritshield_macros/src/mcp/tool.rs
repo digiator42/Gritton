@@ -1,3 +1,4 @@
+use crate::core_parser::unwrap_arc_type;
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{
@@ -354,6 +355,25 @@ impl ToolSignature {
             bindings.extend(quote! { let #args_name = #args_expr; });
         }
 
+        // Trailing DI bindings, resolved like HTTP handlers: `CONTEXT`
+        // stores `Arc<T>` keyed by `T`, so an `Arc<T>` parameter takes the
+        // Arc and a plain `T` parameter clones out of it.
+        let mut di_bindings: Vec<(syn::Ident, bool)> = Vec::new();
+        for (index, ty) in self.di_types.iter().enumerate() {
+            let (is_arc, inner) = unwrap_arc_type(ty);
+            let name =
+                syn::Ident::new(&format!("__gritshield_di_{index}"), proc_macro2::Span::call_site());
+            bindings.extend(quote! {
+                let #name = ::gritshield::core::ioc::CONTEXT.resolve::<#inner>().ok_or_else(|| {
+                    ::gritshield::mcp::protocol::McpError::Internal(::std::format!(
+                        "DI Error: Missing component '{}'",
+                        ::std::stringify!(#inner)
+                    ))
+                })?;
+            });
+            di_bindings.push((name, is_arc));
+        }
+
         // Call arguments in the handler's own declaration order.
         let mut call_args: Vec<proc_macro2::TokenStream> = Vec::new();
         for kind in &self.order {
@@ -371,12 +391,12 @@ impl ToolSignature {
                     call_args.push(quote! { #name });
                 }
                 ParamKind::Di(index) => {
-                    let ty = &self.di_types[*index];
-                    call_args.push(quote! {
-                        ::gritshield::core::ioc::CONTEXT.get::<#ty>().map_err(
-                            ::gritshield::mcp::protocol::McpError::Internal
-                        )?
-                    });
+                    let (name, is_arc) = &di_bindings[*index];
+                    if *is_arc {
+                        call_args.push(quote! { #name });
+                    } else {
+                        call_args.push(quote! { (*#name).clone() });
+                    }
                 }
             }
         }

@@ -139,6 +139,35 @@ async fn ctx_infra_echo(
     }))
 }
 
+/// Stand-in DI component for trailing-DI tool handlers.
+pub struct TestDb {
+    pub label: String,
+}
+
+impl TestDb {
+    fn greeting(&self) -> String {
+        format!("hello from {}", self.label)
+    }
+}
+
+/// (args, db: Arc<Db>) — trailing DI resolved from the global container.
+#[mcp_tool(
+    name = "db_echo",
+    description = "Echo using the injected TestDb component",
+    schema = r#"{
+        "type": "object",
+        "properties": { "message": { "type": "string" } },
+        "required": ["message"]
+    }"#,
+    service = "TestService"
+)]
+async fn db_echo(args: EchoArgs, db: Arc<TestDb>) -> Result<Value, String> {
+    Ok(json!({
+        "greeting": db.greeting(),
+        "echoed": args.message,
+    }))
+}
+
 /// No parameters at all.
 #[mcp_tool(
     name = "ping_no_args",
@@ -376,6 +405,26 @@ async fn ctx_and_infra_tool_dispatches_together() {
     .await;
     assert_eq!(result["structuredContent"]["same_db"], json!(true));
     assert_eq!(result["structuredContent"]["message"], json!("both"));
+}
+
+#[tokio::test]
+async fn trailing_di_db_tool_dispatches() {
+    gritshield::core::ioc::AutoWire::component(TestDb {
+        label: "test-db".to_string(),
+    });
+
+    let result = dispatch(
+        "Admin",
+        "tools/call",
+        json!({ "name": "db_echo", "arguments": { "message": "hi" } }),
+    )
+    .await;
+
+    assert_eq!(
+        result["structuredContent"]["greeting"],
+        json!("hello from test-db")
+    );
+    assert_eq!(result["structuredContent"]["echoed"], json!("hi"));
 }
 
 #[tokio::test]
