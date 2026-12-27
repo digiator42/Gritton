@@ -41,6 +41,17 @@ async fn arc_infra(infra: Arc<Infra>) -> &'static str {
     }
 }
 
+/// Regression: a handler named exactly like its `infra` parameter must not
+/// have its callee shadowed by the generated binding (found by the
+/// downstream smoke test against the published macros crate).
+#[get("/infra-shadow")]
+async fn infra(infra: Infra) -> Response {
+    Response::json(
+        HttpStatus::Ok,
+        &json!({ "db_mounted": infra.db.is_some() }),
+    )
+}
+
 pub struct InfraController;
 
 #[controller("/ctrl")]
@@ -79,6 +90,12 @@ fn handler_can_take_ctx_and_infra_together() {
     let body = call_route("/ctx-and-infra");
     assert!(body.contains("\"same_db\":true"), "body: {body}");
     assert!(body.contains("\"catch_all\":null"), "body: {body}");
+}
+
+#[test]
+fn handler_named_infra_dispatches() {
+    let body = call_route("/infra-shadow");
+    assert!(body.contains("\"db_mounted\":false"), "body: {body}");
 }
 
 #[test]

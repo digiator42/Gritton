@@ -103,15 +103,19 @@ fn compile_time_resolution(
 /// lookup (and no `DependencyEdge`). The binding statement is emitted
 /// before the handler call, so `(ctx, infra)` works even though `ctx`
 /// is moved into the call.
-fn infra_resolution(arg_name: &Ident, arg_type: &Type) -> Option<TokenStream> {
+fn infra_resolution(arg_name: &Ident, arg_type: &Type) -> Option<(TokenStream, TokenStream)> {
     let ty_str = quote! { #arg_type }.to_string().replace(' ', "");
-    if ty_str == "Arc<Infra>" || ty_str.ends_with("::Arc<Infra>") {
-        Some(quote! { let #arg_name = ctx.infra.clone(); })
+    // Mangled binding name: a handler literally named e.g. `infra` must not
+    // have its callee shadowed by the generated `let infra = …` binding.
+    let binding = Ident::new(&format!("__gritshield_infra_{arg_name}"), arg_name.span());
+    let stmt = if ty_str == "Arc<Infra>" || ty_str.ends_with("::Arc<Infra>") {
+        quote! { let #binding = ctx.infra.clone(); }
     } else if ty_str == "Infra" || ty_str.ends_with("::Infra") {
-        Some(quote! { let #arg_name = (*ctx.infra).clone(); })
+        quote! { let #binding = (*ctx.infra).clone(); }
     } else {
-        None
-    }
+        return None;
+    };
+    Some((stmt, quote! { #binding }))
 }
 
 fn unified_resolution(
@@ -265,9 +269,9 @@ pub fn expand_http_method(
                 let arg_name = &pat_ident.ident;
                 let arg_type = &pat_type.ty;
 
-                if let Some(resolution) = infra_resolution(arg_name, arg_type) {
+                if let Some((resolution, invocation)) = infra_resolution(arg_name, arg_type) {
                     dependency_resolutions.push(resolution);
-                    invocation_args.push(quote! { #arg_name });
+                    invocation_args.push(invocation);
                     continue;
                 }
 
@@ -520,9 +524,11 @@ pub fn expand_controller(attr: TokenStream, item: TokenStream) -> Result<TokenSt
                             continue;
                         }
 
-                        if let Some(resolution) = infra_resolution(arg_name, arg_type) {
+                        if let Some((resolution, invocation)) =
+                            infra_resolution(arg_name, arg_type)
+                        {
                             dispatch_checks.push(resolution);
-                            dispatch_args.push(quote! { #arg_name });
+                            dispatch_args.push(invocation);
                             continue;
                         }
 
