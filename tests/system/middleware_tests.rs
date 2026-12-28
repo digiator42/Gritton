@@ -13,7 +13,10 @@ use gritton::http::response::Response;
 use gritton::middleware::{AfterRequestHook, Middleware, MiddlewareResult};
 use gritton::routing::{RequestContext, Router};
 use gritton::security::xss::Sanitizer;
-use gritton::testing::WsTestServer;
+#[path = "../common/mod.rs"]
+mod common;
+
+use crate::common::websocket::WsTestServer;
 use std::sync::{Arc, Mutex};
 
 /// Records which phases ran, in order, as `exec:<label>` / `resp:<label>`,
@@ -137,7 +140,7 @@ fn event_log(events: &Arc<Mutex<Vec<String>>>) -> Vec<String> {
     events.lock().unwrap().clone()
 }
 
-fn assert_header(res: &gritton::testing::WsHttpResponse, name: &str, expected: &str) {
+fn assert_header(res: &crate::common::websocket::WsHttpResponse, name: &str, expected: &str) {
     assert_eq!(
         res.header(name).as_deref(),
         Some(expected),
@@ -148,7 +151,7 @@ fn assert_header(res: &gritton::testing::WsHttpResponse, name: &str, expected: &
     );
 }
 
-fn assert_no_header(res: &gritton::testing::WsHttpResponse, name: &str) {
+fn assert_no_header(res: &crate::common::websocket::WsHttpResponse, name: &str) {
     assert_eq!(
         res.header(name),
         None,

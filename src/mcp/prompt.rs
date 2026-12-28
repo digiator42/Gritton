@@ -116,36 +116,3 @@ impl McpPromptRegistration {
             .collect()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn prompt_messages_use_mcp_content_block_shape() {
-        let message = McpPromptMessage::user("hello");
-        assert_eq!(message.role, "user");
-        assert_eq!(message.content["type"], json!("text"));
-        assert_eq!(message.content["text"], json!("hello"));
-    }
-
-    #[test]
-    fn descriptors_include_declared_arguments() {
-        fn args() -> Vec<McpPromptArgument> {
-            vec![McpPromptArgument::required("topic", "What to write about")]
-        }
-
-        let reg = McpPromptRegistration {
-            name: "draft_post",
-            description: "Draft a blog post",
-            arguments: args,
-            required_role: None,
-            builder: |_args| Box::pin(async { Ok(vec![McpPromptMessage::user("x")]) }),
-        };
-
-        let descriptor = reg.to_descriptor();
-        assert_eq!(descriptor["name"], json!("draft_post"));
-        assert_eq!(descriptor["arguments"][0]["name"], json!("topic"));
-        assert_eq!(descriptor["arguments"][0]["required"], json!(true));
-    }
-}

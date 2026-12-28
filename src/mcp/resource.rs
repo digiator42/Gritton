@@ -78,32 +78,3 @@ impl McpResourceRegistration {
         descriptor
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn descriptors_expose_the_wire_field_names() {
-        let reg = McpResourceRegistration {
-            uri: "gritton://system/diagnostics",
-            name: "Diagnostics",
-            description: "Live framework counters",
-            mime_type: "application/json",
-            required_role: Some("Admin"),
-            reader: |_ctx| Box::pin(async { Ok(McpResourceContents::text("", "ok")) }),
-        };
-
-        let descriptor = reg.to_descriptor();
-        assert_eq!(descriptor["uri"], json!("gritton://system/diagnostics"));
-        assert_eq!(descriptor["mimeType"], json!("application/json"));
-        assert_eq!(descriptor["_gritton"]["requiredRole"], json!("Admin"));
-    }
-
-    #[test]
-    fn json_contents_are_pretty_printed_with_the_json_mime() {
-        let contents = McpResourceContents::json("gritton://x", &json!({ "a": 1 }));
-        assert_eq!(contents.mime_type, "application/json");
-        assert!(contents.text.contains("\"a\": 1"));
-    }
-}

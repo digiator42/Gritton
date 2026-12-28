@@ -20,7 +20,10 @@ use gritton::routing::websocket::{
     BoxedWsFuture, WsConnection, WsError, WsOutgoing, WsSink, WebSocketHandler,
     register_ws_route, register_ws_route_with_subprotocols,
 };
-use gritton::testing::{WsTestServer, TEST_WS_VERSION};
+#[path = "../common/mod.rs"]
+mod common;
+
+use crate::common::websocket::{TEST_WS_VERSION, WsTestServer};
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -655,4 +658,57 @@ async fn the_ws_handler_macro_builds_a_working_handler() {
     assert_eq!(echoed.text, "through-macro");
 
     client.close().await.unwrap();
+}
+
+// === moved from src/testing.rs (WsTestServer harness self-tests) ===
+mod harness {
+    use gritton::routing::websocket::register_ws_route;
+    use crate::common::websocket::{TEST_WS_VERSION, WsTestServer};
+
+    #[tokio::test]
+    async fn a_plain_get_to_a_ws_route_demands_an_upgrade() {
+        register_ws_route("/ws/harness-probe", |_stream, _ctx| {
+            Box::pin(std::future::pending::<()>())
+        });
+
+        let server = WsTestServer::start().await;
+        let response = server.get("/ws/harness-probe").await;
+
+        assert_eq!(response.status, 426);
+        assert!(response.body.contains("Upgrade Required"), "{}", response.body);
+    }
+
+    #[tokio::test]
+    async fn an_unsupported_version_is_refused_and_the_supported_one_is_advertised() {
+        register_ws_route("/ws/harness-version", |_stream, _ctx| {
+            Box::pin(std::future::pending::<()>())
+        });
+
+        let server = WsTestServer::start().await;
+        let failure = server
+            .try_connect_with_version("/ws/harness-version", "8")
+            .await
+            .expect_err("version 8 must not upgrade");
+
+        assert_eq!(failure.status(), Some(426));
+        assert_eq!(
+            failure.header("sec-websocket-version").as_deref(),
+            Some(TEST_WS_VERSION)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_missing_key_is_a_bad_request_not_a_silent_101() {
+        register_ws_route("/ws/harness-nokey", |_stream, _ctx| {
+            Box::pin(std::future::pending::<()>())
+        });
+
+        let server = WsTestServer::start().await;
+        let failure = server
+            .try_connect_without_key("/ws/harness-nokey")
+            .await
+            .expect_err("a handshake with no key must not upgrade");
+
+        assert_eq!(failure.status(), Some(400));
+    }
 }

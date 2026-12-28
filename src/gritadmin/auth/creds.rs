@@ -191,6 +191,7 @@ pub fn get_admin_credentials() -> &'static AdminCredentials {
     })
 }
 
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -203,23 +204,5 @@ mod tests {
             hex::encode(buf),
             "669cfe52482116fda1aa2cbe409b2f56c8e45637"
         );
-    }
-
-    #[test]
-    fn hash_round_trips_and_rejects_wrong_password() {
-        let encoded = hash_admin_password_with_rounds("correct horse", 1_000);
-        assert!(verify_password_hash("correct horse", &encoded));
-        assert!(!verify_password_hash("wrong horse", &encoded));
-    }
-
-    #[test]
-    fn malformed_hashes_are_rejected() {
-        assert!(!verify_password_hash("x", ""));
-        assert!(!verify_password_hash("x", "sha256$1$00$00"));
-        assert!(!verify_password_hash("x", "pbkdf2-sha256$0$00$00"));
-        assert!(!verify_password_hash(
-            "x",
-            "pbkdf2-sha256$1000$nothex$00"
-        ));
     }
 }

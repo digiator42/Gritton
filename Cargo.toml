@@ -78,3 +78,88 @@ rust_decimal = "1.39.0"
 urlencoding = "2.1"
 cron = "0.17.0"
 validator = { version = "0.18", optional = true }
+
+# Test suites organised by ISTQB test level under tests/ (unit /
+# integration / system / regression). Each file stays its own test
+# binary: process isolation matters because route/security-chain
+# registration is inventory-based and process-wide.
+
+
+# --- ISTQB unit level ---
+[[test]]
+name = "admin_creds_tests"
+path = "tests/unit/admin_creds_tests.rs"
+
+[[test]]
+name = "ioc_tests"
+path = "tests/unit/ioc_tests.rs"
+
+[[test]]
+name = "mcp_unit_tests"
+path = "tests/unit/mcp_unit_tests.rs"
+
+[[test]]
+name = "protocol_tests"
+path = "tests/unit/protocol_tests.rs"
+
+[[test]]
+name = "routing_tests"
+path = "tests/unit/routing_tests.rs"
+
+[[test]]
+name = "security_tests"
+path = "tests/unit/security_tests.rs"
+
+[[test]]
+name = "state_tests"
+path = "tests/unit/state_tests.rs"
+
+
+# --- ISTQB integration level ---
+[[test]]
+name = "admin_registry_tests"
+path = "tests/integration/admin_registry_tests.rs"
+
+[[test]]
+name = "infra_split_tests"
+path = "tests/integration/infra_split_tests.rs"
+
+[[test]]
+name = "mcp_tests"
+path = "tests/integration/mcp_tests.rs"
+
+
+# --- ISTQB system level ---
+[[test]]
+name = "middleware_tests"
+path = "tests/system/middleware_tests.rs"
+
+[[test]]
+name = "security_chain_impl_macro_tests"
+path = "tests/system/security_chain_impl_macro_tests.rs"
+
+[[test]]
+name = "security_chain_macro_tests"
+path = "tests/system/security_chain_macro_tests.rs"
+
+[[test]]
+name = "security_filter_chain_tests"
+path = "tests/system/security_filter_chain_tests.rs"
+
+[[test]]
+name = "websocket_tests"
+path = "tests/system/websocket_tests.rs"
+
+
+# --- ISTQB regression level ---
+[[test]]
+name = "fuzz_request_parser"
+path = "tests/regression/fuzz_request_parser.rs"
+
+[[test]]
+name = "tier1_fuzz_regressions"
+path = "tests/regression/tier1_fuzz_regressions.rs"
+
+[[test]]
+name = "tier2_fuzz_regressions"
+path = "tests/regression/tier2_fuzz_regressions.rs"

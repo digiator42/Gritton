@@ -69,35 +69,3 @@ pub fn resolve_schema(reg: &McpToolRegistration) -> McpToolSchema {
     schema.enabled = reg.enabled_by_default;
     schema
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::mcp::schema::empty_object_schema;
-    use crate::mcp::schema::validate;
-
-    struct Echo;
-
-    #[async_trait]
-    impl McpTool for Echo {
-        fn schema(&self) -> McpToolSchema {
-            McpToolSchema::new("echo", "Echoes its input", empty_object_schema())
-        }
-
-        async fn execute(&self, args: Value, _ctx: &RequestContext) -> Result<Value, String> {
-            Ok(args)
-        }
-    }
-
-    #[tokio::test]
-    async fn trait_tools_get_schema_preflight_before_execute() {
-        let tool = Echo;
-        let schema = tool.schema();
-
-        let checked = validate(&schema.input_schema, &serde_json::json!({ "a": 1 }));
-        assert!(checked.is_valid());
-
-        let out = tool.execute(checked.value, &RequestContext::new()).await;
-        assert_eq!(out.unwrap(), serde_json::json!({ "a": 1 }));
-    }
-}

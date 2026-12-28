@@ -1,44 +1,16 @@
-//! Test doubles for WebSocket routes.
+//! WebSocket test-server harness shared by this repository's system tests.
 //!
-//! Writing a `WebSocketHandler` test by hand means hand-rolling a listener, a
-//! `Router`, an accept loop, and a client handshake every single time — and the
-//! parts that usually break (the handshake bytes, the upgrade boundary, the
-//! negotiated subprotocol) are exactly the parts that are hardest to inspect
-//! once the client library owns them.
+//! Formerly the public `gritton::testing` module; it now lives in
+//! `tests/common/` so test-support code is not shipped as library API. Each
+//! test crate that needs it pulls `common` in via
+//! `#[path = "../common/mod.rs"] mod common;` (see `tests/common/mod.rs`)
+//! and uses `crate::common::websocket::...`.
 //!
-//! [`WsTestServer`] binds an ephemeral port, runs the framework's real
-//! `handle_connection` against a real [`Router`], and hands back either an
+//! `WsTestServer` binds an ephemeral port, runs the framework's real
+//! `handle_connection` against a real `Router`, and hands back either an
 //! upgraded connection or the literal bytes of the HTTP response it refused
-//! with. Nothing here stubs out the framework, so a test using it exercises the
-//! same code path a production server does.
-//!
-//! ```no_run
-//! use gritton::testing::WsTestServer;
-//!
-//! # async fn example() {
-//! let server = WsTestServer::start().await;
-//! gritton::routing::websocket::register_ws_route("/ws/echo", |stream, ctx| {
-//!     let (conn, _sink) = gritton::routing::websocket::WsConnection::new(MyEcho, ctx);
-//!     Box::pin(conn.run(stream))
-//! });
-//!
-//! let mut client = server.connect("/ws/echo").await;
-//! client.send_text("hello").await.unwrap();
-//! assert_eq!(client.expect_text().await, "hello");
-//! # }
-//! # struct MyEcho;
-//! # impl gritton::routing::websocket::WebSocketHandler for MyEcho {
-//! #     type Message = String;
-//! #     fn on_message(
-//! #         &self,
-//! #         msg: String,
-//! #         _ctx: &gritton::routing::RequestContext,
-//! #         ws: gritton::routing::websocket::WsSink,
-//! #     ) -> gritton::routing::websocket::BoxedWsFuture {
-//! #         Box::pin(async move { let _ = ws.send_text(msg); })
-//! #     }
-//! # }
-//! ```
+//! with. Nothing here stubs out the framework, so a test using it exercises
+//! the same code path a production server does.
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -48,12 +20,12 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
-use crate::deps::futures_util::{SinkExt, StreamExt};
-use crate::deps::tokio_tungstenite::tungstenite::protocol::Role;
-use crate::deps::tokio_tungstenite::tungstenite::Message;
-use crate::deps::tokio_tungstenite::WebSocketStream;
-use crate::http::handle_connection;
-use crate::routing::Router;
+use gritton::deps::futures_util::{SinkExt, StreamExt};
+use gritton::deps::tokio_tungstenite::tungstenite::protocol::Role;
+use gritton::deps::tokio_tungstenite::tungstenite::Message;
+use gritton::deps::tokio_tungstenite::WebSocketStream;
+use gritton::http::handle_connection;
+use gritton::routing::Router;
 
 /// A fixed, well-formed `Sec-WebSocket-Key`.
 ///
@@ -580,70 +552,4 @@ fn parse_http_response(head: &str, body: &[u8]) -> Result<WsHttpResponse, WsHand
         headers,
         body: String::from_utf8_lossy(body).to_string(),
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::routing::websocket::register_ws_route;
-
-    #[test]
-    fn parses_a_response_head_and_body() {
-        let parsed = parse_http_response(
-            "HTTP/1.1 426 Upgrade Required\r\nContent-Length: 5\r\n",
-            b"hello",
-        )
-        .unwrap();
-
-        assert_eq!(parsed.status, 426);
-        assert_eq!(parsed.header("content-length").as_deref(), Some("5"));
-        assert_eq!(parsed.body, "hello");
-    }
-
-    #[tokio::test]
-    async fn a_plain_get_to_a_ws_route_demands_an_upgrade() {
-        register_ws_route("/ws/harness-probe", |_stream, _ctx| {
-            Box::pin(std::future::pending::<()>())
-        });
-
-        let server = WsTestServer::start().await;
-        let response = server.get("/ws/harness-probe").await;
-
-        assert_eq!(response.status, 426);
-        assert!(response.body.contains("Upgrade Required"), "{}", response.body);
-    }
-
-    #[tokio::test]
-    async fn an_unsupported_version_is_refused_and_the_supported_one_is_advertised() {
-        register_ws_route("/ws/harness-version", |_stream, _ctx| {
-            Box::pin(std::future::pending::<()>())
-        });
-
-        let server = WsTestServer::start().await;
-        let failure = server
-            .try_connect_with_version("/ws/harness-version", "8")
-            .await
-            .expect_err("version 8 must not upgrade");
-
-        assert_eq!(failure.status(), Some(426));
-        assert_eq!(
-            failure.header("sec-websocket-version").as_deref(),
-            Some(TEST_WS_VERSION)
-        );
-    }
-
-    #[tokio::test]
-    async fn a_missing_key_is_a_bad_request_not_a_silent_101() {
-        register_ws_route("/ws/harness-nokey", |_stream, _ctx| {
-            Box::pin(std::future::pending::<()>())
-        });
-
-        let server = WsTestServer::start().await;
-        let failure = server
-            .try_connect_without_key("/ws/harness-nokey")
-            .await
-            .expect_err("a handshake with no key must not upgrade");
-
-        assert_eq!(failure.status(), Some(400));
-    }
 }

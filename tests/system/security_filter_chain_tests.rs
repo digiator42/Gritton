@@ -17,7 +17,10 @@ use gritton::security::filter_chain::{
 };
 use gritton::security::jwt::{Claims, JwtHandler};
 use gritton::security::xss::Sanitizer;
-use gritton::testing::{WsHttpResponse, WsTestServer};
+#[path = "../common/mod.rs"]
+mod common;
+
+use crate::common::websocket::{WsHttpResponse, WsTestServer};
 use std::sync::{Arc, Mutex};
 
 fn ok_route(router: Router, path: &str) -> Router {

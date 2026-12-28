@@ -3,7 +3,10 @@
 
 use gritton::http::HttpMethod;
 use gritton::prelude::*;
-use gritton::testing::WsTestServer;
+#[path = "../common/mod.rs"]
+mod common;
+
+use crate::common::websocket::WsTestServer;
 
 #[security_chain(name = "overlap", order = 5)]
 fn declared_overlap() -> SecurityFilterChain {

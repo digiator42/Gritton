@@ -9,7 +9,6 @@ pub mod middleware;
 pub mod openapi;
 pub mod routing;
 pub mod security;
-pub mod testing;
 
 pub use ctor;
 pub use futures;

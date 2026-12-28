@@ -109,3 +109,53 @@ fn test_router_registration_matching_and_params() {
         }
     }
 }
+
+// === moved from src/routing/matcher.rs (public PathPattern/MethodMatcher) ===
+mod matcher {
+    use gritton::http::request::HttpMethod;
+    use gritton::routing::matcher::{MethodMatcher, PathPattern};
+
+
+    #[test]
+    fn exact_and_root_patterns() {
+        assert!(PathPattern::new("/").matches("/"));
+        assert!(!PathPattern::new("/").matches("/users"));
+        assert!(PathPattern::new("/users").matches("/users/"));
+        assert!(!PathPattern::new("/users").matches("/users/42"));
+    }
+
+    #[test]
+    fn single_segment_wildcards() {
+        assert!(PathPattern::new("/files/*").matches("/files/logo.png"));
+        assert!(!PathPattern::new("/files/*").matches("/files/a/b"));
+        assert!(PathPattern::new("/users/:id").matches("/users/42"));
+        assert!(!PathPattern::new("/users/:id").matches("/users/42/posts"));
+    }
+
+    #[test]
+    fn catch_all_patterns() {
+        assert!(PathPattern::new("/api/**").matches("/api"));
+        assert!(PathPattern::new("/api/**").matches("/api/users"));
+        assert!(PathPattern::new("/api/**").matches("/api/users/42"));
+        assert!(!PathPattern::new("/api/**").matches("/apix"));
+        assert!(PathPattern::new("/api/:*").matches("/api/users"));
+    }
+
+    #[test]
+    fn non_trailing_double_star_is_literal() {
+        assert!(PathPattern::new("/a/**/b").matches("/a/**/b"));
+        assert!(!PathPattern::new("/a/**/b").matches("/a/x/b"));
+    }
+
+    #[test]
+    fn method_matcher_respects_constraints() {
+        assert!(MethodMatcher::Any.matches(&HttpMethod::GET));
+        assert!(MethodMatcher::Only(HttpMethod::POST).matches(&HttpMethod::POST));
+        assert!(!MethodMatcher::Only(HttpMethod::POST).matches(&HttpMethod::GET));
+        assert!(
+            MethodMatcher::AnyOf(vec![HttpMethod::GET, HttpMethod::HEAD])
+                .matches(&HttpMethod::HEAD)
+        );
+        assert!(!MethodMatcher::AnyOf(vec![]).matches(&HttpMethod::GET));
+    }
+}
