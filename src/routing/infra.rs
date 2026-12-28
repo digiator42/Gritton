@@ -1,5 +1,6 @@
 #[cfg(feature = "events")]
 use crate::core::event_bus::EventBus;
+#[cfg(feature = "jobs")]
 use crate::core::job_queue::{JobStorage, MemoryJobQueue};
 use crate::security::telemetry::SystemTelemetry;
 use sea_orm::DatabaseConnection;
@@ -23,6 +24,7 @@ pub struct Infra {
     pub telemetry: SystemTelemetry,
     #[cfg(feature = "events")]
     pub event_bus: Arc<EventBus>,
+    #[cfg(feature = "jobs")]
     pub job_queue: Arc<dyn JobStorage>,
     pub db: Option<Arc<DatabaseConnection>>,
     pub role_inheritance: Arc<HashMap<String, Vec<String>>>,
@@ -36,6 +38,7 @@ impl Default for Infra {
             telemetry: SystemTelemetry::new(),
             #[cfg(feature = "events")]
             event_bus: Arc::new(EventBus::init()),
+            #[cfg(feature = "jobs")]
             job_queue: Arc::new(MemoryJobQueue::new()),
             db: None,
             role_inheritance: Arc::new(HashMap::new()),
@@ -61,12 +64,17 @@ impl Infra {
     /// `C: HasComponent<T>` bound checked at compile time.
     pub fn resolve_strict<C, T>(&self) -> Arc<T>
     where
-        C: crate::core::ioc::StrictContainer + crate::core::ioc::HasComponent<T> + Send + Sync + 'static,
+        C: crate::core::ioc::StrictContainer
+            + crate::core::ioc::HasComponent<T>
+            + Send
+            + Sync
+            + 'static,
         T: Send + Sync + 'static,
     {
-        let raw = self.container.as_ref().expect(
-            "Router has no container; use Router::with_container(Arc::new(container))",
-        );
+        let raw = self
+            .container
+            .as_ref()
+            .expect("Router has no container; use Router::with_container(Arc::new(container))");
         let typed = raw.downcast_ref::<C>().unwrap_or_else(|| {
             panic!(
                 "Container type mismatch: route expected '{}', but Router holds a different container type",

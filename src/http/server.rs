@@ -8,11 +8,9 @@ use tokio::net::TcpListener;
 use tokio::sync::{broadcast, OwnedSemaphorePermit, Semaphore};
 use tokio::time::{sleep, Duration};
 
-use crate::{
-    core::get_env,
-    core::job_queue::{CronScheduler, JobWorkerEngine},
-    routing::Router,
-};
+#[cfg(feature = "jobs")]
+use crate::core::job_queue::{CronScheduler, JobWorkerEngine};
+use crate::{core::get_env, routing::Router};
 use crate::{error, http::handle_connection, info};
 
 pub async fn ignite(host: &str, port: &str, router: Router) {
@@ -29,26 +27,24 @@ pub async fn ignite(host: &str, port: &str, router: Router) {
 
     let router = Arc::new(router);
 
-    // Start Job Worker Engine (Internal jobs now handle their own scopes!)
-    let worker_router = router.clone();
-    tokio::spawn(async move {
-        #[cfg(feature = "events")]
-        let worker_engine = JobWorkerEngine::new(
-            worker_router.event_bus.clone(),
-            worker_router.job_queue.clone(),
-            10,
-        );
-        #[cfg(not(feature = "events"))]
-        let worker_engine = JobWorkerEngine::new(worker_router.job_queue.clone(), 10);
-        worker_engine.start().await;
-    });
+    // Start Job Worker Engine + Cron Scheduler (jobs feature only;
+    // internal jobs now handle their own scopes!)
+    #[cfg(feature = "jobs")]
+    {
+        let worker_router = router.clone();
+        tokio::spawn(async move {
+            let worker_engine = JobWorkerEngine::new(worker_router.job_queue.clone(), 10);
+            #[cfg(feature = "events")]
+            let worker_engine = worker_engine.with_event_bus(worker_router.event_bus.clone());
+            worker_engine.start().await;
+        });
 
-    // Start Cron Scheduler
-    let cron_router = router.clone();
-    tokio::spawn(async move {
-        let cron_scheduler = CronScheduler::new(cron_router.job_queue.clone());
-        cron_scheduler.start().await;
-    });
+        let cron_router = router.clone();
+        tokio::spawn(async move {
+            let cron_scheduler = CronScheduler::new(cron_router.job_queue.clone());
+            cron_scheduler.start().await;
+        });
+    }
 
     // graceful shutdown broadcaster
     let (shutdown_tx, _) = broadcast::channel::<()>(1);

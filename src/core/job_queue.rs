@@ -1,8 +1,8 @@
 #[cfg(feature = "events")]
-use crate::core::event_bus::EventBus;
+use crate::core::context::CURRENT_EVENT_BUS;
+use crate::core::context::{CURRENT_JOB_QUEUE, TX_JOB_BUFFER};
 #[cfg(feature = "events")]
-use crate::database::repository::transaction::CURRENT_EVENT_BUS;
-use crate::database::repository::transaction::{CURRENT_JOB_QUEUE, TX_JOB_BUFFER};
+use crate::core::event_bus::EventBus;
 use cron::Schedule;
 use futures::FutureExt;
 use sea_orm_migration::async_trait::async_trait;
@@ -80,28 +80,30 @@ impl MemoryJobQueue {
 }
 
 pub struct JobWorkerEngine {
+    /// Optional bus scoped into job tasks so handlers can `publish_event`.
+    /// The engine itself never publishes; without a bus, publishing from a
+    /// job is a no-op and dispatch/retry are unaffected.
     #[cfg(feature = "events")]
-    event_bus: Arc<EventBus>,
+    event_bus: Option<Arc<EventBus>>,
     storage: Arc<dyn JobStorage>,
     concurrency_limit: Arc<Semaphore>,
 }
 
 impl JobWorkerEngine {
-    #[cfg(feature = "events")]
-    pub fn new(event_bus: Arc<EventBus>, storage: Arc<dyn JobStorage>, max_workers: usize) -> Self {
+    pub fn new(storage: Arc<dyn JobStorage>, max_workers: usize) -> Self {
         Self {
-            event_bus,
+            #[cfg(feature = "events")]
+            event_bus: None,
             storage,
             concurrency_limit: Arc::new(Semaphore::new(max_workers)),
         }
     }
 
-    #[cfg(not(feature = "events"))]
-    pub fn new(storage: Arc<dyn JobStorage>, max_workers: usize) -> Self {
-        Self {
-            storage,
-            concurrency_limit: Arc::new(Semaphore::new(max_workers)),
-        }
+    /// Attach the event bus scoped into spawned job tasks.
+    #[cfg(feature = "events")]
+    pub fn with_event_bus(mut self, event_bus: Arc<EventBus>) -> Self {
+        self.event_bus = Some(event_bus);
+        self
     }
 
     pub async fn start(&self) {
@@ -157,7 +159,12 @@ impl JobWorkerEngine {
                         drop(permit); // Release slot back to pool
                     });
                     #[cfg(feature = "events")]
-                    let job_fut = CURRENT_EVENT_BUS.scope(event_bus, job_fut);
+                    if let Some(event_bus) = event_bus {
+                        CURRENT_EVENT_BUS.scope(event_bus, job_fut).await;
+                    } else {
+                        job_fut.await;
+                    }
+                    #[cfg(not(feature = "events"))]
                     job_fut.await;
                 });
             } else {

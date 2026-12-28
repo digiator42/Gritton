@@ -27,6 +27,8 @@ jobs:
           - features: "mcp"
           - features: "admin"
           - features: "events"
+          - features: "jobs"
+          - features: "events,jobs"
 
     steps:
       - name: Checkout repository

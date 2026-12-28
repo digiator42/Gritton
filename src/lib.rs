@@ -16,6 +16,7 @@ pub use inventory;
 
 #[cfg(feature = "events")]
 pub use crate::core::event_bus::{GritEvent, GritEventHandler};
+#[cfg(feature = "jobs")]
 pub use crate::core::job_queue::{GritJob, GritJobExt, JobStorage};
 
 #[cfg(feature = "admin")]
@@ -31,6 +32,7 @@ pub use gritton_macros::controller;
 #[cfg(feature = "events")]
 pub use gritton_macros::event;
 pub use gritton_macros::intercept;
+#[cfg(feature = "jobs")]
 pub use gritton_macros::job;
 pub use gritton_macros::launch;
 pub use gritton_macros::prebuilt;
@@ -41,6 +43,7 @@ pub use gritton_macros::GritAdmin;
 pub use gritton_macros::GritComponent;
 #[cfg(feature = "events")]
 pub use gritton_macros::GritEvent;
+#[cfg(feature = "jobs")]
 pub use gritton_macros::GritJob;
 pub use gritton_macros::GritModel;
 pub use gritton_macros::GritRelation;

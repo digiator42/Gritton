@@ -1,5 +1,6 @@
+use crate::core::context::publish_event;
+#[cfg(feature = "jobs")]
 use crate::core::job_queue::JobRegistration;
-use crate::database::repository::transaction::publish_event;
 use sea_orm_migration::async_trait::async_trait;
 use std::any::Any;
 use std::fmt::Debug;
@@ -172,6 +173,7 @@ impl EventBusGraph {
             "    node [fillcolor=\"#1e1b4b\", color=\"#818cf8\", fontcolor=\"#e0e7ff\"];\n\n",
         );
 
+        #[cfg(feature = "jobs")]
         for job in inventory::iter::<JobRegistration> {
             let clean_name = job.job_type.replace("::", "_");
             let job_node = format!("job_{}", clean_name);

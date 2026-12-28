@@ -1,14 +1,13 @@
-#[cfg(feature = "events")]
-use crate::core::event_bus::EventBus;
-use crate::core::job_queue::{JobEnvelope, JobStorage};
-#[cfg(feature = "events")]
-use crate::GritEvent;
+// Event/job task-locals are imported via the `pub use` shims at the bottom
+// of this file (canonical home: `core::context`).
 use sea_orm::{
     ConnectionTrait, DatabaseConnection, DatabaseTransaction, DbErr, ExecResult, QueryResult,
     Statement, TransactionTrait,
 };
 use sea_orm_migration::async_trait::async_trait;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+#[cfg(any(feature = "events", feature = "jobs"))]
+use std::sync::Mutex;
 use tokio::task_local;
 
 // SeaORM's DatabaseTransaction is safe to share across tasks
@@ -27,10 +26,13 @@ where
     let shared_txn = Arc::new(txn);
     #[cfg(feature = "events")]
     let event_buffer = Arc::new(Mutex::new(Vec::new()));
+    #[cfg(feature = "jobs")]
     let job_buffer = Arc::new(Mutex::new(Vec::new())); // 1. Job staging buffer
 
-    // Bind CURRENT_TXN, TX_EVENT_BUFFER (events feature), and TX_JOB_BUFFER
-    let txn_fut = TX_JOB_BUFFER.scope(job_buffer.clone(), fut);
+    // Bind CURRENT_TXN, TX_EVENT_BUFFER (events), and TX_JOB_BUFFER (jobs)
+    let txn_fut = fut;
+    #[cfg(feature = "jobs")]
+    let txn_fut = TX_JOB_BUFFER.scope(job_buffer.clone(), txn_fut);
     #[cfg(feature = "events")]
     let txn_fut = TX_EVENT_BUFFER.scope(event_buffer.clone(), txn_fut);
     let result = CURRENT_TXN.scope(shared_txn.clone(), txn_fut).await;
@@ -58,20 +60,23 @@ where
             }
 
             // 3. Flush staged background jobs (POST-COMMIT)
-            let jobs = {
-                let mut guard = job_buffer.lock().unwrap();
-                std::mem::take(&mut *guard)
-            };
+            #[cfg(feature = "jobs")]
+            {
+                let jobs = {
+                    let mut guard = job_buffer.lock().unwrap();
+                    std::mem::take(&mut *guard)
+                };
 
-            if !jobs.is_empty() {
-                let _ = CURRENT_JOB_QUEUE.try_with(|queue| {
-                    let queue = queue.clone();
-                    tokio::spawn(async move {
-                        for job in jobs {
-                            let _ = queue.enqueue(job).await;
-                        }
+                if !jobs.is_empty() {
+                    let _ = CURRENT_JOB_QUEUE.try_with(|queue| {
+                        let queue = queue.clone();
+                        tokio::spawn(async move {
+                            for job in jobs {
+                                let _ = queue.enqueue(job).await;
+                            }
+                        });
                     });
-                });
+                }
             }
 
             Ok(val)
@@ -172,50 +177,9 @@ impl RepositoryConnection {
     }
 }
 
+// Ambient event/job context now lives in `core::context` (so `core` never
+// depends on this database module); re-exported here for path compatibility.
 #[cfg(feature = "events")]
-task_local! {
-    /// Active EventBus instance for the current task/request scope
-    pub static CURRENT_EVENT_BUS: Arc<EventBus>;
-}
-
-// Stage events emitted during an active transaction
-#[cfg(feature = "events")]
-task_local! {
-    pub static TX_EVENT_BUFFER: Arc<Mutex<Vec<Box<dyn std::any::Any + Send + Sync>>>>;
-}
-
-#[cfg(feature = "events")]
-#[inline(always)]
-pub async fn publish_event<E: GritEvent + Clone>(event: E) {
-    // Clone the event for staging, leaving the original available
-    let event_to_stage = event.clone();
-
-    // Check if inside active transaction scope
-    let is_staged = TX_EVENT_BUFFER.try_with(|buffer| {
-        let buffer = buffer.clone();
-        async move {
-            let mut guard = buffer.lock().unwrap();
-            guard.push(Box::new(event_to_stage));
-        }
-    });
-
-    if let Ok(fut) = is_staged {
-        fut.await;
-        return;
-    }
-
-    // Fallback: Publish directly to current request's EventBus
-    let _ = CURRENT_EVENT_BUS.try_with(|bus| {
-        bus.publish(event);
-    });
-}
-
-task_local! {
-    /// Active JobStorage instance for the current task/connection scope
-    pub static CURRENT_JOB_QUEUE: Arc<dyn JobStorage>;
-}
-
-task_local! {
-    /// Stage background jobs enqueued during an active transaction
-    pub static TX_JOB_BUFFER: Arc<Mutex<Vec<JobEnvelope>>>;
-}
+pub use crate::core::context::{publish_event, CURRENT_EVENT_BUS, TX_EVENT_BUFFER};
+#[cfg(feature = "jobs")]
+pub use crate::core::context::{CURRENT_JOB_QUEUE, TX_JOB_BUFFER};
