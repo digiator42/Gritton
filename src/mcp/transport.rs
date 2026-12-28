@@ -22,7 +22,9 @@ pub const DEFAULT_MCP_PREFIX: &str = "/mcp";
 /// to establish one.
 fn allow_stateless() -> bool {
     !matches!(
-        get_env("MCP_ALLOW_STATELESS", "true").to_ascii_lowercase().as_str(),
+        get_env("MCP_ALLOW_STATELESS", "true")
+            .to_ascii_lowercase()
+            .as_str(),
         "0" | "false" | "no" | "off"
     )
 }
@@ -150,7 +152,10 @@ async fn serve_with_session(ctx: RequestContext, session: Arc<McpSession>) -> Re
         Ok(message) => message,
         Err(error) => {
             let response = JsonRpcResponse::failure(Value::Null, error);
-            let _ = session.push("message", &serde_json::to_value(&response).unwrap_or(json!({})));
+            let _ = session.push(
+                "message",
+                &serde_json::to_value(&response).unwrap_or(json!({})),
+            );
             return accepted();
         }
     };
@@ -241,12 +246,9 @@ pub async fn handle_streamable(ctx: RequestContext) -> Response {
     let message = match parse_message(&ctx.raw_body) {
         Ok(message) => message,
         Err(error) => {
-            let payload =
-                serde_json::to_value(JsonRpcResponse::failure(Value::Null, error)).unwrap_or_default();
-            return Response::json(
-                crate::http::response::HttpStatus::BadRequest,
-                &payload,
-            );
+            let payload = serde_json::to_value(JsonRpcResponse::failure(Value::Null, error))
+                .unwrap_or_default();
+            return Response::json(crate::http::response::HttpStatus::BadRequest, &payload);
         }
     };
 
@@ -367,7 +369,11 @@ pub fn internal_error(context: &str, error: McpError) -> Response {
 /// Register every MCP HTTP route on the router trie.
 pub(crate) fn register(prefix: &str) -> Vec<(&'static str, crate::http::HttpMethod, String)> {
     vec![
-        ("sse", crate::http::HttpMethod::GET, format!("{}/sse", prefix)),
+        (
+            "sse",
+            crate::http::HttpMethod::GET,
+            format!("{}/sse", prefix),
+        ),
         (
             "message",
             crate::http::HttpMethod::POST,
@@ -383,11 +389,7 @@ pub(crate) fn register(prefix: &str) -> Vec<(&'static str, crate::http::HttpMeth
             crate::http::HttpMethod::DELETE,
             prefix.to_string(),
         ),
-        (
-            "info",
-            crate::http::HttpMethod::GET,
-            prefix.to_string(),
-        ),
+        ("info", crate::http::HttpMethod::GET, prefix.to_string()),
     ]
 }
 

@@ -2,8 +2,8 @@ use colored::*;
 use once_cell::sync::Lazy;
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
 use std::fmt::Write;
+use std::sync::{Arc, RwLock};
 
 pub trait Injectable: Sized + 'static {
     /// Automatically resolves dependencies from the provided container context and builds the instance
@@ -291,8 +291,7 @@ impl AutoWire {
                     "#2d1f3f", // Deep Purple background
                     "#cba6f7", // Mauve border
                     "#f5e0dc", // Bright off-white text
-                    "box",
-                    "",
+                    "box", "",
                 ),
                 ComponentKind::Transient => (
                     "#112638", // Deep Blue background
@@ -309,11 +308,8 @@ impl AutoWire {
                     " (Singleton)",
                 ),
                 ComponentKind::Primitive => (
-                    "#1e1e2e", 
-                    "#6c7086", 
-                    "#cdd6f4", // Crisp white/gray text
-                    "ellipse",
-                    "",
+                    "#1e1e2e", "#6c7086", "#cdd6f4", // Crisp white/gray text
+                    "ellipse", "",
                 ),
             };
 

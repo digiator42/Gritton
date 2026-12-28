@@ -97,11 +97,8 @@ where
 
 /// Like [`register_ws_route`], but negotiates a `Sec-WebSocket-Protocol` from
 /// `subprotocols` (server preference order) when the client offers one of them.
-pub fn register_ws_route_with_subprotocols<F>(
-    path: &str,
-    subprotocols: &[&str],
-    handler: F,
-) where
+pub fn register_ws_route_with_subprotocols<F>(path: &str, subprotocols: &[&str], handler: F)
+where
     F: Fn(WebSocketStream<TcpStream>, RequestContext) -> BoxedWsFuture + Send + Sync + 'static,
 {
     write_registry().insert(
@@ -162,7 +159,9 @@ pub fn match_ws_route(path: &str, offered_subprotocols: &[String]) -> Option<WsR
 /// Used to answer a plain `GET` to a WebSocket path with `426` instead of a
 /// confusing `404`.
 pub fn has_ws_route(path: &str) -> bool {
-    read_registry().keys().any(|registered| path_matches(path, registered))
+    read_registry()
+        .keys()
+        .any(|registered| path_matches(path, registered))
 }
 
 /// Counts the non-parameter segments of a registered path; higher wins.
@@ -245,11 +244,7 @@ pub fn ws_noop_err(_err: &WsError, _ctx: &RequestContext, _ws: &WsSink) -> Boxed
 /// the message for the rest of the method, and a by-value default would consume
 /// the sink the hook needs.
 #[doc(hidden)]
-pub fn ws_noop_message<T: Send>(
-    _msg: &T,
-    _ctx: &RequestContext,
-    _ws: &WsSink,
-) -> BoxedWsFuture {
+pub fn ws_noop_message<T: Send>(_msg: &T, _ctx: &RequestContext, _ws: &WsSink) -> BoxedWsFuture {
     Box::pin(async {})
 }
 
@@ -612,7 +607,10 @@ pub enum WsIncoming {
 /// matches `/ws/room/:room`.
 pub fn path_matches(request_path: &str, registered_path: &str) -> bool {
     let req_parts: Vec<&str> = request_path.split('/').filter(|s| !s.is_empty()).collect();
-    let reg_parts: Vec<&str> = registered_path.split('/').filter(|s| !s.is_empty()).collect();
+    let reg_parts: Vec<&str> = registered_path
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect();
 
     if req_parts.len() != reg_parts.len() {
         return false;
@@ -629,18 +627,21 @@ pub fn path_matches(request_path: &str, registered_path: &str) -> bool {
 /// Pulls `:param` values out of a matched pair. Values are handed back
 /// untrusted and undecoded, matching the HTTP router's treatment of path
 /// params.
-pub fn extract_ws_params(
-    path: &str,
-    registered_path: &str,
-) -> HashMap<String, UntrustedString> {
+pub fn extract_ws_params(path: &str, registered_path: &str) -> HashMap<String, UntrustedString> {
     let mut params = HashMap::new();
     let path_parts: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
-    let reg_parts: Vec<&str> = registered_path.split('/').filter(|s| !s.is_empty()).collect();
+    let reg_parts: Vec<&str> = registered_path
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect();
 
     for (i, reg_part) in reg_parts.iter().enumerate() {
         if let Some(param_name) = reg_part.strip_prefix(':') {
             if let Some(value) = path_parts.get(i) {
-                params.insert(param_name.to_string(), UntrustedString::new(value.to_string()));
+                params.insert(
+                    param_name.to_string(),
+                    UntrustedString::new(value.to_string()),
+                );
             }
         }
     }

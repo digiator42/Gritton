@@ -1,5 +1,5 @@
-use crate::mcp::protocol::McpError;
 use crate::mcp::prompt::McpPromptRegistration;
+use crate::mcp::protocol::McpError;
 use crate::mcp::resource::McpResourceRegistration;
 use crate::mcp::schema::McpToolSchema;
 use crate::mcp::tool::{resolve_schema, McpTool, McpToolFn, McpToolRegistration};
@@ -120,9 +120,7 @@ impl McpRegistry {
 
         // Stable ordering so `tools/list` output is deterministic; clients and
         // snapshot tests both depend on it.
-        registry
-            .resources
-            .sort_by_key(|resource| resource.uri);
+        registry.resources.sort_by_key(|resource| resource.uri);
         registry.prompts.sort_by_key(|prompt| prompt.name);
 
         registry
@@ -227,8 +225,7 @@ impl McpRegistry {
             .tool(name)
             .ok_or_else(|| McpError::NotFound(format!("Unknown MCP tool '{}'", name)))?;
 
-        slot.enabled
-            .store(enabled, Ordering::Relaxed);
+        slot.enabled.store(enabled, Ordering::Relaxed);
         Ok(())
     }
 
@@ -282,11 +279,7 @@ impl ToolSlot {
     ///
     /// The caller is responsible for having already checked the kill switch and
     /// the caller's role; this is the last mile.
-    pub async fn invoke(
-        &self,
-        ctx: RequestContext,
-        args: Value,
-    ) -> Result<Value, McpError> {
+    pub async fn invoke(&self, ctx: RequestContext, args: Value) -> Result<Value, McpError> {
         match &self.invoker {
             ToolInvoker::Static(handler) => handler(ctx, args).await,
             ToolInvoker::Dynamic(tool) => {

@@ -1,6 +1,3 @@
-
-
-
 /// Build a windowed pagination sequence of 1-indexed page numbers with `None` standing
 /// in for an ellipsis gap, e.g. current=6, total=20 → [1, …, 4, 5, 6, 7, 8, …, 20].
 pub fn build_page_window(current_1based: u64, total: u64) -> Vec<Option<u64>> {

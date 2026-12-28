@@ -1,14 +1,14 @@
+#[cfg(feature = "events")]
+use crate::core::event_bus::EventBus;
 use crate::core::job_queue::{JobEnvelope, JobStorage};
-use crate::{core::event_bus::EventBus, GritEvent};
+#[cfg(feature = "events")]
+use crate::GritEvent;
 use sea_orm::{
     ConnectionTrait, DatabaseConnection, DatabaseTransaction, DbErr, ExecResult, QueryResult,
     Statement, TransactionTrait,
 };
 use sea_orm_migration::async_trait::async_trait;
-use std::{
-    any::Any,
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 use tokio::task_local;
 
 // SeaORM's DatabaseTransaction is safe to share across tasks
@@ -25,17 +25,15 @@ where
 {
     let txn = db.begin().await?;
     let shared_txn = Arc::new(txn);
+    #[cfg(feature = "events")]
     let event_buffer = Arc::new(Mutex::new(Vec::new()));
     let job_buffer = Arc::new(Mutex::new(Vec::new())); // 1. Job staging buffer
 
-    // Bind CURRENT_TXN, TX_EVENT_BUFFER, and TX_JOB_BUFFER
-    let result = CURRENT_TXN
-        .scope(shared_txn.clone(), {
-            TX_EVENT_BUFFER.scope(event_buffer.clone(), {
-                TX_JOB_BUFFER.scope(job_buffer.clone(), fut)
-            })
-        })
-        .await;
+    // Bind CURRENT_TXN, TX_EVENT_BUFFER (events feature), and TX_JOB_BUFFER
+    let txn_fut = TX_JOB_BUFFER.scope(job_buffer.clone(), fut);
+    #[cfg(feature = "events")]
+    let txn_fut = TX_EVENT_BUFFER.scope(event_buffer.clone(), txn_fut);
+    let result = CURRENT_TXN.scope(shared_txn.clone(), txn_fut).await;
 
     match result {
         Ok(val) => {
@@ -45,16 +43,19 @@ where
             }
 
             // 2. Flush staged events
-            let events = {
-                let mut guard = event_buffer.lock().unwrap();
-                std::mem::take(&mut *guard)
-            };
+            #[cfg(feature = "events")]
+            {
+                let events = {
+                    let mut guard = event_buffer.lock().unwrap();
+                    std::mem::take(&mut *guard)
+                };
 
-            let _ = CURRENT_EVENT_BUS.try_with(|bus| {
-                for event in events {
-                    bus.publish_erased_box(event);
-                }
-            });
+                let _ = CURRENT_EVENT_BUS.try_with(|bus| {
+                    for event in events {
+                        bus.publish_erased_box(event);
+                    }
+                });
+            }
 
             // 3. Flush staged background jobs (POST-COMMIT)
             let jobs = {
@@ -171,16 +172,19 @@ impl RepositoryConnection {
     }
 }
 
+#[cfg(feature = "events")]
 task_local! {
     /// Active EventBus instance for the current task/request scope
     pub static CURRENT_EVENT_BUS: Arc<EventBus>;
 }
 
 // Stage events emitted during an active transaction
+#[cfg(feature = "events")]
 task_local! {
-    pub static TX_EVENT_BUFFER: Arc<Mutex<Vec<Box<dyn Any + Send + Sync>>>>;
+    pub static TX_EVENT_BUFFER: Arc<Mutex<Vec<Box<dyn std::any::Any + Send + Sync>>>>;
 }
 
+#[cfg(feature = "events")]
 #[inline(always)]
 pub async fn publish_event<E: GritEvent + Clone>(event: E) {
     // Clone the event for staging, leaving the original available

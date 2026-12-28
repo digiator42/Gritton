@@ -53,12 +53,7 @@ impl Router {
     /// Run the response phase of the first `ran` middlewares, in reverse
     /// registration order (onion unwinding: the first-registered middleware
     /// finalizes last). See [`Middleware::on_response`](crate::middleware::Middleware).
-    pub async fn run_on_response(
-        &self,
-        ctx: &RequestContext,
-        res: &mut Response,
-        ran: usize,
-    ) {
+    pub async fn run_on_response(&self, ctx: &RequestContext, res: &mut Response, ran: usize) {
         for middleware in self.middlewares.iter().take(ran).rev() {
             middleware.on_response(ctx, res).await;
         }

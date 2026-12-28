@@ -1,4 +1,5 @@
 pub mod env;
+#[cfg(feature = "events")]
 pub mod event_bus;
 pub mod ioc;
 pub mod logger;

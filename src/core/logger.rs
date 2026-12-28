@@ -101,19 +101,19 @@ impl Logger {
     pub fn log(&self, level: LogLevel, args: fmt::Arguments<'_>) {
         let current = self.current_level();
         if level != LogLevel::Off && level <= current {
-                let timestamp = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
-                let level_str = format!("{:?}", level);
-                let colored_level = match level {
-                    LogLevel::Error => level_str.red().bold(),
-                    LogLevel::Warn => level_str.yellow().bold(),
-                    LogLevel::Info => level_str.cyan(),
-                    LogLevel::Debug => level_str.blue(),
-                    LogLevel::Trace => level_str.magenta(),
-                    LogLevel::Off => level_str.white(),
-                };
+            let timestamp = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+            let level_str = format!("{:?}", level);
+            let colored_level = match level {
+                LogLevel::Error => level_str.red().bold(),
+                LogLevel::Warn => level_str.yellow().bold(),
+                LogLevel::Info => level_str.cyan(),
+                LogLevel::Debug => level_str.blue(),
+                LogLevel::Trace => level_str.magenta(),
+                LogLevel::Off => level_str.white(),
+            };
 
-                let formatted_msg = format!("[{}] {}: {}", timestamp, colored_level, args);
-                let _ = self.sender.send(formatted_msg);
+            let formatted_msg = format!("[{}] {}: {}", timestamp, colored_level, args);
+            let _ = self.sender.send(formatted_msg);
         }
     }
 }

@@ -77,18 +77,13 @@ fn search<'a>(
 
     // 1. Literal child.
     if let Some(child) = node.children.get(segment) {
-        if let Some(found) = search(child, segments, pos + 1, method, captured, method_mismatch)
-        {
+        if let Some(found) = search(child, segments, pos + 1, method, captured, method_mismatch) {
             return Some(found);
         }
     }
 
     // 2. `:param` child (all param segments merge into one branch).
-    if let Some((_, param_node)) = node
-        .children
-        .iter()
-        .find(|(key, _)| key.starts_with(':'))
-    {
+    if let Some((_, param_node)) = node.children.iter().find(|(key, _)| key.starts_with(':')) {
         captured.push(segment.to_string());
         let found = search(
             param_node,

@@ -1,13 +1,15 @@
+#[cfg(feature = "events")]
+use crate::database::repository::transaction::CURRENT_EVENT_BUS;
+use crate::database::repository::transaction::CURRENT_JOB_QUEUE;
 use crate::{
-    database::repository::transaction::{CURRENT_EVENT_BUS, CURRENT_JOB_QUEUE},
     error,
     http::{
         request::HttpMethod, request::Request, response::Response, sse, FormData, ResponseBody,
     },
     middleware::MiddlewareResult,
     routing::{
-        RequestContext, Router, RoutingResult,
         websocket::{has_ws_route, match_ws_route, SUPPORTED_WS_VERSION},
+        RequestContext, Router, RoutingResult,
     },
     security::{
         cookies::CookieJar, errors::ShieldError, filter_chain::SecurityChainResult, xss::Sanitizer,
@@ -81,9 +83,10 @@ async fn finalize_response(
 }
 
 pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, router: Arc<Router>) {
-    CURRENT_EVENT_BUS.scope(router.event_bus.clone(), {
-        CURRENT_JOB_QUEUE.scope(router.job_queue.clone(), async move {
-            router.telemetry.open_connection();
+    #[cfg(feature = "events")]
+    let event_bus = router.event_bus.clone();
+    let connection_fut = CURRENT_JOB_QUEUE.scope(router.job_queue.clone(), async move {
+        router.telemetry.open_connection();
 
             let mut read_buf = vec![0u8; 16 * 1024];
             let _ = stream.set_nodelay(true);
@@ -512,6 +515,8 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
             }
 
             router.telemetry.close_connection();
-        })
-    }).await;
+    });
+    #[cfg(feature = "events")]
+    let connection_fut = CURRENT_EVENT_BUS.scope(event_bus, connection_fut);
+    connection_fut.await;
 }

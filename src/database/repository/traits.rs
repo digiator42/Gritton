@@ -1,10 +1,10 @@
+use crate::database::repository::pagination::SortDirection;
 use sea_orm::{
-    ActiveModelBehavior, ActiveModelTrait, ColumnTrait, DatabaseConnection,
-    EntityTrait, FromQueryResult, IntoActiveModel, ModelTrait, PaginatorTrait,
-    PrimaryKeyTrait, QueryFilter, QueryOrder, QuerySelect, Select, TryIntoModel,
+    ActiveModelBehavior, ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait,
+    FromQueryResult, IntoActiveModel, ModelTrait, PaginatorTrait, PrimaryKeyTrait, QueryFilter,
+    QueryOrder, QuerySelect, Select, TryIntoModel,
 };
 use sea_orm_migration::async_trait::async_trait;
-use crate::database::repository::pagination::SortDirection;
 
 use super::pagination::{Page, PageRequest, Sort};
 use super::query_builder::QueryBuilder;

@@ -1,6 +1,7 @@
 use crate::{
     core::env::get_env,
-    http::response::{Cookie, Response, SameSite}, warn,
+    http::response::{Cookie, Response, SameSite},
+    warn,
 };
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
@@ -60,10 +61,7 @@ impl CookieJar {
         if self.verify_signature(value, signature) {
             Some(value.to_string())
         } else {
-            warn!(
-                "[SECURITY WARNING] Cookie tampering detected for: {}",
-                name
-            );
+            warn!("[SECURITY WARNING] Cookie tampering detected for: {}", name);
             None
         }
     }

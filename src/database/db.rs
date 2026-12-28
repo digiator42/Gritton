@@ -1,6 +1,5 @@
 use sea_orm::{
-    ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbErr,
-    Statement,
+    ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbErr, Statement,
 };
 use std::fs;
 use std::path::Path;
@@ -287,8 +286,8 @@ pub async fn ensure_internal_audit_log_table(db: &DatabaseConnection) -> Result<
         // If it does not exist, build the vendor-dialect matching DDL syntax from the Entity definition
         if !_table_exists {
             crate::debug!(
-            "[GRITTON] Internal table 'audit_logs' missing. Structural bootstrap initialized."
-        );
+                "[GRITTON] Internal table 'audit_logs' missing. Structural bootstrap initialized."
+            );
 
             // Sea-ORM Schema builder handles native type mappings dynamically (Json -> JSON/TEXT, NaiveDateTime -> TIMESTAMP, etc.)
             let schema = sea_orm::Schema::new(backend);
@@ -305,7 +304,9 @@ pub async fn ensure_internal_audit_log_table(db: &DatabaseConnection) -> Result<
                     )
                 })?;
 
-            crate::info!("[GRITTON] Successfully synchronized framework internal audit tracking table.");
+            crate::info!(
+                "[GRITTON] Successfully synchronized framework internal audit tracking table."
+            );
         }
     }
 

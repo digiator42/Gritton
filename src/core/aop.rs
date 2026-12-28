@@ -1,7 +1,7 @@
-use std::future::Future;
-use std::pin::Pin;
 use sea_orm::{DatabaseConnection, DbErr};
 use sea_orm_migration::async_trait::async_trait;
+use std::future::Future;
+use std::pin::Pin;
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
@@ -33,8 +33,6 @@ impl Interceptor for TransactionalInterceptor {
         next: Box<dyn FnOnce() -> BoxFuture<'a, Result<(), DbErr>> + Send + 'a>,
     ) -> Result<(), DbErr> {
         // Runs the `next` pipeline inside your existing run_in_transaction helper!
-        crate::database::run_in_transaction(ctx.db, async move {
-            next().await
-        }).await
+        crate::database::run_in_transaction(ctx.db, async move { next().await }).await
     }
 }

@@ -12,6 +12,8 @@
 //! with. Nothing here stubs out the framework, so a test using it exercises
 //! the same code path a production server does.
 
+#![allow(dead_code)]
+
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;

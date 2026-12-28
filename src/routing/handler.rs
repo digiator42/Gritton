@@ -1,7 +1,7 @@
-use crate::http::{IntoResponseBody, response::Response};
+use super::context::RequestContext;
+use crate::http::{response::Response, IntoResponseBody};
 use crate::security::errors::ShieldError;
 use crate::security::xss::Sanitizer;
-use super::context::RequestContext;
 use futures::future::{BoxFuture, FutureExt};
 
 pub type BoxedResponse = BoxFuture<'static, Response>;
@@ -70,7 +70,10 @@ impl IntoResponseBody for ShieldError {
     fn convert(self) -> (crate::http::ResponseBody, String) {
         let status = self.status_code();
         let body = format!("Error {}: {}", status, self);
-        (crate::http::ResponseBody::Html(Sanitizer::trust(&body)), body)
+        (
+            crate::http::ResponseBody::Html(Sanitizer::trust(&body)),
+            body,
+        )
     }
 }
 

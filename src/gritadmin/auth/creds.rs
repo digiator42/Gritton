@@ -85,7 +85,12 @@ pub fn verify_password_hash(password: &str, encoded: &str) -> bool {
         return false;
     };
     let mut derived = [0u8; HASH_LEN];
-    pbkdf2_hmac::<Sha256>(password.as_bytes(), &parsed.salt, parsed.rounds, &mut derived);
+    pbkdf2_hmac::<Sha256>(
+        password.as_bytes(),
+        &parsed.salt,
+        parsed.rounds,
+        &mut derived,
+    );
     bool::from(derived.ct_eq(parsed.expected.as_slice()))
 }
 
@@ -191,7 +196,6 @@ pub fn get_admin_credentials() -> &'static AdminCredentials {
     })
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -200,9 +204,6 @@ mod tests {
     fn pbkdf2_matches_known_vector() {
         let mut buf = [0u8; 20];
         pbkdf2_hmac::<Sha256>(b"password", b"salt", 600_000, &mut buf);
-        assert_eq!(
-            hex::encode(buf),
-            "669cfe52482116fda1aa2cbe409b2f56c8e45637"
-        );
+        assert_eq!(hex::encode(buf), "669cfe52482116fda1aa2cbe409b2f56c8e45637");
     }
 }

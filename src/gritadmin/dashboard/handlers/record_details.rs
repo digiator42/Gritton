@@ -1,13 +1,13 @@
 use crate::database::repository::GritRepository;
-use crate::gritadmin::dashboard::{error_response};
-use crate::gritadmin::shell;
+use crate::gritadmin::dashboard::error_response;
 use crate::gritadmin::models::audit_log;
-use sea_orm::QueryOrder;
+use crate::gritadmin::shell;
 use crate::prelude::*;
 use maud::html;
+use sea_orm::ColumnTrait;
 use sea_orm::EntityTrait;
 use sea_orm::QueryFilter;
-use sea_orm::ColumnTrait;
+use sea_orm::QueryOrder;
 
 /// Render a single record's full details (all columns) in a modal or dedicated page.
 pub async fn handle_detail<R>(ctx: RequestContext, repo: R, table_slug: &'static str) -> Response

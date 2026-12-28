@@ -1,8 +1,9 @@
+#[cfg(feature = "events")]
 use crate::core::event_bus::{EventRegistration, GritEvent, GritEventHandler};
 use crate::core::logger::{self, log_request_summary, LogLevel};
 use crate::middleware::{AfterRequestHook, Middleware};
-use crate::routing::Router;
 use crate::routing::RequestContext;
+use crate::routing::Router;
 use sea_orm::DatabaseConnection;
 use std::sync::Arc;
 
@@ -58,6 +59,7 @@ impl Router {
     }
 
     /// Register an event handler into the framework's EventBus at boot time
+    #[cfg(feature = "events")]
     pub fn register_event_handler<E, H>(self, handler: H) -> Self
     where
         E: GritEvent,
@@ -67,6 +69,7 @@ impl Router {
         self
     }
 
+    #[cfg(feature = "events")]
     pub fn auto_discover_handlers(&self) {
         // Automatically reads all #[event_handler] annotations across the entire crate!
         for registration in inventory::iter::<EventRegistration> {

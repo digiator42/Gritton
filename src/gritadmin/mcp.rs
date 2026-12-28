@@ -33,7 +33,10 @@ fn field(ctx: &RequestContext, key: &str) -> Option<String> {
 /// Case-insensitive on purpose: an operator who posts `FALSE` and gets an
 /// *enabled* tool is the dangerous failure mode here, not the reverse.
 fn parse_enabled(value: &str) -> bool {
-    matches!(value.trim().to_ascii_lowercase().as_str(), "true" | "1" | "on")
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "true" | "1" | "on"
+    )
 }
 
 fn outcome_colour(outcome: &str) -> &'static str {
@@ -107,10 +110,7 @@ pub async fn admin_mcp_toggle_handler(ctx: RequestContext) -> Response {
     // Only a tool the operator can actually see may be toggled: an unknown name
     // must not be distinguishable from a forbidden one.
     match registry().set_enabled(&name, enabled) {
-        Ok(()) => Response::json(
-            HttpStatus::Ok,
-            &json!({ "tool": name, "enabled": enabled }),
-        ),
+        Ok(()) => Response::json(HttpStatus::Ok, &json!({ "tool": name, "enabled": enabled })),
         Err(McpError::NotFound(_)) => Response::json(
             HttpStatus::NotFound,
             &json!({ "error": format!("unknown MCP tool '{}'", name) }),
@@ -357,7 +357,11 @@ pub async fn admin_mcp_page_handler(ctx: RequestContext) -> Response {
     let is_htmx = ctx
         .headers
         .get("hx-request")
-        .map(|values| values.iter().any(|value| value.eq_ignore_ascii_case("true")))
+        .map(|values| {
+            values
+                .iter()
+                .any(|value| value.eq_ignore_ascii_case("true"))
+        })
         .unwrap_or(false);
 
     let enabled_count = reg.admin_rows().iter().filter(|row| row.enabled).count();
@@ -435,9 +439,10 @@ mod tests {
     fn ctx_with_form(fields: &[(&str, &str)]) -> RequestContext {
         let mut ctx = RequestContext::new();
         for (key, value) in fields {
-            ctx.form
-                .fields
-                .insert((*key).to_string(), vec![UntrustedString::new((*value).to_string())]);
+            ctx.form.fields.insert(
+                (*key).to_string(),
+                vec![UntrustedString::new((*value).to_string())],
+            );
         }
         ctx
     }
@@ -466,7 +471,9 @@ mod tests {
     fn a_missing_enabled_field_leaves_the_tool_disabled() {
         // Defaulting to `false` keeps an incomplete submission from widening
         // access to a capability.
-        assert!(!field(&ctx_with_form(&[]), "enabled").map(|v| parse_enabled(&v)).unwrap_or(false));
+        assert!(!field(&ctx_with_form(&[]), "enabled")
+            .map(|v| parse_enabled(&v))
+            .unwrap_or(false));
     }
 
     /// The page must render even with nothing registered, since an operator

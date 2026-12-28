@@ -87,7 +87,11 @@ impl McpSession {
 
     /// The handshake frame announcing where to POST messages.
     pub fn endpoint_path(&self, prefix: &str) -> String {
-        format!("{}/message?session_id={}", prefix.trim_end_matches('/'), self.id)
+        format!(
+            "{}/message?session_id={}",
+            prefix.trim_end_matches('/'),
+            self.id
+        )
     }
 }
 
@@ -127,7 +131,8 @@ impl McpSessionStore {
         }
 
         let session = Arc::new(McpSession::new(uuid::Uuid::new_v4().to_string()));
-        self.sessions.insert(session.id.clone(), Arc::clone(&session));
+        self.sessions
+            .insert(session.id.clone(), Arc::clone(&session));
         session
     }
 

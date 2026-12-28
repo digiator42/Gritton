@@ -1,7 +1,7 @@
 use crate::http::request::HttpMethod;
 use crate::routing::route::RouteTarget;
-use crate::routing::{Router};
 use crate::routing::IntoHandler;
+use crate::routing::Router;
 
 impl Router {
     /// Register routes using tuples for a clean, declarative style.

@@ -1,10 +1,10 @@
-use crate::routing::RequestContext;
+use crate::deps::once_cell::sync::Lazy;
 use crate::http::response::Response;
+use crate::routing::RequestContext;
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
-use crate::deps::once_cell::sync::Lazy;
 
 // Type alias for the type-erased admin dashboard request handlers
 pub type AdminHandlerFn =
@@ -78,8 +78,6 @@ macro_rules! impl_primitive_parser {
     };
 }
 impl_primitive_parser!(i8, i16, i32, i64, u8, u16, u32, u64, bool, f32, f64);
-
-
 
 pub static ADMIN_REGISTRY: Lazy<Mutex<HashMap<&'static str, ModelMetadata>>> =
     Lazy::new(|| Mutex::new(HashMap::new()));

@@ -19,7 +19,11 @@ pub struct SchemaViolation {
 }
 
 impl SchemaViolation {
-    fn new(path: impl Into<String>, expected: impl Into<String>, actual: impl Into<String>) -> Self {
+    fn new(
+        path: impl Into<String>,
+        expected: impl Into<String>,
+        actual: impl Into<String>,
+    ) -> Self {
         Self {
             path: path.into(),
             expected: expected.into(),
@@ -95,7 +99,8 @@ pub fn normalize_schema(mut schema: Value) -> Value {
     }
 
     let map = schema.as_object_mut().expect("just coerced to object");
-    map.entry("$schema").or_insert_with(|| json!(SCHEMA_DIALECT));
+    map.entry("$schema")
+        .or_insert_with(|| json!(SCHEMA_DIALECT));
     map.entry("type").or_insert_with(|| json!("object"));
     map.entry("properties").or_insert_with(|| json!({}));
     schema
@@ -272,7 +277,11 @@ fn check(schema: &Value, value: &mut Value, path: &str, out: &mut Vec<SchemaViol
         if !satisfied {
             out.push(SchemaViolation::new(
                 path,
-                format!("one of the {} permitted shapes [{}]", branches.len(), branch_errors.join(" | ")),
+                format!(
+                    "one of the {} permitted shapes [{}]",
+                    branches.len(),
+                    branch_errors.join(" | ")
+                ),
                 render(value),
             ));
         }

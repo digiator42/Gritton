@@ -1,5 +1,5 @@
-use crate::routing::Router;
 use crate::routing::AutoRoute;
+use crate::routing::Router;
 use crate::{http::HttpMethod, info};
 use colored::*;
 // admin-only helper; the swagger routes carry their own local import
@@ -318,8 +318,7 @@ impl Router {
                         }
                     };
 
-                match handle_create_table_dynamic(db, table_name, parsed_columns).await
-                {
+                match handle_create_table_dynamic(db, table_name, parsed_columns).await {
                     Ok(success_msg) => success_response(success_msg),
                     Err(error_msg) => error_response(error_msg),
                 }
@@ -438,10 +437,10 @@ impl Router {
 
     #[cfg(feature = "swagger")]
     pub(crate) fn register_swagger_routes(&mut self) {
-        use crate::openapi::spec::generate_openapi_spec;
-        use crate::openapi::ui::render_swagger_ui;
         use crate::database::repository::registry::AdminHandlerFn;
         use crate::http::request::HttpMethod;
+        use crate::openapi::spec::generate_openapi_spec;
+        use crate::openapi::ui::render_swagger_ui;
         use crate::security::xss::Sanitizer;
         use std::sync::Arc;
 

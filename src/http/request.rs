@@ -42,10 +42,9 @@ pub fn percent_decode(input: &str) -> String {
             out.push(b' ');
             i += 1;
         } else if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(h) = u8::from_str_radix(
-                std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or(""),
-                16,
-            ) {
+            if let Ok(h) =
+                u8::from_str_radix(std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or(""), 16)
+            {
                 out.push(h);
                 i += 3;
             } else {
@@ -139,7 +138,10 @@ impl Request {
     /// Validates framing headers before trusting any body bytes.
     /// Rejects CL+TE conflicts, multiple differing Content-Length values,
     /// chunked/unsupported Transfer-Encoding, and excessive header counts.
-    fn parse_framing_headers(header_bytes: &[u8], max_lines: usize) -> Result<(usize, bool), String> {
+    fn parse_framing_headers(
+        header_bytes: &[u8],
+        max_lines: usize,
+    ) -> Result<(usize, bool), String> {
         let h_str = std::str::from_utf8(header_bytes)
             .map_err(|_| "Invalid UTF-8 in headers".to_string())?;
         let mut lines = h_str.lines();
@@ -217,7 +219,9 @@ impl Request {
                 match timeout_at(header_deadline, stream.read(&mut buffer[total_read..])).await {
                     Ok(Ok(n)) => n,
                     Ok(Err(e)) => return Err(format!("I/O Error: {}", e)),
-                    Err(_) => return Err("Header read timeout exceeded after 10 seconds".to_string()),
+                    Err(_) => {
+                        return Err("Header read timeout exceeded after 10 seconds".to_string())
+                    }
                 }
             } else {
                 match timeout(READ_TIMEOUT, stream.read(&mut buffer[total_read..])).await {
@@ -237,7 +241,10 @@ impl Request {
             total_read += n;
 
             if header_end.is_none() {
-                if let Some(pos) = buffer[..total_read].windows(4).position(|w| w == b"\r\n\r\n") {
+                if let Some(pos) = buffer[..total_read]
+                    .windows(4)
+                    .position(|w| w == b"\r\n\r\n")
+                {
                     header_end = Some(pos);
                 }
             }
@@ -296,7 +303,9 @@ impl Request {
         };
 
         let mut lines = header_section.lines();
-        let request_line = lines.next().ok_or_else(|| "Missing request line".to_string())?;
+        let request_line = lines
+            .next()
+            .ok_or_else(|| "Missing request line".to_string())?;
         let parts: Vec<&str> = request_line.split_whitespace().collect();
         if parts.len() < 3 {
             return Err("Malformed request line".to_string());
@@ -421,18 +430,30 @@ impl Request {
                                 if line.to_lowercase().starts_with("content-disposition:") {
                                     if let Some(n_idx) = line.find("name=") {
                                         let rem = line[n_idx + 5..].trim_matches(';');
-                                        name = rem.trim_matches('"').split(';').next().unwrap_or("").to_string();
+                                        name = rem
+                                            .trim_matches('"')
+                                            .split(';')
+                                            .next()
+                                            .unwrap_or("")
+                                            .to_string();
                                     }
 
                                     // Robust Filename Extraction (Unquoted + RFC 2231) (2C)
                                     if let Some(f_idx) = line.find("filename*=") {
                                         let rem = &line[f_idx + 10..];
                                         if let Some(val) = rem.split("''").nth(1) {
-                                            filename = Some(crate::http::request::percent_decode(val.trim_matches('"')));
+                                            filename = Some(crate::http::request::percent_decode(
+                                                val.trim_matches('"'),
+                                            ));
                                         }
                                     } else if let Some(f_idx) = line.find("filename=") {
                                         let rem = &line[f_idx + 9..];
-                                        let raw_f = rem.split(';').next().unwrap_or("").trim().trim_matches('"');
+                                        let raw_f = rem
+                                            .split(';')
+                                            .next()
+                                            .unwrap_or("")
+                                            .trim()
+                                            .trim_matches('"');
                                         filename = Some(raw_f.to_string());
                                     }
                                 } else if line.to_lowercase().starts_with("content-type:") {
@@ -448,9 +469,11 @@ impl Request {
                                         data: final_data.to_vec(),
                                     });
                                 } else if let Ok(val_str) = std::str::from_utf8(final_data) {
-                                    form_data.fields.entry(name).or_default().push(
-                                        UntrustedString::new(val_str.to_string())
-                                    );
+                                    form_data
+                                        .fields
+                                        .entry(name)
+                                        .or_default()
+                                        .push(UntrustedString::new(val_str.to_string()));
                                 }
                             }
                         }

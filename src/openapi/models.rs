@@ -40,7 +40,8 @@ pub struct Operation {
     pub tags: Vec<String>,
     pub parameters: Vec<Parameter>,
     pub responses: HashMap<String, SwaggerResponse>,
-    #[serde(rename = "requestBody", skip_serializing_if = "Option::is_none")] // OpenAPI requires camelCase
+    #[serde(rename = "requestBody", skip_serializing_if = "Option::is_none")]
+    // OpenAPI requires camelCase
     pub request_body: Option<RequestBody>,
 }
 

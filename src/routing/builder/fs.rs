@@ -1,6 +1,6 @@
-use crate::routing::Router;
-use crate::routing::file_system::FILE_ROUTING_REGISTRY;
 use crate::info;
+use crate::routing::file_system::FILE_ROUTING_REGISTRY;
+use crate::routing::Router;
 use colored::*;
 use std::fs;
 use std::path::Path;
@@ -49,7 +49,6 @@ fn file_route_url(relative_str: &str) -> String {
 }
 
 impl Router {
-
     /// Seamlessly crawls a filesystem folder, computes URL paths,
     /// and mounts handlers dynamically.
     pub fn mount_file_routes<P: AsRef<Path>>(
@@ -112,7 +111,6 @@ impl Router {
             }
         }
     }
-
 }
 
 #[cfg(test)]

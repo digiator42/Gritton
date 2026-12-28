@@ -163,8 +163,6 @@ impl Gritton {
     }
 }
 
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -190,8 +188,11 @@ mod tests {
 
     #[test]
     fn merge_onto_default_router_matches() {
+        // Baseline-relative: feature-gated route registration (e.g. admin)
+        // may add middlewares to a fresh Router, so compare against its count.
+        let before = Router::new().middlewares.len();
         let shield = Gritton::default().add_middleware(IPBlacklistMiddleware::new(vec![]));
         let merged = shield.merge_into(Router::new());
-        assert_eq!(merged.middlewares.len(), 1);
+        assert_eq!(merged.middlewares.len(), before + 1);
     }
 }

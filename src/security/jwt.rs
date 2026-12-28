@@ -1,4 +1,4 @@
-use base64::{Engine as _, engine::general_purpose};
+use base64::{engine::general_purpose, Engine as _};
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
@@ -8,9 +8,9 @@ type HmacSha256 = Hmac<Sha256>;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Claims {
-    pub sub: String, // Subject (User ID)
+    pub sub: String,  // Subject (User ID)
     pub role: String, // Stateless Role Claim tracking
-    pub exp: usize,  // Expiration time
+    pub exp: usize,   // Expiration time
 }
 
 impl Claims {

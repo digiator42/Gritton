@@ -1,11 +1,10 @@
+use crate::core::job_queue::JobRegistration;
+use crate::database::repository::transaction::publish_event;
 use sea_orm_migration::async_trait::async_trait;
 use std::any::Any;
 use std::fmt::Debug;
 use std::sync::Arc;
 use tokio::sync::broadcast;
-use crate::core::job_queue::JobRegistration;
-use crate::database::repository::transaction::publish_event;
-
 
 pub struct EventRegistration {
     pub event_type: &'static str,   // e.g., "UserRegistered"

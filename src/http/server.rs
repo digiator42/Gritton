@@ -32,11 +32,14 @@ pub async fn ignite(host: &str, port: &str, router: Router) {
     // Start Job Worker Engine (Internal jobs now handle their own scopes!)
     let worker_router = router.clone();
     tokio::spawn(async move {
+        #[cfg(feature = "events")]
         let worker_engine = JobWorkerEngine::new(
             worker_router.event_bus.clone(),
             worker_router.job_queue.clone(),
             10,
         );
+        #[cfg(not(feature = "events"))]
+        let worker_engine = JobWorkerEngine::new(worker_router.job_queue.clone(), 10);
         worker_engine.start().await;
     });
 

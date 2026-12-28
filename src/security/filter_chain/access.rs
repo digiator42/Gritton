@@ -1,5 +1,5 @@
-use crate::routing::RequestContext;
 use crate::routing::matcher::RequestMatcher;
+use crate::routing::RequestContext;
 use std::sync::Arc;
 
 /// The result of evaluating one authorization rule.

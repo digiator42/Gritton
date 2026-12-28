@@ -1,8 +1,8 @@
 use crate::http::response::Response;
+use crate::middleware::{Middleware, MiddlewareResult};
 use crate::routing::RequestContext;
 use crate::security::rate_limit::RateLimiter;
 use crate::security::xss::Sanitizer;
-use crate::middleware::{Middleware, MiddlewareResult};
 use sea_orm_migration::async_trait::async_trait;
 
 pub struct RateLimitMiddleware {

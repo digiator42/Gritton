@@ -2,8 +2,8 @@ use crate::routing::RequestContext;
 use chrono::{DateTime, Utc};
 use maud::html;
 use maud::Markup;
-use serde::Serialize;
 use sea_orm::{ConnectionTrait, Statement};
+use serde::Serialize;
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 use sysinfo::System;
@@ -141,7 +141,10 @@ pub async fn gather_all_metrics(ctx: &RequestContext) -> AppMetrics {
     // Extract Atomic Telemetry
     let active_connections = ctx.telemetry.active_connections.load(Ordering::Relaxed);
     let total_blocked_ips = ctx.telemetry.total_blocked_ips.load(Ordering::Relaxed);
-    let total_rate_limited_reqs = ctx.telemetry.total_rate_limited_reqs.load(Ordering::Relaxed);
+    let total_rate_limited_reqs = ctx
+        .telemetry
+        .total_rate_limited_reqs
+        .load(Ordering::Relaxed);
     let total_allowed_reqs = ctx.telemetry.total_allowed_reqs.load(Ordering::Relaxed);
     let total_errors_4xx = ctx.telemetry.total_errors_4xx.load(Ordering::Relaxed);
     let total_errors_5xx = ctx.telemetry.total_errors_5xx.load(Ordering::Relaxed);
@@ -161,7 +164,11 @@ pub async fn gather_all_metrics(ctx: &RequestContext) -> AppMetrics {
             let dur = metric.total_duration_micros.load(Ordering::Relaxed);
             let e4 = metric.errors_4xx.load(Ordering::Relaxed);
             let e5 = metric.errors_5xx.load(Ordering::Relaxed);
-            let ep_avg = if reqs > 0 { (dur as f64 / reqs as f64) / 1000.0 } else { 0.0 };
+            let ep_avg = if reqs > 0 {
+                (dur as f64 / reqs as f64) / 1000.0
+            } else {
+                0.0
+            };
 
             endpoints.push(EndpointSummary {
                 path: path.clone(),
@@ -175,7 +182,11 @@ pub async fn gather_all_metrics(ctx: &RequestContext) -> AppMetrics {
     endpoints.sort_by(|a, b| b.requests.cmp(&a.requests));
 
     AppMetrics {
-        status: if db_status == "healthy" { "operational" } else { "degraded" },
+        status: if db_status == "healthy" {
+            "operational"
+        } else {
+            "degraded"
+        },
         timestamp: Utc::now(),
         system: system_stats,
         database: db_stats,

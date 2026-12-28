@@ -17,8 +17,16 @@ env:
 
 jobs:
   test:
-    name: Run Tests
+    name: Run Tests (${{ matrix.features || 'default' }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - features: ""
+          - features: "mcp"
+          - features: "admin"
+          - features: "events"
 
     steps:
       - name: Checkout repository
@@ -32,7 +40,13 @@ jobs:
         uses: swatinem/rust-cache@v2
 
       - name: Verify Builds Cleanly
-        run: cargo check
+        env:
+          FEATURES: ${{ matrix.features }}
+        run: |
+          if [ -n "$FEATURES" ]; then cargo check --features "$FEATURES"; else cargo check; fi
 
       - name: Run Integration Tests Suite
-        run: cargo test --all-targets
+        env:
+          FEATURES: ${{ matrix.features }}
+        run: |
+          if [ -n "$FEATURES" ]; then cargo test --all-targets --features "$FEATURES"; else cargo test --all-targets; fi

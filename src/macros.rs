@@ -137,9 +137,9 @@ macro_rules! register_ws {
         #[$crate::ctor::ctor(unsafe)]
         fn __gritton_ws_route_init() {
             // Registered through the generic form so the closure is boxed into a
-// `WsHandlerFn` inside the framework. Naming the type here would hand
-// `register_ws_route` an `Arc<dyn Fn..>`, which does not satisfy an `Fn` bound.
-$crate::routing::websocket::register_ws_route($path, |stream, ctx| {
+            // `WsHandlerFn` inside the framework. Naming the type here would hand
+            // `register_ws_route` an `Arc<dyn Fn..>`, which does not satisfy an `Fn` bound.
+            $crate::routing::websocket::register_ws_route($path, |stream, ctx| {
                 Box::pin($handler(stream, ctx))
             });
         }
@@ -268,7 +268,7 @@ macro_rules! declare_security_caps {
 
         $(
             impl ::gritton::security::rbac::GritSecurityCheck for $cap {}
-            
+
             impl ::gritton::security::rbac::GritCapabilityRuntime for $cap {
                 fn name() -> &'static str {
                     std::stringify!($cap)

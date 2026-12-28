@@ -1,13 +1,10 @@
 use crate::database::repository::registry::ADMIN_REGISTRY;
-use crate::gritadmin::shell;
+use crate::deps::sea_orm::{ConnectionTrait, DbBackend, Statement};
 use crate::gritadmin::metrics_render::{
     gather_all_metrics, render_hardening_matrix, render_metrics_dashboard, HardeningMatrix,
     InboundCookieDetails,
 };
-use crate::deps::sea_orm::{
-    ConnectionTrait, DbBackend,
-    Statement,
-};
+use crate::gritadmin::shell;
 use crate::http::response::HttpStatus;
 use crate::prelude::*;
 use maud::html;

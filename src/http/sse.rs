@@ -66,7 +66,9 @@ impl SseStream {
     /// Returns the number of live consumers. `Ok(0)` means nobody is listening
     /// yet, which is normal for a notification raised during startup.
     pub fn send(&self, event: &str, data: &str) -> Result<usize, String> {
-        self.sender.send(frame(event, data)).map_err(|e| e.to_string())
+        self.sender
+            .send(frame(event, data))
+            .map_err(|e| e.to_string())
     }
 
     /// Broadcast a frame whose payload is already a JSON document.
@@ -136,11 +138,7 @@ fn sanitize_field(value: &str) -> String {
 /// The caller must have already written the response head (status line plus
 /// headers) with no `Content-Length`: an SSE body has no known length, so the
 /// body legitimately terminates when the connection closes.
-pub async fn pump<W>(
-    writer: &mut W,
-    stream: SseStream,
-    keep_alive: Duration,
-) -> std::io::Result<()>
+pub async fn pump<W>(writer: &mut W, stream: SseStream, keep_alive: Duration) -> std::io::Result<()>
 where
     W: AsyncWriteExt + Unpin,
 {

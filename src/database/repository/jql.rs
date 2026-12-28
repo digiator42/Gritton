@@ -40,8 +40,8 @@ impl JqlCompiler {
     pub fn compile(spec: &CustomQuerySpec, backend: DbBackend) -> Statement {
         let mut select = Query::select();
 
-        let is_wildcard = spec.select_columns.is_empty() 
-            || spec.select_columns.iter().any(|(_, col)| col == "*");
+        let is_wildcard =
+            spec.select_columns.is_empty() || spec.select_columns.iter().any(|(_, col)| col == "*");
 
         if is_wildcard {
             select.column(Asterisk);
@@ -59,7 +59,8 @@ impl JqlCompiler {
 
         for join in &spec.joins {
             let left_expr = Expr::col((Alias::new(&join.left_on.0), Alias::new(&join.left_on.1)));
-            let right_expr = Expr::col((Alias::new(&join.right_on.0), Alias::new(&join.right_on.1)));
+            let right_expr =
+                Expr::col((Alias::new(&join.right_on.0), Alias::new(&join.right_on.1)));
 
             select.join(
                 JoinType::InnerJoin,
@@ -84,29 +85,29 @@ impl JqlCompiler {
             // comparisons work numerically (col is NOT cast to text here).
             let numeric_val: Option<f64> = cond.value.parse::<f64>().ok();
 
-let clause = match cond.operator.as_str() {
-    // Compare on text side so text/numeric/timestamp columns all match.
-    "=" => col_text.eq(Expr::val(cond.value.clone())),
-    "LIKE" => {
-        // Case-insensitive substring match. Postgres uses ILIKE; other backends
-        // fall back to (case-sensitive) LIKE.
-        let pattern = format!("%{}%", cond.value);
-        if matches!(backend, DbBackend::Postgres) {
-            col_text.ilike(pattern)
-        } else {
-            col_text.like(pattern)
-        }
-    }
-    ">" => match numeric_val {
-        Some(n) => col_ref.gt(Expr::val(n)),
-        None => col_ref.gt(Expr::val(cond.value.clone())),
-    },
-    "<" => match numeric_val {
-        Some(n) => col_ref.lt(Expr::val(n)),
-        None => col_ref.lt(Expr::val(cond.value.clone())),
-    },
-    _ => col_text.eq(Expr::val(cond.value.clone())),
-};
+            let clause = match cond.operator.as_str() {
+                // Compare on text side so text/numeric/timestamp columns all match.
+                "=" => col_text.eq(Expr::val(cond.value.clone())),
+                "LIKE" => {
+                    // Case-insensitive substring match. Postgres uses ILIKE; other backends
+                    // fall back to (case-sensitive) LIKE.
+                    let pattern = format!("%{}%", cond.value);
+                    if matches!(backend, DbBackend::Postgres) {
+                        col_text.ilike(pattern)
+                    } else {
+                        col_text.like(pattern)
+                    }
+                }
+                ">" => match numeric_val {
+                    Some(n) => col_ref.gt(Expr::val(n)),
+                    None => col_ref.gt(Expr::val(cond.value.clone())),
+                },
+                "<" => match numeric_val {
+                    Some(n) => col_ref.lt(Expr::val(n)),
+                    None => col_ref.lt(Expr::val(cond.value.clone())),
+                },
+                _ => col_text.eq(Expr::val(cond.value.clone())),
+            };
             conditions = conditions.add(clause);
         }
 
@@ -141,15 +142,11 @@ impl CustomQuerySpec {
         let select_idx = select_idx.unwrap();
         let from_idx = from_idx.unwrap();
         if select_idx >= from_idx {
-            return Err(
-                "Invalid structural syntax: SELECT must precede FROM.".to_string(),
-            );
+            return Err("Invalid structural syntax: SELECT must precede FROM.".to_string());
         }
         let from_table = tokens
             .get(from_idx + 1)
-            .ok_or_else(|| {
-                "Invalid structural syntax: FROM requires a table name.".to_string()
-            })?
+            .ok_or_else(|| "Invalid structural syntax: FROM requires a table name.".to_string())?
             .to_string();
         let mut select_columns = Vec::new();
 
@@ -201,9 +198,8 @@ impl CustomQuerySpec {
         // Extract where condition targets
         let mut conditions = Vec::new();
         if let Some(w_idx) = where_idx {
-            let invalid_where = || {
-                "Invalid WHERE syntax: expected <column> <operator> <value>.".to_string()
-            };
+            let invalid_where =
+                || "Invalid WHERE syntax: expected <column> <operator> <value>.".to_string();
             let col_part = tokens.get(w_idx + 1).ok_or_else(invalid_where)?;
             let operator = tokens
                 .get(w_idx + 2)

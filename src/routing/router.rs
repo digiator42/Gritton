@@ -1,8 +1,8 @@
 use crate::core::{get_env, init_from_env, AutoWire};
 use crate::middleware::{AfterRequestHook, Middleware};
 use crate::routing::infra::Infra;
-use crate::routing::Node;
 use crate::routing::IntoHandler;
+use crate::routing::Node;
 use crate::security::errors::{default_framework_error_handler, GlobalErrorHandler};
 use crate::security::filter_chain::SecurityFilterChain;
 use crate::security::xss::UntrustedString;
@@ -46,10 +46,10 @@ impl std::ops::Deref for Router {
 impl Router {
     /// Strict Paradigm B entry point: attaches `Arc<C>` to every request without
     /// global state and mounts only auto-routes for `C` (plus framework routes).
-    pub fn with_container<C: crate::core::ioc::WireContainerComponents>(
-        container: Arc<C>,
-    ) -> Self {
-        let wire_components = Arc::new(crate::core::ioc::WireContainerComponents::components(&container));
+    pub fn with_container<C: crate::core::ioc::WireContainerComponents>(container: Arc<C>) -> Self {
+        let wire_components = Arc::new(crate::core::ioc::WireContainerComponents::components(
+            &container,
+        ));
         let mut router = Self::with_container_filter(Some(std::any::TypeId::of::<C>()));
         router.infra_mut().container = Some(container);
         router.infra_mut().wire_components = wire_components;
@@ -77,6 +77,7 @@ impl Router {
             secret_key,
         };
 
+        #[cfg(feature = "events")]
         router.event_bus.auto_discover();
 
         // Register auto routes

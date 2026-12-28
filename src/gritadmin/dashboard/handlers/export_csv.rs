@@ -24,7 +24,10 @@ where
     let mut search_q = None;
 
     for (key, value) in ctx.query.iter() {
-        let str_value = value.first().map(|v| v.as_str().to_string()).unwrap_or_default();
+        let str_value = value
+            .first()
+            .map(|v| v.as_str().to_string())
+            .unwrap_or_default();
         if let Some(stripped) = key.strip_prefix("filter__") {
             if let Some(rest) = stripped.strip_suffix("__op") {
                 op_map.insert(rest.to_string(), str_value);

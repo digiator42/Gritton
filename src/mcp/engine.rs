@@ -66,9 +66,7 @@ impl McpDispatch {
 
     /// True when the message produced no JSON-RPC error.
     pub fn is_successful(&self) -> bool {
-        self.response
-            .as_ref()
-            .is_some_and(|r| r.error.is_none())
+        self.response.as_ref().is_some_and(|r| r.error.is_none())
     }
 }
 
@@ -153,8 +151,7 @@ impl McpEngine {
             );
 
             let id = request.id.clone().unwrap_or(Value::Null);
-            let mut response =
-                McpDispatch::err(id, McpError::Unauthenticated(reason.clone()));
+            let mut response = McpDispatch::err(id, McpError::Unauthenticated(reason.clone()));
             response.http_status = *status;
             return response;
         }
@@ -274,7 +271,9 @@ impl McpEngine {
             if let Some(info) = client_info.clone() {
                 session.set_client_info(info);
             }
-            session.initialized.store(true, std::sync::atomic::Ordering::Relaxed);
+            session
+                .initialized
+                .store(true, std::sync::atomic::Ordering::Relaxed);
         }
 
         Ok(json!({
@@ -378,10 +377,7 @@ impl McpEngine {
         if let Some(role) = slot.schema.required_role {
             if !ctx.has_role(role) {
                 slot.record_denial();
-                finish(
-                    outcome::DENIED,
-                    Some(format!("Missing role '{}'", role)),
-                );
+                finish(outcome::DENIED, Some(format!("Missing role '{}'", role)));
                 return Err(McpError::Forbidden(format!(
                     "Role '{}' is required to invoke '{}'",
                     role, name
@@ -392,10 +388,7 @@ impl McpEngine {
         // 3. Schema pre-flight, including default substitution.
         let checked = validate(&slot.schema.input_schema, &raw_arguments);
         if !checked.is_valid() {
-            finish(
-                outcome::INVALID,
-                Some(checked.describe_violations()),
-            );
+            finish(outcome::INVALID, Some(checked.describe_violations()));
             return Err(McpError::SchemaViolation(format!(
                 "Invalid arguments for '{}': {}",
                 name,
@@ -438,17 +431,22 @@ impl McpEngine {
         json!({ "resources": resources })
     }
 
-    async fn read_resource(ctx: &RequestContext, request: &JsonRpcRequest) -> Result<Value, McpError> {
+    async fn read_resource(
+        ctx: &RequestContext,
+        request: &JsonRpcRequest,
+    ) -> Result<Value, McpError> {
         let uri = request
             .params
             .as_ref()
             .and_then(|p| p.get("uri"))
             .and_then(Value::as_str)
-            .ok_or_else(|| McpError::InvalidParams("resources/read requires a 'uri'".to_string()))?;
+            .ok_or_else(|| {
+                McpError::InvalidParams("resources/read requires a 'uri'".to_string())
+            })?;
 
-        let resource = registry().resource(uri).ok_or_else(|| {
-            McpError::NotFound(format!("Unknown MCP resource '{}'", uri))
-        })?;
+        let resource = registry()
+            .resource(uri)
+            .ok_or_else(|| McpError::NotFound(format!("Unknown MCP resource '{}'", uri)))?;
 
         if let Some(role) = resource.required_role {
             if !ctx.has_role(role) {
@@ -522,9 +520,7 @@ impl McpEngine {
             Value::Array(
                 messages
                     .into_iter()
-                    .map(|message| {
-                        json!({ "role": message.role, "content": message.content })
-                    })
+                    .map(|message| json!({ "role": message.role, "content": message.content }))
                     .collect(),
             ),
         );
@@ -570,7 +566,6 @@ pub fn parse_message(body: &[u8]) -> Result<JsonRpcRequest, JsonRpcError> {
         )
     })
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -660,7 +655,10 @@ mod tests {
             &bearer_outcome("agent-42", None, IdentitySource::BearerToken),
         );
 
-        assert!(ctx.claims.is_none(), "a roleless identity must not be invented");
+        assert!(
+            ctx.claims.is_none(),
+            "a roleless identity must not be invented"
+        );
         assert!(!ctx.has_role("Admin"));
     }
 

@@ -16,10 +16,11 @@ include = ["src/**"]
 
 [features]
 # Users default opt-in.
-default = ["mcp"]
-admin = ["swagger", "dep:pbkdf2", "dep:subtle"]
+default = []
+admin = ["swagger", "events", "dep:pbkdf2", "dep:subtle"]
 swagger = []
 mcp = []
+events = []
 validator = ["dep:validator"]
 
 # Database driver features mapping to both SeaORM core and migration crates
@@ -97,6 +98,7 @@ path = "tests/unit/ioc_tests.rs"
 [[test]]
 name = "mcp_unit_tests"
 path = "tests/unit/mcp_unit_tests.rs"
+required-features = ["mcp"]
 
 [[test]]
 name = "protocol_tests"
@@ -127,6 +129,7 @@ path = "tests/integration/infra_split_tests.rs"
 [[test]]
 name = "mcp_tests"
 path = "tests/integration/mcp_tests.rs"
+required-features = ["mcp"]
 
 
 # --- ISTQB system level ---

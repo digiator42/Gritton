@@ -86,7 +86,9 @@ fn signing_secret() -> String {
 /// to close the anonymous path entirely.
 pub fn require_authentication() -> bool {
     matches!(
-        get_env("MCP_REQUIRE_AUTH", "false").to_ascii_lowercase().as_str(),
+        get_env("MCP_REQUIRE_AUTH", "false")
+            .to_ascii_lowercase()
+            .as_str(),
         "1" | "true" | "yes" | "on"
     )
 }
@@ -119,8 +121,9 @@ pub fn authenticate(ctx: &RequestContext) -> McpAuthOutcome {
     if require_authentication() {
         return McpAuthOutcome::Rejected {
             status: 401,
-            reason: "MCP requires authentication: supply a Bearer token or an authenticated session"
-                .to_string(),
+            reason:
+                "MCP requires authentication: supply a Bearer token or an authenticated session"
+                    .to_string(),
         };
     }
 
@@ -131,10 +134,7 @@ pub fn authenticate(ctx: &RequestContext) -> McpAuthOutcome {
 ///
 /// Split out from [`authenticate`] so the credential-handling rules can be
 /// tested without mutating process-wide environment state.
-pub fn verify_authorization(
-    header: &str,
-    secret: &str,
-) -> Result<McpIdentity, (u16, String)> {
+pub fn verify_authorization(header: &str, secret: &str) -> Result<McpIdentity, (u16, String)> {
     let token = header
         .strip_prefix("Bearer ")
         .or_else(|| header.strip_prefix("bearer "))

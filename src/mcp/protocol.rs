@@ -12,8 +12,7 @@ pub const PROTOCOL_VERSION: &str = "2025-06-18";
 /// A client asking for anything outside this set is not silently downgraded —
 /// it gets an explicit `initialize` failure, because proceeding under the wrong
 /// revision produces baffling errors much later.
-pub const SUPPORTED_PROTOCOL_VERSIONS: &[&str] =
-    &["2025-06-18", "2025-03-26", "2024-11-05"];
+pub const SUPPORTED_PROTOCOL_VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
 
 /// Server identity reported in the `initialize` handshake.
 pub const SERVER_NAME: &str = "gritton";
@@ -317,7 +316,10 @@ pub fn tool_success(value: Value) -> Value {
     };
 
     let mut result = Map::new();
-    result.insert("content".to_string(), Value::Array(content_from_value(&value)));
+    result.insert(
+        "content".to_string(),
+        Value::Array(content_from_value(&value)),
+    );
     result.insert("isError".to_string(), Value::Bool(false));
     if let Some(structured) = structured {
         result.insert("structuredContent".to_string(), structured);

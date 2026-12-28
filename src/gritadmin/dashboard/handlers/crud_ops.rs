@@ -4,9 +4,7 @@ use crate::gritadmin::handle_list;
 use crate::prelude::*;
 use crate::security::xss::{Sanitizer, UntrustedString};
 use maud::html;
-use sea_orm::{
-    EntityTrait, TransactionTrait,
-};
+use sea_orm::{EntityTrait, TransactionTrait};
 
 /// Generic database record removal handler matching HTMX asynchronous delete operations.
 pub async fn handle_delete<R>(ctx: RequestContext, repo: R, _table_slug: &'static str) -> Response
@@ -22,8 +20,12 @@ where
         .get("id")
         .and_then(|v| v.first())
         .map(|v| v.as_str())
-        .or_else(|| ctx.query.get("id").and_then(|v| v.first()).map(|v| v.as_str()))
-    {
+        .or_else(|| {
+            ctx.query
+                .get("id")
+                .and_then(|v| v.first())
+                .map(|v| v.as_str())
+        }) {
         Some(id) => id,
         None => return error_response("Missing record target ID"),
     };

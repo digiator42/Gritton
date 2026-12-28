@@ -1,7 +1,7 @@
 use crate::http::request::HttpMethod;
 use crate::http::response::Response;
-use crate::routing::RequestContext;
 use crate::middleware::{Middleware, MiddlewareResult};
+use crate::routing::RequestContext;
 use sea_orm_migration::async_trait::async_trait;
 
 pub struct CorsMiddleware {
@@ -63,8 +63,10 @@ impl Middleware for CorsMiddleware {
         }
 
         // Handle standard operations
-        ctx.headers
-            .insert("Access-Control-Allow-Origin".to_string(), vec![dynamic_origin.clone()]);
+        ctx.headers.insert(
+            "Access-Control-Allow-Origin".to_string(),
+            vec![dynamic_origin.clone()],
+        );
         ctx.headers.insert(
             "Access-Control-Allow-Methods".to_string(),
             vec!["GET, POST, PUT, PATCH, DELETE, OPTIONS".to_string()],

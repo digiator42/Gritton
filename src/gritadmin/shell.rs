@@ -38,7 +38,7 @@ pub fn admin_shell(title: &str, content: Markup, is_htmx: bool) -> Response {
                 title { (title) " | GritAdmin" }
                 script src="https://unpkg.com/htmx.org@1.9.10" {}
                 script src="https://cdn.tailwindcss.com" {}
-                // GRAPHVIZ 
+                // GRAPHVIZ
                 script src="https://cdnjs.cloudflare.com/ajax/libs/viz.js/2.1.2/viz.js" {}
                 script src="https://cdnjs.cloudflare.com/ajax/libs/viz.js/2.1.2/full.render.js" {}
                 script src="https://cdn.jsdelivr.net/npm/viz.js@2.1.2/viz.es5.min.js" {}
@@ -222,7 +222,7 @@ pub fn admin_shell(title: &str, content: Markup, is_htmx: bool) -> Response {
                                hx-indicator="body"
                                hx-push-url="true"
                                class="block p-2 hover:bg-gray-800 rounded transition text-gray-400" { "🤖 MCP Capabilities" }
-                            
+
                             hr class="border-gray-800 my-4";
 
                             // swagger-ui route, open in new tab
@@ -250,7 +250,7 @@ pub fn admin_shell(title: &str, content: Markup, is_htmx: bool) -> Response {
                                hx-indicator="body"
                                hx-push-url="true"
                                class="block p-2 hover:bg-gray-800 rounded transition text-gray-400" { "🕸️ DI Graph" }
-                            
+
                             a href="/admin/jobs/topology"
                                hx-get="/admin/jobs/topology"
                                hx-target="#main-content"

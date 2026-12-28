@@ -341,7 +341,12 @@ impl Response {
         // it grew past its starting capacity.
         let mut raw = Vec::with_capacity(256 + body_bytes.len());
 
-        let _ = write!(raw, "HTTP/1.1 {} {}\r\n", self.status, reason_phrase(self.status));
+        let _ = write!(
+            raw,
+            "HTTP/1.1 {} {}\r\n",
+            self.status,
+            reason_phrase(self.status)
+        );
         let _ = write!(raw, "Content-Type: {}\r\n", content_type);
         let _ = write!(raw, "Content-Length: {}\r\n", body_bytes.len());
 
@@ -367,9 +372,7 @@ impl Response {
                 SameSite::None => "None",
             };
 
-            if !is_safe_cookie_component(&cookie.name)
-                || !is_safe_cookie_component(&cookie.value)
-            {
+            if !is_safe_cookie_component(&cookie.name) || !is_safe_cookie_component(&cookie.value) {
                 continue;
             }
 
@@ -405,11 +408,17 @@ impl Response {
         use std::io::Write;
 
         let mut raw = Vec::with_capacity(256);
-        let _ = write!(raw, "HTTP/1.1 {} {}\r\n", self.status, reason_phrase(self.status));
+        let _ = write!(
+            raw,
+            "HTTP/1.1 {} {}\r\n",
+            self.status,
+            reason_phrase(self.status)
+        );
         let _ = write!(raw, "Content-Type: {}\r\n", content_type);
 
         for (key, value) in &self.headers {
-            if key.eq_ignore_ascii_case("content-type") || key.eq_ignore_ascii_case("content-length")
+            if key.eq_ignore_ascii_case("content-type")
+                || key.eq_ignore_ascii_case("content-length")
             {
                 continue;
             }
@@ -425,9 +434,7 @@ impl Response {
                 SameSite::Lax => "Lax",
                 SameSite::None => "None",
             };
-            if !is_safe_cookie_component(&cookie.name)
-                || !is_safe_cookie_component(&cookie.value)
-            {
+            if !is_safe_cookie_component(&cookie.name) || !is_safe_cookie_component(&cookie.value) {
                 continue;
             }
 
@@ -508,14 +515,16 @@ impl Response {
             // Never reached: `handle_connection` intercepts streaming bodies and
             // pumps them onto the socket instead of calling `resolve`.
             ResponseBody::Stream(_) => (Vec::new(), "text/event-stream".to_string()),
-            ResponseBody::StaticFile(path) => static_file::serve_static(path).unwrap_or_else(|_| {
-                (
-                    Sanitizer::trust("<h1>404 File Not Found</h1>")
-                        .as_bytes()
-                        .to_vec(),
-                    "text/html".to_string(),
-                )
-            }),
+            ResponseBody::StaticFile(path) => {
+                static_file::serve_static(path).unwrap_or_else(|_| {
+                    (
+                        Sanitizer::trust("<h1>404 File Not Found</h1>")
+                            .as_bytes()
+                            .to_vec(),
+                        "text/html".to_string(),
+                    )
+                })
+            }
         }
     }
 
@@ -621,7 +630,11 @@ impl Response {
                 continue;
             }
 
-            if self.headers.iter().any(|(k, _)| k.eq_ignore_ascii_case(key)) {
+            if self
+                .headers
+                .iter()
+                .any(|(k, _)| k.eq_ignore_ascii_case(key))
+            {
                 continue;
             }
 

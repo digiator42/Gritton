@@ -3,7 +3,6 @@ use crate::prelude::*;
 use sea_orm::sea_query::ColumnDef;
 use sea_orm::{ConnectionTrait, DatabaseConnection};
 
-
 pub async fn handle_append_table_column(
     db: &DatabaseConnection,
     table_name: &str,
@@ -61,8 +60,20 @@ pub async fn handle_append_table_column(
 pub async fn alter_table_add_column_handler(ctx: RequestContext) -> Response {
     let table_slug = ctx.params.get("table_slug").unwrap().as_str();
 
-    let col_name = ctx.form.fields.get("column_name").and_then(|v| v.first()).map(|v| v.as_str()).unwrap_or("");
-    let col_type = ctx.form.fields.get("column_type").and_then(|v| v.first()).map(|v| v.as_str()).unwrap_or("");
+    let col_name = ctx
+        .form
+        .fields
+        .get("column_name")
+        .and_then(|v| v.first())
+        .map(|v| v.as_str())
+        .unwrap_or("");
+    let col_type = ctx
+        .form
+        .fields
+        .get("column_type")
+        .and_then(|v| v.first())
+        .map(|v| v.as_str())
+        .unwrap_or("");
 
     if col_name.trim().is_empty() {
         return error_response("Column name input parameter field cannot be empty.");
@@ -74,7 +85,7 @@ pub async fn alter_table_add_column_handler(ctx: RequestContext) -> Response {
         &col_name,
         &col_type,
     )
-        .await
+    .await
     {
         Ok(success_msg) => {
             // Fires an empty body 200 payload with your fixed 'hx-trigger' success toast header

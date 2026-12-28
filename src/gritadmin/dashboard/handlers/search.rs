@@ -1,15 +1,17 @@
+use crate::database::repository::registry::AdminHandlerFn;
+use crate::database::repository::registry::ADMIN_REGISTRY;
 use crate::database::repository::CustomQuerySpec;
 use crate::database::repository::GritRepository;
-use crate::database::repository::registry::ADMIN_REGISTRY;
-use crate::database::repository::registry::AdminHandlerFn;
 use crate::database::repository::JqlCompiler;
-use crate::gritadmin::dashboard::{render_grid_rows, render_results_grid, render_empty_matrix_interface};
-use crate::security::xss::UntrustedString;
+use crate::gritadmin::dashboard::{
+    render_empty_matrix_interface, render_grid_rows, render_results_grid,
+};
 use crate::prelude::*;
+use crate::security::xss::UntrustedString;
 use maud::html;
-use sea_orm::QueryOrder;
-use sea_orm::EntityTrait;
 use sea_orm::ConnectionTrait;
+use sea_orm::EntityTrait;
+use sea_orm::QueryOrder;
 
 /// Generic search query processor handling dynamic query filters with inline drop capabilities.
 pub async fn handle_search<R>(ctx: RequestContext, repo: R, table_slug: &'static str) -> Response
@@ -42,7 +44,6 @@ where
     let rows_html = render_grid_rows(&repo, &items, table_slug, true);
     Response::ok(rows_html.into_string())
 }
-
 
 /// Global command palette search engine covering dynamic tables, settings, and falling back to deep record matching.
 pub async fn handle_search_palette(ctx: RequestContext) -> Response {
@@ -206,7 +207,12 @@ where
     <R as GritRepository>::Id: std::str::FromStr,
     <<R as GritRepository>::Id as std::str::FromStr>::Err: std::fmt::Display,
 {
-    let query_input = ctx.query.get("jql").and_then(|v| v.first()).map(|v| v.as_str()).unwrap_or("");
+    let query_input = ctx
+        .query
+        .get("jql")
+        .and_then(|v| v.first())
+        .map(|v| v.as_str())
+        .unwrap_or("");
     let db = ctx.db.clone().expect("DB connection missing");
 
     if query_input.is_empty() {

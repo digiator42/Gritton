@@ -270,7 +270,7 @@ pub fn render_swagger_ui() -> maud::Markup {
                     background: transparent !important;
                 }
                 "
-            }  
+            }
             }
             body {
                 div id="swagger-ui" {}

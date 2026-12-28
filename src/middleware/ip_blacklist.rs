@@ -1,11 +1,11 @@
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
 
+use crate::error;
 use crate::http::response::Response;
+use crate::middleware::{Middleware, MiddlewareResult};
 use crate::routing::RequestContext;
 use crate::security::xss::Sanitizer;
-use crate::middleware::{Middleware, MiddlewareResult};
-use crate::error;
 use sea_orm_migration::async_trait::async_trait;
 
 pub struct IPBlacklistMiddleware {

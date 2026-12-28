@@ -1,9 +1,7 @@
 use crate::admin_shell;
 use crate::database::repository::registry::ACTIONS_REGISTRY;
 use crate::database::repository::GritRepository;
-use crate::gritadmin::dashboard::{
-    build_page_window, render_grid_rows,
-};
+use crate::gritadmin::dashboard::{build_page_window, render_grid_rows};
 use crate::prelude::*;
 use crate::security::xss::Sanitizer;
 use maud::html;
@@ -33,9 +31,15 @@ where
 
     for (key, value) in ctx.query.iter() {
         // Decode special characters immediately at the entry boundary
-        let decoded_value = value.first()
+        let decoded_value = value
+            .first()
             .and_then(|v| urlencoding::decode(v.as_str()).map(|s| s.into_owned()).ok())
-            .unwrap_or_else(|| value.first().map(|v| v.as_str().to_string()).unwrap_or_default());
+            .unwrap_or_else(|| {
+                value
+                    .first()
+                    .map(|v| v.as_str().to_string())
+                    .unwrap_or_default()
+            });
 
         if let Some(stripped) = key.strip_prefix("filter__") {
             if let Some(rest) = stripped.strip_suffix("__op") {
@@ -73,7 +77,12 @@ where
     }
 
     // ---- Sorting ----
-    let sort_col = ctx.query.get("sort").and_then(|v| v.first()).map(|v| v.as_str()).unwrap_or("");
+    let sort_col = ctx
+        .query
+        .get("sort")
+        .and_then(|v| v.first())
+        .map(|v| v.as_str())
+        .unwrap_or("");
     let sort_dir = ctx
         .query
         .get("direction")
@@ -152,7 +161,12 @@ where
     //   - (absent)       → a top-level route visit (sidebar, command palette, FK link, or a
     //                      plain browser load) that should render the FULL workspace view,
     //                      JQL explorer included, whether or not it's an htmx request.
-    let partial = ctx.query.get("partial").and_then(|v| v.first()).map(|v| v.as_str()).unwrap_or("");
+    let partial = ctx
+        .query
+        .get("partial")
+        .and_then(|v| v.first())
+        .map(|v| v.as_str())
+        .unwrap_or("");
     let is_row_append = partial == "rows";
     let is_matrix_only = partial == "matrix";
     let page_size = 15;

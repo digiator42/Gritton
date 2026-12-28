@@ -1,3 +1,4 @@
+#[cfg(feature = "events")]
 use crate::core::event_bus::EventBus;
 use crate::core::job_queue::{JobStorage, MemoryJobQueue};
 use crate::security::telemetry::SystemTelemetry;
@@ -20,6 +21,7 @@ pub struct Infra {
     #[doc(hidden)]
     pub wire_components: Arc<HashMap<std::any::TypeId, Arc<dyn std::any::Any + Send + Sync>>>,
     pub telemetry: SystemTelemetry,
+    #[cfg(feature = "events")]
     pub event_bus: Arc<EventBus>,
     pub job_queue: Arc<dyn JobStorage>,
     pub db: Option<Arc<DatabaseConnection>>,
@@ -32,6 +34,7 @@ impl Default for Infra {
             container: None,
             wire_components: Arc::new(HashMap::new()),
             telemetry: SystemTelemetry::new(),
+            #[cfg(feature = "events")]
             event_bus: Arc::new(EventBus::init()),
             job_queue: Arc::new(MemoryJobQueue::new()),
             db: None,

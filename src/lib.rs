@@ -14,6 +14,7 @@ pub use ctor;
 pub use futures;
 pub use inventory;
 
+#[cfg(feature = "events")]
 pub use crate::core::event_bus::{GritEvent, GritEventHandler};
 pub use crate::core::job_queue::{GritJob, GritJobExt, JobStorage};
 
@@ -27,6 +28,7 @@ pub use gritton_macros::action;
 pub use gritton_macros::catch;
 pub use gritton_macros::component;
 pub use gritton_macros::controller;
+#[cfg(feature = "events")]
 pub use gritton_macros::event;
 pub use gritton_macros::intercept;
 pub use gritton_macros::job;
@@ -37,6 +39,7 @@ pub use gritton_macros::transactional;
 #[cfg(feature = "admin")]
 pub use gritton_macros::GritAdmin;
 pub use gritton_macros::GritComponent;
+#[cfg(feature = "events")]
 pub use gritton_macros::GritEvent;
 pub use gritton_macros::GritJob;
 pub use gritton_macros::GritModel;
@@ -47,6 +50,7 @@ pub use gritton_macros::GritSchema;
 pub use gritton_macros::GritWire;
 pub use gritton_macros::WireContainer;
 pub use gritton_macros::{delete, get, patch, post, put};
+#[cfg(feature = "mcp")]
 pub use gritton_macros::{mcp_prompt, mcp_resource, mcp_tool};
 
 // explicit module namespace for startup macros

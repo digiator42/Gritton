@@ -1,10 +1,9 @@
-
-use crate::database::repository::GritRepository;
+use super::{get_target_table_slug, is_foreign_key_column};
 use crate::database::repository::registry::ACTIONS_REGISTRY;
+use crate::database::repository::GritRepository;
 use crate::prelude::*;
 use maud::Markup;
 use sea_orm::QueryResult;
-use super::{is_foreign_key_column, get_target_table_slug};
 
 /// Unified row renderer shared by the main matrix grid, quick search, and (via consistent
 /// styling) the JQL result viewer. Centralizing this means inline-edit inputs, FK links,
@@ -116,7 +115,6 @@ where
         }
     }
 }
-
 
 pub fn render_results_grid<R>(
     headers: &[String],
@@ -328,7 +326,6 @@ where
         }
     }
 }
-
 
 pub fn render_empty_matrix_interface() -> Markup {
     html! {

@@ -1,8 +1,8 @@
-use sea_orm::{
-    ColumnTrait, Condition, DatabaseConnection, DbErr, EntityTrait,
-    QueryFilter, QueryOrder, Select, Value, QuerySelect,
-};
 use super::pagination::SortDirection;
+use sea_orm::{
+    ColumnTrait, Condition, DatabaseConnection, DbErr, EntityTrait, QueryFilter, QueryOrder,
+    QuerySelect, Select, Value,
+};
 
 pub trait Specification<E: EntityTrait> {
     fn apply(&self, query: Select<E>) -> Select<E>;

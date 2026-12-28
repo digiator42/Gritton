@@ -1,7 +1,8 @@
+#[cfg(feature = "events")]
 use crate::core::event_bus::EventBus;
-use crate::database::repository::transaction::{
-    CURRENT_EVENT_BUS, CURRENT_JOB_QUEUE, TX_JOB_BUFFER,
-};
+#[cfg(feature = "events")]
+use crate::database::repository::transaction::CURRENT_EVENT_BUS;
+use crate::database::repository::transaction::{CURRENT_JOB_QUEUE, TX_JOB_BUFFER};
 use cron::Schedule;
 use futures::FutureExt;
 use sea_orm_migration::async_trait::async_trait;
@@ -79,15 +80,25 @@ impl MemoryJobQueue {
 }
 
 pub struct JobWorkerEngine {
+    #[cfg(feature = "events")]
     event_bus: Arc<EventBus>,
     storage: Arc<dyn JobStorage>,
     concurrency_limit: Arc<Semaphore>,
 }
 
 impl JobWorkerEngine {
+    #[cfg(feature = "events")]
     pub fn new(event_bus: Arc<EventBus>, storage: Arc<dyn JobStorage>, max_workers: usize) -> Self {
         Self {
             event_bus,
+            storage,
+            concurrency_limit: Arc::new(Semaphore::new(max_workers)),
+        }
+    }
+
+    #[cfg(not(feature = "events"))]
+    pub fn new(storage: Arc<dyn JobStorage>, max_workers: usize) -> Self {
+        Self {
             storage,
             concurrency_limit: Arc::new(Semaphore::new(max_workers)),
         }
@@ -103,55 +114,51 @@ impl JobWorkerEngine {
                 .await
                 .unwrap();
             let storage = self.storage.clone();
-            let event_bus = self.event_bus.clone(); // Require event_bus in JobWorkerEngine struct!
+            #[cfg(feature = "events")]
+            let event_bus = self.event_bus.clone();
 
             if let Ok(Some(mut job)) = storage.fetch_next().await {
                 tokio::spawn(async move {
                     // SCOPE TASK-LOCALS INSIDE SPAWNED TASK
-                    CURRENT_EVENT_BUS
-                        .scope(event_bus, {
-                            CURRENT_JOB_QUEUE.scope(storage.clone(), async move {
-                                job.current_attempts += 1;
+                    let job_fut = CURRENT_JOB_QUEUE.scope(storage.clone(), async move {
+                        job.current_attempts += 1;
 
-                                // PANIC SHIELD FOR BACKGROUND JOBS
-                                let dispatch_result = std::panic::AssertUnwindSafe(async {
-                                    Self::dispatch_job(&job).await
-                                })
+                        // PANIC SHIELD FOR BACKGROUND JOBS
+                        let dispatch_result =
+                            std::panic::AssertUnwindSafe(async { Self::dispatch_job(&job).await })
                                 .catch_unwind()
                                 .await;
 
-                                let execution_result = match dispatch_result {
-                                    Ok(res) => res,
-                                    Err(_) => {
-                                        Err("Job execution panicked unexpectedly!".to_string())
-                                    }
-                                };
+                        let execution_result = match dispatch_result {
+                            Ok(res) => res,
+                            Err(_) => Err("Job execution panicked unexpectedly!".to_string()),
+                        };
 
-                                // Execute Job Handling
-                                match execution_result {
-                                    Ok(_) => {
-                                        let _ = storage.complete(&job.id).await;
-                                    }
-                                    Err(err) => {
-                                        if job.current_attempts < job.max_retries {
-                                            // Exponential backoff retry
-                                            let delay = 2u64.pow(job.current_attempts);
-                                            job.run_at =
-                                                chrono::Utc::now().timestamp() + delay as i64;
-                                            let _ = storage.fail(job, &err).await;
-                                        } else {
-                                            eprintln!(
-                                                "[JOB DEAD-LETTER] Job {} exceeded max retries: {}",
-                                                job.id, err
-                                            );
-                                            let _ = storage.complete(&job.id).await;
-                                        }
-                                    }
+                        // Execute Job Handling
+                        match execution_result {
+                            Ok(_) => {
+                                let _ = storage.complete(&job.id).await;
+                            }
+                            Err(err) => {
+                                if job.current_attempts < job.max_retries {
+                                    // Exponential backoff retry
+                                    let delay = 2u64.pow(job.current_attempts);
+                                    job.run_at = chrono::Utc::now().timestamp() + delay as i64;
+                                    let _ = storage.fail(job, &err).await;
+                                } else {
+                                    eprintln!(
+                                        "[JOB DEAD-LETTER] Job {} exceeded max retries: {}",
+                                        job.id, err
+                                    );
+                                    let _ = storage.complete(&job.id).await;
                                 }
-                                drop(permit); // Release slot back to pool
-                            })
-                        })
-                        .await;
+                            }
+                        }
+                        drop(permit); // Release slot back to pool
+                    });
+                    #[cfg(feature = "events")]
+                    let job_fut = CURRENT_EVENT_BUS.scope(event_bus, job_fut);
+                    job_fut.await;
                 });
             } else {
                 drop(permit);

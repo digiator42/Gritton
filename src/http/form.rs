@@ -29,10 +29,11 @@ impl FormData {
     /// Safely encodes a text field into an HTML-escaped `SafeHtml` type wrapper.
     /// This is perfect for direct injection into templates/Maud views.
     pub fn get_safe_html(&self, key: &str) -> Option<SafeHtml> {
-        self.fields
-            .get(key)
-            .and_then(|values| values.first()
-            .map(|untrusted| Sanitizer::encode(untrusted.as_str())))
+        self.fields.get(key).and_then(|values| {
+            values
+                .first()
+                .map(|untrusted| Sanitizer::encode(untrusted.as_str()))
+        })
     }
 
     /// Safely extracts the plain text value as an unescaped standard `String`.
@@ -51,7 +52,7 @@ impl FormData {
         raw_str.parse::<T>().ok()
     }
 
-   pub fn get_all_plain_str(&self, key: &str) -> Vec<&str> {
+    pub fn get_all_plain_str(&self, key: &str) -> Vec<&str> {
         self.fields
             .get(key)
             .map(|vec| vec.iter().map(|s| s.as_str()).collect())
@@ -74,7 +75,10 @@ impl FormData {
         let mut map = serde_json::Map::new();
         for (k, v) in &self.fields {
             if v.len() == 1 {
-                map.insert(k.clone(), serde_json::Value::String(v[0].as_str().to_string()));
+                map.insert(
+                    k.clone(),
+                    serde_json::Value::String(v[0].as_str().to_string()),
+                );
             } else {
                 let arr = v
                     .iter()

@@ -25,7 +25,7 @@ pub struct RequestContext {
     pub req: Request,
     pub params: HashMap<String, UntrustedString>, // Dynamic route path params (e.g. /users/:id)
     pub peer_addr: SocketAddr,
-    pub headers: HashMap<String, Vec<String>>,    // Multi-value headers
+    pub headers: HashMap<String, Vec<String>>, // Multi-value headers
     pub claims: Option<Claims>,
     pub query: HashMap<String, Vec<UntrustedString>>, // Multi-value query params
     pub session: Option<Arc<Mutex<Session>>>,
@@ -495,7 +495,8 @@ impl RequestContext {
 
         trace!(
             "[RBAC TREE] ✗ No inheritance path from '{}' to '{}'",
-            current_role, target_role
+            current_role,
+            target_role
         );
         false
     }
