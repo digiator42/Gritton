@@ -5,7 +5,9 @@
 
 Gritton is an **async-first, security-hardened** web framework for Rust that mitigates the majority of OWASP Top 10 vulnerabilities by design.
 
----
+## For AI Agents
+
+This repository ships an agent skill, **[SKILL.md](SKILL.md)**, a file that tells coding agents how to write secure code with Gritton built in security features.
 
 ## Intro
 
@@ -25,29 +27,7 @@ async fn main() {
 
 Run with `cargo run` and open `http://localhost:8080/`.
 
-## Features (opt-in)
-
-The default build is the slim HTTP core — no ORM, no MCP, no background
-workers. Enable only what your application uses; each feature compiles in
-just its own module, macros and runtime spawns:
-
-```toml
-gritton = { version = "0.2", features = ["mcp", "events", "jobs", "orm", "sqlite"] }
-```
-
-| Feature | Enables |
-|---|---|
-| `mcp` | MCP server: `#[mcp_tool]` / `#[mcp_resource]` / `#[mcp_prompt]` over SSE, streamable HTTP and stdio |
-| `events` | Event bus, `#[event]` handlers, transactional event staging |
-| `jobs` | Background job queue: worker engine + cron scheduler, `#[job]` (pulls the `cron` crate) |
-| `aop` | Declarative AOP: `#[intercept]` / `#[transactional]` (implies `orm`) |
-| `orm` | SeaORM data layer, query DSL, `#[derive(GritModel)]` / `GritRelation` |
-| `sqlite` / `postgres` / `mysql` | Database backend for `orm` (implies `orm`) |
-| `swagger` (alias `openapi`) | OpenAPI spec generation + Swagger UI at `/admin/docs` |
-| `admin` | Full admin panel (implies `swagger`, `events`, `orm`) |
-| `validator` | Request-validation helpers backed by the `validator` crate |
-
-Group routes under a shared prefix with a controller:
+### Group routes under a shared prefix with a controller:
 
 ```rust
 use gritton::prelude::*;
@@ -70,7 +50,7 @@ Now `http://localhost:8080/api/v1/hello` works too.
 ## Features
 
 Each feature below has a minimal snippet. Follow the linked page in the
-[macro library docs](https://digiator42.github.io/Gritton/docs/05_macros_library/index.html)
+[macro library docs](https://digiator42.github.io/Gritton/05_macros_library/index.html)
 for the full API.
 
 ### 🔒 Security-First
@@ -97,7 +77,7 @@ let router = Router::new()
     .add_middleware(IPBlacklistMiddleware::new(vec!["192.168.1.100"]));
 ```
 
-Docs: [Security](https://digiator42.github.io/Gritton/docs/03_security/index.html) · [Security filter chains](https://digiator42.github.io/Gritton/docs/03_security/filter_chain.html)
+Docs: [Security](https://digiator42.github.io/Gritton/03_security/index.html) · [Security filter chains](https://digiator42.github.io/Gritton/03_security/filter_chain.html)
 
 ### 🏗️ Spring Boot‑Like DI
 
@@ -119,7 +99,7 @@ async fn list(pool: DatabasePool) -> &'static str {
     "users"
 }
 ```
-Docs: [Dependency injection macros](https://digiator42.github.io/Gritton/docs/05_macros_library/dependency_injection_macros.html)
+Docs: [Dependency injection macros](https://digiator42.github.io/Gritton/05_macros_library/dependency_injection_macros.html)
 
 ### ⚡ Declarative AOP & Interceptors (`#[intercept]`)
 
@@ -145,7 +125,7 @@ impl UserService {
 }
 ```
 
-Docs: [Transactional & intercept macros](https://digiator42.github.io/Gritton/docs/05_macros_library/transaction.html)
+Docs: [Transactional & intercept macros](https://digiator42.github.io/Gritton/05_macros_library/transaction.html)
 
 ### 📊 Auto Admin Panel
 
@@ -165,7 +145,7 @@ pub struct UserRepository {
 }
 ```
 
-Docs: [Admin panel](https://digiator42.github.io/Gritton/docs/06_admin_panel/index.html) · [Query DSL macros](https://digiator42.github.io/Gritton/docs/05_macros_library/query_dsl_macros.html)
+Docs: [Admin panel](https://digiator42.github.io/Gritton/06_admin_panel/index.html) · [Query DSL macros](https://digiator42.github.io/Gritton/05_macros_library/query_dsl_macros.html)
 
 ### 🔍 JQL Query Explorer
 
@@ -178,7 +158,7 @@ JOIN posts ON users.id = posts.user_id
 WHERE posts.status = 'published'
 ```
 
-Docs: [Query Explorer](https://digiator42.github.io/Gritton/docs/06_admin_panel/index.html#query-explorer)
+Docs: [Query Explorer](https://digiator42.github.io/Gritton/06_admin_panel/index.html#query-explorer)
 
 ### 📝 OpenAPI/Swagger
 
@@ -200,7 +180,7 @@ async fn create_user(ctx: RequestContext) -> Response {
 }
 ```
 
-Docs: [OpenAPI / Swagger](https://digiator42.github.io/Gritton/docs/04_routing/openapi_swagger.html) · [GritSchema](https://digiator42.github.io/Gritton/docs/05_macros_library/query_dsl_macros.html)
+Docs: [OpenAPI / Swagger](https://digiator42.github.io/Gritton/04_routing/openapi_swagger.html) · [GritSchema](https://digiator42.github.io/Gritton/05_macros_library/query_dsl_macros.html)
 
 ### 🔐 RBAC + Capabilities
 
@@ -225,7 +205,7 @@ async fn logs() -> &'static str {
 }
 ```
 
-Docs: [RBAC](https://digiator42.github.io/Gritton/docs/03_security/rbac.html) · [Capability RBAC](https://digiator42.github.io/Gritton/docs/03_security/caps.html)
+Docs: [RBAC](https://digiator42.github.io/Gritton/03_security/rbac.html) · [Capability RBAC](https://digiator42.github.io/Gritton/03_security/caps.html)
 
 ### 🧩 ORM / Query DSL
 
@@ -257,7 +237,7 @@ let recent = user_repo.find_by_created_at_gt(since).await?;
 let user = user_repo.find_by_id(1).with_posts().await?;
 ```
 
-Docs: [Query DSL macros](https://digiator42.github.io/Gritton/docs/05_macros_library/query_dsl_macros.html) · [Database](https://digiator42.github.io/Gritton/docs/10_database/index.html)
+Docs: [Query DSL macros](https://digiator42.github.io/Gritton/05_macros_library/query_dsl_macros.html) · [Database](https://digiator42.github.io/Gritton/10_database/index.html)
 
 ### 🤖 Native MCP Server
 
@@ -278,7 +258,7 @@ async fn lookup_user(_ctx: &RequestContext, args: Value) -> Result<Value, String
 }
 ```
 
-Docs: [MCP server](https://digiator42.github.io/Gritton/docs/12_mcp_server/index.html)
+Docs: [MCP server](https://digiator42.github.io/Gritton/12_mcp_server/index.html)
 
 
 ## License

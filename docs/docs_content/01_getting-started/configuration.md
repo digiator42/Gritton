@@ -2,6 +2,28 @@
 
 Gritton uses simple environment variables for configuration with `.env` file support, for most of cases configuration is done programmatically.
 
+## Cargo Features (opt-in)
+
+The default build is the slim HTTP core — no ORM, no MCP, no background
+workers. Enable only what your application uses; each feature compiles in
+just its own module, macros and runtime spawns:
+
+```toml
+gritton = { version = "0.2", features = ["mcp", "events", "jobs", "orm", "sqlite"] }
+```
+
+| Feature | Enables |
+|---|---|
+| `mcp` | MCP server: `#[mcp_tool]` / `#[mcp_resource]` / `#[mcp_prompt]` over SSE, streamable HTTP and stdio |
+| `events` | Event bus, `#[event]` handlers, transactional event staging |
+| `jobs` | Background job queue: worker engine + cron scheduler, `#[job]` (pulls the `cron` crate) |
+| `aop` | Declarative AOP: `#[intercept]` / `#[transactional]` (implies `orm`) |
+| `orm` | SeaORM data layer, query DSL, `#[derive(GritModel)]` / `GritRelation` |
+| `sqlite` / `postgres` / `mysql` | Database backend for `orm` (implies `orm`) |
+| `swagger` (alias `openapi`) | OpenAPI spec generation + Swagger UI at `/admin/docs` |
+| `admin` | Full admin panel (implies `swagger`, `events`, `orm`) |
+| `validator` | Request-validation helpers backed by the `validator` crate |
+
 ## Gritton Builder Pattern
 
 The recommended way to configure and launch your Gritton application is using the `Gritton` builder pattern:

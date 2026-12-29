@@ -1,6 +1,7 @@
 ---
-name: gritton-security
-description: Use when writing or reviewing any Gritton handler, controller, DTO, template, auth, session, JWT, SQL or input-parsing code. Enforces security-first handling of UntrustedString (never raw as_str() on user input unless encoded first), Sanitizer/GritSanitizer encoding, built-in AuthMiddleware and SecurityFilterChain, and parameterized SQL. Keywords: gritton security, UntrustedString, Sanitizer, GritSanitizer, XSS, AuthMiddleware, security_chain, SecurityFilterChain, JWT, RBAC, declare_security_caps.
+name: gritton
+description: >-
+  Use when writing or reviewing any Gritton handler, controller, DTO, template, auth, session, JWT, SQL or input-parsing code. Enforces security-first handling of UntrustedString (never raw as_str() on user input unless encoded first), Sanitizer/GritSanitizer encoding, built-in AuthMiddleware and SecurityFilterChain, and parameterized SQL. Keywords - gritton security, UntrustedString, Sanitizer, GritSanitizer, XSS, AuthMiddleware, security_chain, SecurityFilterChain, JWT, RBAC, declare_security_caps.
 ---
 
 # Gritton Security-First Rules (mandatory for agents)
@@ -196,3 +197,25 @@ Before finishing any handler/DTO/auth change, verify by grepping your diff:
 
 If a change seems to require breaking one of these rules, stop and flag it
 to the user instead of working around the framework types.
+
+## References (online docs)
+
+When unsure about an API, check the live documentation first:
+<https://digiator42.github.io/Gritton/> (API reference / rustdoc:
+<https://docs.rs/gritton>). In a local clone, the same pages live under
+`docs/docs_content/`.
+
+- Getting Started: <https://digiator42.github.io/Gritton/01_getting-started/index.html>
+- Configuration & Cargo features: <https://digiator42.github.io/Gritton/01_getting-started/configuration.html>
+- Security overview: <https://digiator42.github.io/Gritton/03_security/index.html>
+- Data Sanitization: <https://digiator42.github.io/Gritton/03_security/data_sanitization.html>
+- Security Filter Chains: <https://digiator42.github.io/Gritton/03_security/filter_chain.html>
+- RBAC: <https://digiator42.github.io/Gritton/03_security/rbac.html>
+- CAPS RBAC: <https://digiator42.github.io/Gritton/03_security/caps.html>
+- Response: <https://digiator42.github.io/Gritton/02_response/index.html>
+- Routing: <https://digiator42.github.io/Gritton/04_routing/index.html>
+- Middleware: <https://digiator42.github.io/Gritton/04_routing/middleware.html>
+- Macros Library: <https://digiator42.github.io/Gritton/05_macros_library/index.html>
+- Transactional / intercept macros: <https://digiator42.github.io/Gritton/05_macros_library/transaction.html>
+- Database: <https://digiator42.github.io/Gritton/10_database/index.html>
+- Deployment: <https://digiator42.github.io/Gritton/11_deployment/index.html>
