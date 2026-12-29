@@ -25,6 +25,28 @@ async fn main() {
 
 Run with `cargo run` and open `http://localhost:8080/`.
 
+## Features (opt-in)
+
+The default build is the slim HTTP core — no ORM, no MCP, no background
+workers. Enable only what your application uses; each feature compiles in
+just its own module, macros and runtime spawns:
+
+```toml
+gritton = { version = "0.2", features = ["mcp", "events", "jobs", "orm", "sqlite"] }
+```
+
+| Feature | Enables |
+|---|---|
+| `mcp` | MCP server: `#[mcp_tool]` / `#[mcp_resource]` / `#[mcp_prompt]` over SSE, streamable HTTP and stdio |
+| `events` | Event bus, `#[event]` handlers, transactional event staging |
+| `jobs` | Background job queue: worker engine + cron scheduler, `#[job]` (pulls the `cron` crate) |
+| `aop` | Declarative AOP: `#[intercept]` / `#[transactional]` (implies `orm`) |
+| `orm` | SeaORM data layer, query DSL, `#[derive(GritModel)]` / `GritRelation` |
+| `sqlite` / `postgres` / `mysql` | Database backend for `orm` (implies `orm`) |
+| `swagger` (alias `openapi`) | OpenAPI spec generation + Swagger UI at `/admin/docs` |
+| `admin` | Full admin panel (implies `swagger`, `events`, `orm`) |
+| `validator` | Request-validation helpers backed by the `validator` crate |
+
 Group routes under a shared prefix with a controller:
 
 ```rust
@@ -239,7 +261,7 @@ Docs: [Query DSL macros](https://digiator42.github.io/Gritton/docs/05_macros_lib
 
 ### 🤖 Native MCP Server
 
-Turn any function into an AI agent tool with `#[mcp_tool]`, `#[mcp_resource]` and `#[mcp_prompt]`; SSE, streamable HTTP and stdio transports are built in, with a kill switch and capability manager at `/admin/mcp`.
+Turn any function into an AI agent tool with `#[mcp_tool]`, `#[mcp_resource]` and `#[mcp_prompt]`; SSE, streamable HTTP and stdio transports are built in, with a kill switch and capability manager at `/admin/mcp`. (Enable with `features = ["mcp"]`; the capability manager additionally needs `admin`.)
 
 ```rust
 use gritton::mcp_tool;

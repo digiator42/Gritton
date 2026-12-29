@@ -1,0 +1,11 @@
+[package]
+name = "hello_world"
+version = "0.1.0"
+edition = "2021"
+description = "Gritton slim-core hello world: one route, no optional features. Baseline for wrk throughput checks."
+publish = false
+
+[dependencies]
+# Slim by construction: no features enabled, so this binary is the HTTP
+# core only (routing + handler dispatch) - the raw-input baseline.
+gritton = { path = "../../", default-features = false }

@@ -15,16 +15,26 @@ categories = ["web-programming::http-server"]
 include = ["src/**"]
 
 [features]
-# Users default opt-in.
+# Gritton is opt-in by design: the default build is the slim HTTP core
+# (axum-style). Enable only what your app uses - each feature compiles its
+# module, macros and runtime spawns in, and nothing else.
 default = []
+# Full admin panel (implies swagger + events + orm; pbkdf2/subtle auth deps)
 admin = ["swagger", "events", "orm", "dep:pbkdf2", "dep:subtle"]
+# OpenAPI spec generation + Swagger UI at /admin/docs (alias: openapi)
 swagger = []
 openapi = ["swagger"]
+# MCP server: tools/resources/prompts over SSE, streamable HTTP and stdio
 mcp = []
+# Domain events: event bus, #[event] handlers, transactional outbox staging
 events = []
+# Background jobs: worker engine + cron scheduler, #[job] (pulls the cron crate)
 jobs = ["dep:cron"]
+# Declarative AOP: #[intercept] / #[transactional] (implies orm)
 aop = ["orm"]
+# ORM + query DSL: sea-orm/sea-orm-migration, GritModel/GritRelation derives
 orm = ["dep:sea-orm", "dep:sea-orm-migration"]
+# Request-validation helpers (validator crate) on RequestContext
 validator = ["dep:validator"]
 
 # Database driver features mapping to both SeaORM core and migration crates
@@ -178,3 +188,7 @@ required-features = ["orm"]
 [[test]]
 name = "tier2_fuzz_regressions"
 path = "tests/regression/tier2_fuzz_regressions.rs"
+
+# Render documentation for the full feature set on docs.rs
+[package.metadata.docs.rs]
+all-features = true

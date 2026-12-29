@@ -17,21 +17,24 @@ env:
 
 jobs:
   test:
-    name: Run Tests (${{ matrix.features || 'default' }})
+    name: Run Tests (${{ matrix.args || 'slim default' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # Feature matrix: slim core by default, every opt-in feature compiled
+      # and tested on its own, decoupling guards (jobs w/o events, swagger
+      # w/o orm), and an all-features conflict check.
       matrix:
         include:
-          - features: ""
-          - features: "mcp"
-          - features: "admin"
-          - features: "events"
-          - features: "jobs"
-          - features: "events,jobs"
-          - features: "swagger"
-          - features: "aop"
-          - features: "orm"
+          - args: ""
+          - args: "--features mcp"
+          - args: "--features admin"
+          - args: "--features events,jobs"
+          - args: "--features jobs"
+          - args: "--features swagger"
+          - args: "--features aop"
+          - args: "--features sqlite"
+          - args: "--all-features"
 
     steps:
       - name: Checkout repository
@@ -45,13 +48,7 @@ jobs:
         uses: swatinem/rust-cache@v2
 
       - name: Verify Builds Cleanly
-        env:
-          FEATURES: ${{ matrix.features }}
-        run: |
-          if [ -n "$FEATURES" ]; then cargo check --features "$FEATURES"; else cargo check; fi
+        run: cargo check ${{ matrix.args }}
 
       - name: Run Integration Tests Suite
-        env:
-          FEATURES: ${{ matrix.features }}
-        run: |
-          if [ -n "$FEATURES" ]; then cargo test --all-targets --features "$FEATURES"; else cargo test --all-targets; fi
+        run: cargo test --all-targets ${{ matrix.args }}
