@@ -6,7 +6,7 @@ use crate::middleware::{Middleware, MiddlewareResult};
 use crate::routing::RequestContext;
 use crate::security::session::{Session, SessionStore};
 use crate::{debug, prelude::*, warn};
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 use serde_json::json;
 use std::sync::{Arc, Mutex};
 

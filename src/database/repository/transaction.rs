@@ -4,7 +4,7 @@ use sea_orm::{
     ConnectionTrait, DatabaseConnection, DatabaseTransaction, DbErr, ExecResult, QueryResult,
     Statement, TransactionTrait,
 };
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 use std::sync::Arc;
 #[cfg(any(feature = "events", feature = "jobs"))]
 use std::sync::Mutex;

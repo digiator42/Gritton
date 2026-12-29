@@ -31,6 +31,7 @@ jobs:
           - features: "events,jobs"
           - features: "swagger"
           - features: "aop"
+          - features: "orm"
 
     steps:
       - name: Checkout repository

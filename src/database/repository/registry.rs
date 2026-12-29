@@ -1,14 +1,11 @@
 use crate::deps::once_cell::sync::Lazy;
-use crate::http::response::Response;
-use crate::routing::RequestContext;
 use std::collections::HashMap;
-use std::future::Future;
-use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 // Type alias for the type-erased admin dashboard request handlers
-pub type AdminHandlerFn =
-    Arc<dyn Fn(RequestContext) -> Pin<Box<dyn Future<Output = Response> + Send>> + Send + Sync>;
+// (canonical definition lives in the routing builder so swagger routes
+// don't need the `orm` feature).
+pub use crate::routing::builder::admin::AdminHandlerFn;
 
 /// A custom action that can be executed on one or more records.
 pub struct CustomAction {

@@ -85,7 +85,7 @@ pub fn expand_job(attr: TokenStream, item: TokenStream) -> TokenStream {
         #input
 
         // 2. Auto-generate GritJob trait implementation
-        #[::gritton::deps::sea_orm_migration::async_trait::async_trait]
+        #[::gritton::deps::async_trait]
         impl ::gritton::core::job_queue::GritJob for #self_ty {
             const NAME: &'static str = #job_name;
 

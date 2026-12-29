@@ -99,7 +99,7 @@ async fn echo_args_only(args: EchoArgs) -> Result<EchoOut, String> {
     service = "TestService"
 )]
 async fn infra_echo(infra: Infra, args: EchoArgs) -> Result<Value, String> {
-    Ok(json!({ "db": infra.db.is_some(), "echoed": args.message }))
+    Ok(json!({ "components": infra.wire_components.len(), "echoed": args.message }))
 }
 
 /// Arc<Infra> + args.
@@ -114,7 +114,7 @@ async fn infra_echo(infra: Infra, args: EchoArgs) -> Result<Value, String> {
     service = "TestService"
 )]
 async fn arc_infra_echo(infra: Arc<Infra>, args: EchoArgs) -> Result<Value, String> {
-    Ok(json!({ "db": infra.db.is_some(), "echoed": args.message }))
+    Ok(json!({ "components": infra.wire_components.len(), "echoed": args.message }))
 }
 
 /// Context + infra + args: both framework params.
@@ -134,7 +134,7 @@ async fn ctx_infra_echo(
     args: Value,
 ) -> Result<Value, String> {
     Ok(json!({
-        "same_db": ctx.db.is_some() == infra.db.is_some(),
+        "same_components": ctx.wire_components.len() == infra.wire_components.len(),
         "message": args.get("message"),
     }))
 }
@@ -382,7 +382,7 @@ async fn infra_tool_dispatches_with_owned_and_arc_infra() {
         json!({ "name": "infra_echo", "arguments": { "message": "hi" } }),
     )
     .await;
-    assert_eq!(owned["structuredContent"]["db"], json!(false));
+    assert_eq!(owned["structuredContent"]["components"], json!(0));
     assert_eq!(owned["structuredContent"]["echoed"], json!("hi"));
 
     let arc = dispatch(
@@ -391,7 +391,7 @@ async fn infra_tool_dispatches_with_owned_and_arc_infra() {
         json!({ "name": "arc_infra_echo", "arguments": { "message": "yo" } }),
     )
     .await;
-    assert_eq!(arc["structuredContent"]["db"], json!(false));
+    assert_eq!(arc["structuredContent"]["components"], json!(0));
     assert_eq!(arc["structuredContent"]["echoed"], json!("yo"));
 }
 
@@ -403,7 +403,7 @@ async fn ctx_and_infra_tool_dispatches_together() {
         json!({ "name": "ctx_infra_echo", "arguments": { "message": "both" } }),
     )
     .await;
-    assert_eq!(result["structuredContent"]["same_db"], json!(true));
+    assert_eq!(result["structuredContent"]["same_components"], json!(true));
     assert_eq!(result["structuredContent"]["message"], json!("both"));
 }
 
@@ -634,7 +634,7 @@ fn the_trait_based_path_still_works_for_stateful_tools() {
         prefix: String,
     }
 
-    #[gritton::deps::sea_orm_migration::async_trait::async_trait]
+    #[::async_trait::async_trait]
     impl McpTool for Prefixed {
         fn schema(&self) -> McpToolSchema {
             McpToolSchema::new("prefixed_echo", "Echoes with a prefix", json!({

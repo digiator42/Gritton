@@ -17,21 +17,23 @@ include = ["src/**"]
 [features]
 # Users default opt-in.
 default = []
-admin = ["swagger", "events", "dep:pbkdf2", "dep:subtle"]
+admin = ["swagger", "events", "orm", "dep:pbkdf2", "dep:subtle"]
 swagger = []
 openapi = ["swagger"]
 mcp = []
 events = []
 jobs = ["dep:cron"]
-aop = []
+aop = ["orm"]
+orm = ["dep:sea-orm", "dep:sea-orm-migration"]
 validator = ["dep:validator"]
 
 # Database driver features mapping to both SeaORM core and migration crates
-sqlite = ["sea-orm/sqlx-sqlite", "sea-orm-migration/sqlx-sqlite"]
-postgres = ["sea-orm/sqlx-postgres", "sea-orm-migration/sqlx-postgres"]
-mysql = ["sea-orm/sqlx-mysql", "sea-orm-migration/sqlx-mysql"]
+sqlite = ["orm", "sea-orm/sqlx-sqlite", "sea-orm-migration/sqlx-sqlite"]
+postgres = ["orm", "sea-orm/sqlx-postgres", "sea-orm-migration/sqlx-postgres"]
+mysql = ["orm", "sea-orm/sqlx-mysql", "sea-orm-migration/sqlx-mysql"]
 
 [dependencies]
+async-trait = "0.1"
 colored = "2.1"
 regex = "1"
 hmac = "0.12.0"
@@ -50,7 +52,7 @@ inventory = "0.3"
 notify = "4.0"
 
 # Core ORM without heavy backend engines attached by default
-sea-orm = { version = "1.1", default-features = false, features = [
+sea-orm = { version = "1.1", default-features = false, optional = true, features = [
     "runtime-tokio-native-tls",
     "macros",
     "with-chrono",
@@ -58,7 +60,7 @@ sea-orm = { version = "1.1", default-features = false, features = [
 ] }
 
 # Migration management without heavy backend engines attached by default
-sea-orm-migration = { version = "1.1.20", default-features = false, features = [
+sea-orm-migration = { version = "1.1.20", default-features = false, optional = true, features = [
     "runtime-tokio-native-tls",
 ] }
 
@@ -133,6 +135,7 @@ path = "tests/integration/admin_registry_tests.rs"
 [[test]]
 name = "infra_split_tests"
 path = "tests/integration/infra_split_tests.rs"
+required-features = ["orm"]
 
 [[test]]
 name = "mcp_tests"
@@ -170,6 +173,7 @@ path = "tests/regression/fuzz_request_parser.rs"
 [[test]]
 name = "tier1_fuzz_regressions"
 path = "tests/regression/tier1_fuzz_regressions.rs"
+required-features = ["orm"]
 
 [[test]]
 name = "tier2_fuzz_regressions"

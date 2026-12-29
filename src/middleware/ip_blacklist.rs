@@ -6,7 +6,7 @@ use crate::http::response::Response;
 use crate::middleware::{Middleware, MiddlewareResult};
 use crate::routing::RequestContext;
 use crate::security::xss::Sanitizer;
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 
 pub struct IPBlacklistMiddleware {
     // Using HashSet for high-performance O(1) lookups

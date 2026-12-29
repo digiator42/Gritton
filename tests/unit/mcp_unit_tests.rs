@@ -236,7 +236,7 @@ mod engine {
     use gritton::mcp::schema::McpToolSchema;
     use gritton::mcp::tool::McpTool;
     use gritton::routing::RequestContext;
-    use sea_orm_migration::async_trait::async_trait;
+    use async_trait::async_trait;
     use serde_json::{json, Value};
     use std::sync::{Arc, Mutex};
 
@@ -590,7 +590,7 @@ mod registry {
     use gritton::mcp::schema::{empty_object_schema, McpToolSchema};
     use gritton::mcp::tool::McpTool;
     use gritton::routing::RequestContext;
-    use sea_orm_migration::async_trait::async_trait;
+    use async_trait::async_trait;
     use serde_json::Value;
     use std::sync::{Arc, Mutex};
 
@@ -997,7 +997,7 @@ mod tool {
     use gritton::mcp::schema::{empty_object_schema, validate, McpToolSchema};
     use gritton::mcp::tool::McpTool;
     use gritton::routing::RequestContext;
-    use sea_orm_migration::async_trait::async_trait;
+    use async_trait::async_trait;
     use serde_json::Value;
 
     struct Echo;

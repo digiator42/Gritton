@@ -4,10 +4,12 @@ use crate::core::logger::{self, log_request_summary, LogLevel};
 use crate::middleware::{AfterRequestHook, Middleware};
 use crate::routing::RequestContext;
 use crate::routing::Router;
+#[cfg(feature = "orm")]
 use sea_orm::DatabaseConnection;
 use std::sync::Arc;
 
 impl Router {
+    #[cfg(feature = "orm")]
     pub fn mount_db(mut self, db: Arc<DatabaseConnection>) -> Self {
         self.infra_mut().db = Some(db);
         self

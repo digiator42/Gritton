@@ -7,7 +7,7 @@ use crate::security::jwt::JwtHandler;
 use crate::security::session::{Session, SessionStore};
 use crate::security::xss::Sanitizer;
 use crate::{debug, info};
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 use std::sync::{Arc, Mutex, OnceLock};
 
 // global accessible, thread-safe cell for administrative/user auth session store

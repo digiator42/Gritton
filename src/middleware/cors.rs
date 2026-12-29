@@ -2,7 +2,7 @@ use crate::http::request::HttpMethod;
 use crate::http::response::Response;
 use crate::middleware::{Middleware, MiddlewareResult};
 use crate::routing::RequestContext;
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 
 pub struct CorsMiddleware {
     allowed_origins: Vec<String>,

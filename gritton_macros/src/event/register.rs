@@ -42,7 +42,7 @@ pub fn expand_event(input: ItemImpl) -> TokenStream {
         #input
 
         // Auto-generate the GritEventHandler trait impl
-        #[::gritton::deps::sea_orm_migration::async_trait::async_trait]
+        #[::gritton::deps::async_trait]
         impl ::gritton::core::event_bus::GritEventHandler<#event_ty> for #self_ty {
             async fn handle(&self, event: ::std::sync::Arc<#event_ty>) {
                 #self_ty::handle(self, event).await;

@@ -2,7 +2,7 @@ use crate::http::response::Response;
 use crate::routing::RequestContext;
 use crate::security::jwt::Claims;
 use crate::security::session::Session;
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 use std::{
     sync::{Arc, Mutex},
     time::Duration,

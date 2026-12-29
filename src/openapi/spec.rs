@@ -1,13 +1,16 @@
 use super::models::*;
 use crate::core::schema::SCHEMA_REGISTRY;
+#[cfg(feature = "orm")]
 use crate::database::repository::registry::{ACTIONS_REGISTRY, ADMIN_REGISTRY};
 use crate::http::request::HttpMethod;
 use crate::routing::AutoRoute;
 use std::collections::HashMap;
 
 pub fn generate_openapi_spec() -> OpenApiSpec {
+    #[cfg(feature = "orm")]
     let registry = ADMIN_REGISTRY.lock().unwrap();
     let mut paths = HashMap::new();
+    #[allow(unused_mut)] // mutated only by the orm-gated registry sections below
     let mut schemas = HashMap::new();
     let mut tags = Vec::new();
 
@@ -240,6 +243,7 @@ pub fn generate_openapi_spec() -> OpenApiSpec {
     // ============================================================
     // ADMIN ROUTES (from ADMIN_REGISTRY)
     // ============================================================
+    #[cfg(feature = "orm")]
     for (table_slug, meta) in registry.iter() {
         tags.push(Tag {
             name: table_slug.to_string(),
@@ -714,12 +718,15 @@ pub fn generate_openapi_spec() -> OpenApiSpec {
     // ============================================================
     // CUSTOM ACTION ENDPOINTS
     // ============================================================
+    #[cfg(feature = "orm")]
     tags.push(Tag {
         name: "custom_actions".to_string(),
         description: "Custom developer-defined actions".to_string(),
     });
 
+    #[cfg(feature = "orm")]
     let actions_registry = ACTIONS_REGISTRY.lock().unwrap();
+    #[cfg(feature = "orm")]
     for (table_slug, actions) in actions_registry.iter() {
         for action in actions {
             let action_path = format!("/admin/{}/action/{{action_name}}", table_slug);

@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::future::Future;
 use std::pin::Pin;
 
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 
 pub type McpBoxedFuture<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 

@@ -3,6 +3,7 @@ use crate::core::event_bus::EventBus;
 #[cfg(feature = "jobs")]
 use crate::core::job_queue::{JobStorage, MemoryJobQueue};
 use crate::security::telemetry::SystemTelemetry;
+#[cfg(feature = "orm")]
 use sea_orm::DatabaseConnection;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -26,6 +27,7 @@ pub struct Infra {
     pub event_bus: Arc<EventBus>,
     #[cfg(feature = "jobs")]
     pub job_queue: Arc<dyn JobStorage>,
+    #[cfg(feature = "orm")]
     pub db: Option<Arc<DatabaseConnection>>,
     pub role_inheritance: Arc<HashMap<String, Vec<String>>>,
 }
@@ -40,6 +42,7 @@ impl Default for Infra {
             event_bus: Arc::new(EventBus::init()),
             #[cfg(feature = "jobs")]
             job_queue: Arc::new(MemoryJobQueue::new()),
+            #[cfg(feature = "orm")]
             db: None,
             role_inheritance: Arc::new(HashMap::new()),
         }
@@ -48,9 +51,11 @@ impl Default for Infra {
 
 impl std::fmt::Debug for Infra {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Infra")
-            .field("db_mounted", &self.db.is_some())
-            .field("wire_components", &self.wire_components.len())
+        #[allow(unused_mut)]
+        let mut dbg = f.debug_struct("Infra");
+        #[cfg(feature = "orm")]
+        dbg.field("db_mounted", &self.db.is_some());
+        dbg.field("wire_components", &self.wire_components.len())
             .finish_non_exhaustive()
     }
 }

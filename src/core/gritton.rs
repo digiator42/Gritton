@@ -5,7 +5,9 @@ use crate::{
     routing::Router,
     security::filter_chain::SecurityFilterChain,
 };
+#[cfg(feature = "orm")]
 use sea_orm::DatabaseConnection;
+#[cfg(feature = "orm")]
 use std::sync::Arc;
 
 /// The main entry point for Gritton applications.
@@ -16,6 +18,7 @@ pub struct Gritton {
     host: String,
     port: String,
     log_level: Option<LogLevel>,
+    #[cfg(feature = "orm")]
     db: Option<Arc<DatabaseConnection>>,
     middlewares: Vec<Box<dyn Middleware>>,
     security_chains: Vec<SecurityFilterChain>,
@@ -68,6 +71,7 @@ impl Gritton {
     }
 
     /// Mount a database connection
+    #[cfg(feature = "orm")]
     pub fn mount_db(mut self, db: Arc<DatabaseConnection>) -> Self {
         self.db = Some(db);
         self
@@ -113,6 +117,7 @@ impl Gritton {
         if let Some(level) = self.log_level {
             router = router.mount_logger(level);
         }
+        #[cfg(feature = "orm")]
         if let Some(db) = self.db.take() {
             router = router.mount_db(db);
         }

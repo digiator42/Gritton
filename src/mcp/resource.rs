@@ -4,7 +4,7 @@ use crate::routing::RequestContext;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 
 /// The erased async signature for a resource reader.
 pub type McpResourceFn =

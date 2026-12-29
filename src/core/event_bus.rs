@@ -1,7 +1,7 @@
 use crate::core::context::publish_event;
 #[cfg(feature = "jobs")]
 use crate::core::job_queue::JobRegistration;
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 use std::any::Any;
 use std::fmt::Debug;
 use std::sync::Arc;

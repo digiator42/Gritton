@@ -4,7 +4,7 @@ use sea_orm::{
     FromQueryResult, IntoActiveModel, ModelTrait, PaginatorTrait, PrimaryKeyTrait, QueryFilter,
     QueryOrder, QuerySelect, Select, TryIntoModel,
 };
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 
 use super::pagination::{Page, PageRequest, Sort};
 use super::query_builder::QueryBuilder;

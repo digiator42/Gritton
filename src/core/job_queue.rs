@@ -5,7 +5,7 @@ use crate::core::context::{CURRENT_JOB_QUEUE, TX_JOB_BUFFER};
 use crate::core::event_bus::EventBus;
 use cron::Schedule;
 use futures::FutureExt;
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::fmt::Debug;
 use std::future::Future;

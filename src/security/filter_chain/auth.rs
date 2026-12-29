@@ -7,7 +7,7 @@ use crate::routing::RequestContext;
 use crate::security::filter_chain::{FilterResult, SecurityFilter};
 use crate::security::jwt::JwtHandler;
 use crate::security::session::{Session, SessionStore};
-use sea_orm_migration::async_trait::async_trait;
+use async_trait::async_trait;
 use std::sync::{Arc, Mutex};
 
 /// Which credential source an [`AuthenticationFilter`] understands.

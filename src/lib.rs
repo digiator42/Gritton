@@ -1,4 +1,5 @@
 pub mod core;
+#[cfg(feature = "orm")]
 pub mod database;
 pub mod http;
 pub mod macros;
@@ -47,7 +48,9 @@ pub use gritton_macros::GritComponent;
 pub use gritton_macros::GritEvent;
 #[cfg(feature = "jobs")]
 pub use gritton_macros::GritJob;
+#[cfg(feature = "orm")]
 pub use gritton_macros::GritModel;
+#[cfg(feature = "orm")]
 pub use gritton_macros::GritRelation;
 pub use gritton_macros::GritSanitizer;
 #[cfg(feature = "swagger")]
@@ -75,9 +78,11 @@ pub mod deps {
     pub use paste;
     pub use rust_decimal;
     pub use rust_decimal::Decimal;
+    #[cfg(feature = "orm")]
     pub use sea_orm;
+    #[cfg(feature = "orm")]
     pub use sea_orm_migration;
-    pub use sea_orm_migration::async_trait::async_trait;
+    pub use async_trait::async_trait;
     pub use serde;
     pub use serde_json;
     pub use tokio;
@@ -124,7 +129,9 @@ pub mod prelude {
     pub use crate::ws_message;
     #[cfg(feature = "admin")]
     pub use crate::GritAdmin;
+    #[cfg(feature = "orm")]
     pub use crate::GritModel;
+    #[cfg(feature = "orm")]
     pub use crate::GritRelation;
     #[cfg(feature = "swagger")]
     pub use crate::GritSchema;

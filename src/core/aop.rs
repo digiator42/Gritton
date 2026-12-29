@@ -1,5 +1,5 @@
+use async_trait::async_trait;
 use sea_orm::{DatabaseConnection, DbErr};
-use sea_orm_migration::async_trait::async_trait;
 use std::future::Future;
 use std::pin::Pin;
 

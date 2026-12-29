@@ -2,9 +2,17 @@ use crate::routing::AutoRoute;
 use crate::routing::Router;
 use crate::{http::HttpMethod, info};
 use colored::*;
-// admin-only helper; the swagger routes carry their own local import
-#[cfg(feature = "admin")]
-use crate::database::repository::registry::AdminHandlerFn;
+// Type alias for the type-erased admin dashboard request handlers.
+// Defined here (not in the database registry) so the swagger routes can use
+// it without the `orm` feature; `database::repository::registry` re-exports it.
+pub type AdminHandlerFn = std::sync::Arc<
+    dyn Fn(
+            crate::routing::RequestContext,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = crate::http::response::Response> + Send>,
+        > + Send
+        + Sync,
+>;
 // `register_swagger_routes` builds a `Response` and logs its two routes, so
 // these two are not admin-only. Leaving them inside the `admin` gate made the
 // `swagger` feature fail to compile on its own with `cannot find type Response`
@@ -437,7 +445,6 @@ impl Router {
 
     #[cfg(feature = "swagger")]
     pub(crate) fn register_swagger_routes(&mut self) {
-        use crate::database::repository::registry::AdminHandlerFn;
         use crate::http::request::HttpMethod;
         use crate::openapi::spec::generate_openapi_spec;
         use crate::openapi::ui::render_swagger_ui;
