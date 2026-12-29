@@ -29,6 +29,8 @@ jobs:
           - features: "events"
           - features: "jobs"
           - features: "events,jobs"
+          - features: "swagger"
+          - features: "aop"
 
     steps:
       - name: Checkout repository

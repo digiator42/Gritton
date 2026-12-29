@@ -10,7 +10,7 @@ documentation = "https://docs.rs/gritton"
 readme = "readme.md"
 keywords = ["web", "framework", "orm", "security", "async"]
 categories = ["web-programming::http-server"]
-# Ship only the library source (incl. the in-tree macros crate under src/).
+# Ship only the library source
 # Tests, examples, docs and site stay in the repository.
 include = ["src/**"]
 
@@ -19,9 +19,11 @@ include = ["src/**"]
 default = []
 admin = ["swagger", "events", "dep:pbkdf2", "dep:subtle"]
 swagger = []
+openapi = ["swagger"]
 mcp = []
 events = []
 jobs = ["dep:cron"]
+aop = []
 validator = ["dep:validator"]
 
 # Database driver features mapping to both SeaORM core and migration crates
@@ -116,6 +118,11 @@ path = "tests/unit/security_tests.rs"
 [[test]]
 name = "state_tests"
 path = "tests/unit/state_tests.rs"
+
+[[test]]
+name = "openapi_tests"
+path = "tests/unit/openapi_tests.rs"
+required-features = ["swagger"]
 
 
 # --- ISTQB integration level ---

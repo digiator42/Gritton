@@ -6,6 +6,7 @@ pub mod ioc;
 pub mod logger;
 pub mod schema;
 pub mod gritton;
+#[cfg(feature = "aop")]
 pub mod aop;
 #[cfg(feature = "jobs")]
 pub mod job_queue;
