@@ -100,8 +100,8 @@ pub fn require_authentication() -> bool {
 /// silently downgrade instead of being told to refresh it.
 pub fn authenticate(ctx: &RequestContext) -> McpAuthOutcome {
     if let Some(header) = ctx.header("authorization") {
-        if !header.trim().is_empty() {
-            return match verify_authorization(header.trim(), &signing_secret()) {
+        if !header.as_str().trim().is_empty() {
+            return match verify_authorization(header.as_str().trim(), &signing_secret()) {
                 Ok(identity) => McpAuthOutcome::Allowed(identity),
                 Err((status, reason)) => McpAuthOutcome::Rejected { status, reason },
             };

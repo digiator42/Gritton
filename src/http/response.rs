@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::{
     http::sse::SseStream,
     http::static_file,
-    security::xss::{SafeHtml, Sanitizer},
+    security::xss::{SafeHtml, Sanitizer, UntrustedString},
 };
 use serde::Serialize;
 
@@ -622,7 +622,7 @@ impl Response {
     /// free to use any casing.
     pub fn merge_middleware_headers(
         &mut self,
-        middleware_headers: &std::collections::HashMap<String, Vec<String>>,
+        middleware_headers: &std::collections::HashMap<String, Vec<UntrustedString>>,
         request_header_names: &std::collections::HashSet<String>,
     ) {
         for (key, values) in middleware_headers.iter() {
@@ -639,7 +639,9 @@ impl Response {
             }
 
             for value in values {
-                self.headers.push((key.clone(), value.clone()));
+                // Only names absent from the request reach here, so this is a
+                // framework/middleware-set value, not client input being echoed.
+                self.headers.push((key.clone(), value.as_str().to_string()));
             }
         }
     }

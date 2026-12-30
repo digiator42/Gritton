@@ -37,7 +37,7 @@ impl AbuseController {
             HttpStatus::Ok,
             &json!({
                 "resolved_ip": ctx.resolve_client_ip(),
-                "forwarded_for": ctx.header("x-forwarded-for"),
+                "forwarded_for": ctx.header("x-forwarded-for").map(|v| v.as_str()),
             }),
         )
     }

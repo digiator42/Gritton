@@ -25,13 +25,13 @@ pub struct RequestContext {
     pub req: Request,
     pub params: HashMap<String, UntrustedString>, // Dynamic route path params (e.g. /users/:id)
     pub peer_addr: SocketAddr,
-    pub headers: HashMap<String, Vec<String>>, // Multi-value headers
+    pub headers: HashMap<String, Vec<UntrustedString>>, // Multi-value headers (client-sent values are tainted; see Request)
     pub claims: Option<Claims>,
     pub query: HashMap<String, Vec<UntrustedString>>, // Multi-value query params
     pub session: Option<Arc<Mutex<Session>>>,
     pub form: FormData,
     pub raw_body: Vec<u8>,
-    pub content_type: Option<String>,
+    pub content_type: Option<UntrustedString>,
     pub cookies: Arc<Mutex<CookieJar>>,
     pub start_time: std::time::Instant,
 }
@@ -87,15 +87,15 @@ impl RequestContext {
         }
     }
 
-    /// Get the first value of a header (case-insensitive lookup)
-    pub fn header(&self, key: &str) -> Option<&str> {
-        self.headers
-            .get(&key.to_lowercase())
-            .and_then(|v| v.first().map(|s| s.as_str()))
+    /// Get the first value of a header (case-insensitive lookup).
+    /// The value is still raw network input — encode/parse it before use
+    /// (see SKILL.md §1).
+    pub fn header(&self, key: &str) -> Option<&UntrustedString> {
+        self.headers.get(&key.to_lowercase()).and_then(|v| v.first())
     }
 
     /// Get all values associated with a header
-    pub fn header_all(&self, key: &str) -> Option<&[String]> {
+    pub fn header_all(&self, key: &str) -> Option<&[UntrustedString]> {
         self.headers.get(&key.to_lowercase()).map(|v| v.as_slice())
     }
 
@@ -139,7 +139,7 @@ impl RequestContext {
             if let Some(forwarded_header) = values.first() {
                 // X-Forwarded-For can look like: "203.0.113.195, 70.41.3.18, 150.172.238.178"
                 // The very first value on the left is the actual client identity.
-                if let Some(real_ip) = forwarded_header.split(',').next() {
+                if let Some(real_ip) = forwarded_header.as_str().split(',').next() {
                     let trimmed_ip = real_ip.trim();
                     if !trimmed_ip.is_empty() {
                         return trimmed_ip.to_string();
@@ -166,7 +166,7 @@ impl RequestContext {
         let had_cookie = self
             .req
             .header("cookie")
-            .map(|val| val.iter().any(|v| v.contains("GSESSION_ID")))
+            .map(|val| val.iter().any(|v| v.as_str().contains("GSESSION_ID")))
             .unwrap_or(false);
 
         had_cookie && self.session.is_none()
@@ -189,7 +189,11 @@ impl RequestContext {
     where
         T: serde::de::DeserializeOwned + GritSanitizable,
     {
-        let content_type = self.content_type.as_deref().unwrap_or("");
+        let content_type = self
+            .content_type
+            .as_ref()
+            .map(|c| c.as_str())
+            .unwrap_or("");
         if !content_type.starts_with("application/json") {
             return Err(ShieldError::BadRequest(
                 "Content-Type must be application/json".to_string(),

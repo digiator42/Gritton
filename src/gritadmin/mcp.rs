@@ -360,7 +360,7 @@ pub async fn admin_mcp_page_handler(ctx: RequestContext) -> Response {
         .map(|values| {
             values
                 .iter()
-                .any(|value| value.eq_ignore_ascii_case("true"))
+                .any(|value| value.as_str().eq_ignore_ascii_case("true"))
         })
         .unwrap_or(false);
 

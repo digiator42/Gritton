@@ -28,8 +28,10 @@ impl Default for RequestIdMiddleware {
 impl Middleware for RequestIdMiddleware {
     async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
         let n = self.counter.fetch_add(1, Ordering::Relaxed) + 1;
-        ctx.headers
-            .insert("x-request-id".to_string(), vec![format!("req-{n:06}")]);
+        ctx.headers.insert(
+            "x-request-id".to_string(),
+            vec![UntrustedString::new(format!("req-{n:06}"))],
+        );
         // None keeps a session established by an earlier middleware intact.
         MiddlewareResult::Next(None)
     }
@@ -41,7 +43,10 @@ pub struct HeaderController;
 impl HeaderController {
     #[get("/echo-request-id")]
     pub async fn echo_request_id(ctx: RequestContext) -> Response {
-        let request_id = ctx.header("x-request-id").unwrap_or("no-middleware-ran");
+        let request_id = ctx
+            .header("x-request-id")
+            .map(|v| v.as_str())
+            .unwrap_or("no-middleware-ran");
         // A handler-set value suppresses the middleware's copy of the same name.
         Response::json(
             HttpStatus::Ok,
@@ -75,7 +80,7 @@ impl Middleware for ApiKeyMiddleware {
             return MiddlewareResult::Next(None);
         }
         match ctx.header("x-api-key") {
-            Some(key) if key == self.expected => MiddlewareResult::Next(None),
+            Some(key) if key.as_str() == self.expected => MiddlewareResult::Next(None),
             _ => MiddlewareResult::Error(Response::unauthorized(
                 &std::collections::HashMap::from([("error", "missing or invalid X-Api-Key")]),
             )),
@@ -93,7 +98,7 @@ impl SecureController {
             HttpStatus::Ok,
             &json!({
                 "secret": "only rendered because the middleware let this through",
-                "request_id": ctx.header("x-request-id"),
+                "request_id": ctx.header("x-request-id").map(|v| v.as_str()),
             }),
         )
     }

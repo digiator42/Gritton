@@ -248,7 +248,7 @@ impl Middleware for AuthMiddleware {
                 let mut incoming_token: Option<String> = ctx
                     .headers
                     .get("x-csrf-token")
-                    .and_then(|vals| vals.first().cloned());
+                    .and_then(|vals| vals.first().map(|v| v.as_str().to_string()));
 
                 if incoming_token.is_none() {
                     let form_data = ctx.req.parse_form_body();
@@ -308,8 +308,8 @@ impl Middleware for AuthMiddleware {
         if let Some(jwt_handler) = &self.jwt_handler {
             if let Some(auth_headers) = ctx.headers.get("authorization") {
                 if let Some(auth_header) = auth_headers.first() {
-                    if auth_header.starts_with("Bearer ") {
-                        let token = &auth_header[7..];
+                    if auth_header.as_str().starts_with("Bearer ") {
+                        let token = &auth_header.as_str()[7..];
 
                         match jwt_handler.verify(token) {
                             Ok(claims) => {

@@ -7,10 +7,15 @@ use std::collections::HashMap;
 #[test]
 fn test_request_builder_and_normalization() {
     let mut headers = HashMap::new();
-    headers.insert("host".to_string(), vec!["127.0.0.1".to_string()]);
+    headers.insert(
+        "host".to_string(),
+        vec![UntrustedString::new("127.0.0.1".to_string())],
+    );
     headers.insert(
         "content-type".to_string(),
-        vec!["application/x-www-form-urlencoded".to_string()],
+        vec![UntrustedString::new(
+            "application/x-www-form-urlencoded".to_string(),
+        )],
     );
 
     let mut query = HashMap::new();
@@ -56,7 +61,7 @@ fn test_response_status_and_header_emission() {
 /// Builds the header map the server would have after a request arrives and
 /// middleware annotates it, plus the set of names that came from the client.
 fn middleware_header_scenario() -> (
-    std::collections::HashMap<String, Vec<String>>,
+    std::collections::HashMap<String, Vec<UntrustedString>>,
     std::collections::HashSet<String>,
 ) {
     let request_headers = vec![
@@ -72,13 +77,16 @@ fn middleware_header_scenario() -> (
         .map(|(k, _)| k.to_lowercase())
         .collect();
 
-    let mut ctx_headers: HashMap<String, Vec<String>> = request_headers
+    let mut ctx_headers: HashMap<String, Vec<UntrustedString>> = request_headers
         .iter()
-        .map(|(k, v)| (k.to_string(), vec![v.clone()]))
+        .map(|(k, v)| (k.to_string(), vec![UntrustedString::new(v.clone())]))
         .collect();
 
     // Middleware annotates the context, which is the only channel it has.
-    ctx_headers.insert("x-request-id".to_string(), vec!["req-000042".to_string()]);
+    ctx_headers.insert(
+        "x-request-id".to_string(),
+        vec![UntrustedString::new("req-000042".to_string())],
+    );
 
     (ctx_headers, request_header_names)
 }
@@ -150,10 +158,13 @@ fn test_header_dedup_is_case_insensitive() {
 /// Multi-value middleware headers should all survive, not just the first.
 #[test]
 fn test_middleware_multi_value_headers_are_preserved() {
-    let mut ctx_headers: HashMap<String, Vec<String>> = HashMap::new();
+    let mut ctx_headers: HashMap<String, Vec<UntrustedString>> = HashMap::new();
     ctx_headers.insert(
         "x-trace".to_string(),
-        vec!["first".to_string(), "second".to_string()],
+        vec![
+            UntrustedString::new("first".to_string()),
+            UntrustedString::new("second".to_string()),
+        ],
     );
     let request_header_names = std::collections::HashSet::new();
 
@@ -202,7 +213,10 @@ fn test_header_lookup_is_case_insensitive() {
     fn request_with(keys: &[&str]) -> Request {
         let mut headers = HashMap::new();
         for k in keys {
-            headers.insert(k.to_string(), vec!["application/json".to_string()]);
+            headers.insert(
+                k.to_string(),
+                vec![UntrustedString::new("application/json".to_string())],
+            );
         }
         Request::fill(
             HttpMethod::POST,
@@ -242,7 +256,7 @@ fn test_parsed_request_content_type_is_reachable() {
     // Exactly what `Request::parse` stores for a `Content-Type:` request line.
     headers.insert(
         "content-type".to_string(),
-        vec!["application/json".to_string()],
+        vec![UntrustedString::new("application/json".to_string())],
     );
 
     let req = Request::fill(
@@ -255,8 +269,10 @@ fn test_parsed_request_content_type_is_reachable() {
     );
 
 assert_eq!(
-        req.header("content-type").and_then(|v| v.first()),
-        Some(&"application/json".to_string()),
+        req.header("content-type")
+            .and_then(|v| v.first())
+            .map(|v| v.as_str()),
+        Some("application/json"),
         "connection.rs builds ctx.content_type through this lookup"
     );
 }
@@ -365,6 +381,26 @@ fn test_accepts_valid_content_length() {
     let raw = b"POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nhello";
     let req = parse_raw(raw).unwrap();
     assert_eq!(req.body, b"hello");
+}
+
+#[test]
+fn test_parsed_header_values_arrive_as_untrusted_string() {
+    // Headers are network input like query/form values: the parser must hand
+    // them out tainted, and `RequestContext::header` must preserve that type.
+    let req = Request::parse_bytes(
+        b"GET / HTTP/1.1\r\nHost: example\r\nX-Api-Key: secret\r\nX-Api-Key: second\r\n\r\n",
+    )
+    .unwrap();
+
+    let values: &Vec<UntrustedString> = req.header("x-api-key").unwrap();
+    assert_eq!(values.len(), 2);
+    assert_eq!(values[0].as_str(), "secret");
+
+    let mut ctx = gritton::routing::RequestContext::new();
+    ctx.headers = req.headers.clone();
+    let first: &UntrustedString = ctx.header("X-API-KEY").unwrap();
+    assert_eq!(first.as_str(), "secret");
+    assert_eq!(ctx.header_all("x-api-key").unwrap().len(), 2);
 }
 
 #[test]

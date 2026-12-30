@@ -238,7 +238,7 @@ impl RequestMatcher {
 
         for (name, expected) in &self.headers {
             match ctx.header(name) {
-                Some(actual) if actual == expected => {}
+                Some(actual) if actual.as_str() == expected => {}
                 _ => return false,
             }
         }

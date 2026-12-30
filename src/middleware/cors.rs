@@ -2,6 +2,7 @@ use crate::http::request::HttpMethod;
 use crate::http::response::Response;
 use crate::middleware::{Middleware, MiddlewareResult};
 use crate::routing::RequestContext;
+use crate::security::xss::UntrustedString;
 use async_trait::async_trait;
 
 pub struct CorsMiddleware {
@@ -26,7 +27,7 @@ impl Middleware for CorsMiddleware {
             .req
             .headers
             .get("origin")
-            .and_then(|vals| vals.first().cloned())
+            .and_then(|vals| vals.first().map(|v| v.as_str().to_string()))
             .unwrap_or_default();
 
         // Determine the target match. If the domain is whitelisted, echo it!
@@ -65,15 +66,19 @@ impl Middleware for CorsMiddleware {
         // Handle standard operations
         ctx.headers.insert(
             "Access-Control-Allow-Origin".to_string(),
-            vec![dynamic_origin.clone()],
+            vec![UntrustedString::new(dynamic_origin.clone())],
         );
         ctx.headers.insert(
             "Access-Control-Allow-Methods".to_string(),
-            vec!["GET, POST, PUT, PATCH, DELETE, OPTIONS".to_string()],
+            vec![UntrustedString::new(
+                "GET, POST, PUT, PATCH, DELETE, OPTIONS".to_string(),
+            )],
         );
         ctx.headers.insert(
             "Access-Control-Allow-Headers".to_string(),
-            vec!["Content-Type, Authorization".to_string()],
+            vec![UntrustedString::new(
+                "Content-Type, Authorization".to_string(),
+            )],
         );
 
         MiddlewareResult::Next(None)

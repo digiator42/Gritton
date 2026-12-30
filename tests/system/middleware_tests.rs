@@ -12,7 +12,7 @@ use gritton::http::request::HttpMethod;
 use gritton::http::response::Response;
 use gritton::middleware::{AfterRequestHook, Middleware, MiddlewareResult};
 use gritton::routing::{RequestContext, Router};
-use gritton::security::xss::Sanitizer;
+use gritton::security::xss::{Sanitizer, UntrustedString};
 #[path = "../common/mod.rs"]
 mod common;
 
@@ -68,8 +68,10 @@ impl Middleware for TestMiddleware {
             .push(format!("exec:{}", self.label));
 
         if let Some((key, value)) = self.ctx_header {
-            ctx.headers
-                .insert(key.to_string(), vec![value.to_string()]);
+            ctx.headers.insert(
+                key.to_string(),
+                vec![UntrustedString::new(value.to_string())],
+            );
         }
 
         if self.reject {

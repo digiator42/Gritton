@@ -153,7 +153,7 @@ impl AuthenticationFilter {
             return FilterResult::Continue;
         };
 
-        let Some((scheme, token)) = header.split_once(' ') else {
+        let Some((scheme, token)) = header.as_str().split_once(' ') else {
             return FilterResult::Continue;
         };
 
@@ -299,7 +299,7 @@ impl SecurityFilter for CsrfFilter {
 
         let supplied = ctx
             .header(&self.header_name)
-            .map(str::to_string)
+            .map(|v| v.as_str().to_string())
             .or_else(|| ctx.form.get_plain_str(&self.field_name).map(str::to_string));
 
         match supplied {

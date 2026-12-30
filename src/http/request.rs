@@ -24,7 +24,7 @@ pub struct Request {
     pub method: HttpMethod,
     pub path: String,
     pub uri: String,
-    pub headers: HashMap<String, Vec<String>>,
+    pub headers: HashMap<String, Vec<UntrustedString>>,
     pub body: Vec<u8>,
     pub query: HashMap<String, Vec<UntrustedString>>,
 }
@@ -105,7 +105,7 @@ impl Request {
     /// should be observable to a lookup. This checks the exact name first, then
     /// the lowercased form, then falls back to a scan for anything that differs
     /// only in case.
-    pub fn header(&self, name: &str) -> Option<&Vec<String>> {
+    pub fn header(&self, name: &str) -> Option<&Vec<UntrustedString>> {
         self.headers
             .get(name)
             .or_else(|| self.headers.get(&name.to_lowercase()))
@@ -121,7 +121,7 @@ impl Request {
         method: HttpMethod,
         path: String,
         uri: String,
-        headers: HashMap<String, Vec<String>>,
+        headers: HashMap<String, Vec<UntrustedString>>,
         body: Vec<u8>,
         query: HashMap<String, Vec<UntrustedString>>,
     ) -> Self {
@@ -342,12 +342,13 @@ impl Request {
         let path = sanitize_path(&raw_path);
         let uri = path.clone();
 
-        // Multi-value Headers (1B)
-        let mut headers: HashMap<String, Vec<String>> = HashMap::new();
+        // Multi-value Headers (1B) — values are network input, so they arrive
+        // tainted like query/form values, not as trusted `String`.
+        let mut headers: HashMap<String, Vec<UntrustedString>> = HashMap::new();
         for line in lines {
             if let Some((k, v)) = line.split_once(':') {
                 let key = k.trim().to_lowercase();
-                let val = v.trim().to_string();
+                let val = UntrustedString::new(v.trim().to_string());
                 headers.entry(key).or_default().push(val);
             }
         }
@@ -366,7 +367,7 @@ impl Request {
         let mut form_data = FormData::new();
 
         let content_type = match self.headers.get("content-type").and_then(|v| v.first()) {
-            Some(ct) => ct,
+            Some(ct) => ct.as_str(),
             None => return form_data,
         };
 
@@ -489,7 +490,7 @@ impl Request {
         let content_type = self
             .headers
             .get("content-type")
-            .and_then(|vals| vals.first())
+            .and_then(|vals| vals.first().map(|v| v.as_str()))
             .ok_or_else(|| "Missing Content-Type header".to_string())?;
 
         if !content_type.starts_with("application/json") {

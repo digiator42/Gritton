@@ -25,7 +25,7 @@ impl Middleware for ApiGuard {
             )
         {
             let ct = ctx.content_type.clone().unwrap_or_default();
-            if !ct.starts_with("application/json") {
+            if !ct.as_str().starts_with("application/json") {
                 return MiddlewareResult::Error(Response::new(
                     415,
                     Sanitizer::trust("<h1>415 Unsupported Media Type</h1><p>Content-Type must be application/json</p>"),
@@ -162,10 +162,10 @@ pub async fn theme_toggle(ctx: RequestContext) -> Response {
     } else {
         "night"
     };
-    let host = ctx.header("host").unwrap_or("");
+    let host = ctx.header("host").map(|v| v.as_str()).unwrap_or("");
     let back = ctx
         .header("referer")
-        .and_then(|referer| same_origin_path(referer, host))
+        .and_then(|referer| same_origin_path(referer.as_str(), host))
         .unwrap_or_else(|| "/".to_string());
     let cookie = Cookie::new("theme", next).set_secure(false).set_same_site(SameSite::Lax);
     Response::redirect(HttpStatus::Found.code(), &back).with_cookie(cookie)

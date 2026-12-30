@@ -210,8 +210,12 @@ mod auth {
     #[test]
     fn a_bad_bearer_header_on_a_context_is_rejected() {
         let mut ctx = RequestContext::new();
-        ctx.headers
-            .insert("authorization".to_string(), vec!["Basic abc".to_string()]);
+        ctx.headers.insert(
+            "authorization".to_string(),
+            vec![gritton::security::xss::UntrustedString::new(
+                "Basic abc".to_string(),
+            )],
+        );
 
         let outcome = authenticate(&ctx);
         assert!(!outcome.is_allowed());
@@ -222,8 +226,12 @@ mod auth {
     #[test]
     fn empty_authorization_header_falls_through_to_anonymous() {
         let mut ctx = RequestContext::new();
-        ctx.headers
-            .insert("authorization".to_string(), vec![String::new()]);
+        ctx.headers.insert(
+            "authorization".to_string(),
+            vec![gritton::security::xss::UntrustedString::new(
+                String::new(),
+            )],
+        );
 
         assert!(authenticate(&ctx).is_allowed());
     }
@@ -472,8 +480,12 @@ mod engine {
     #[tokio::test]
     async fn a_rejected_bearer_token_never_becomes_anonymous() {
         let mut ctx = RequestContext::new();
-        ctx.headers
-            .insert("authorization".to_string(), vec!["Basic nope".to_string()]);
+        ctx.headers.insert(
+            "authorization".to_string(),
+            vec![gritton::security::xss::UntrustedString::new(
+                "Basic nope".to_string(),
+            )],
+        );
 
         let dispatch = McpEngine::dispatch(ctx, None, request("ping", json!({}))).await;
 

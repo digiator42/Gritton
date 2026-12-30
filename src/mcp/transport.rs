@@ -227,7 +227,7 @@ pub async fn handle_streamable(ctx: RequestContext) -> Response {
 
     let presented = ctx
         .header("mcp-session-id")
-        .map(str::to_string)
+        .map(|v| v.as_str().to_string())
         .filter(|id| !id.is_empty());
 
     let session = match presented {
@@ -254,7 +254,7 @@ pub async fn handle_streamable(ctx: RequestContext) -> Response {
 
     let wants_stream = ctx
         .header("accept")
-        .map(|accept| accept.contains("text/event-stream"))
+        .map(|accept| accept.as_str().contains("text/event-stream"))
         .unwrap_or(false);
 
     let dispatch = McpEngine::dispatch(ctx, session.clone(), message).await;
@@ -300,7 +300,7 @@ pub async fn handle_terminate(ctx: RequestContext) -> Response {
 
     let Some(id) = ctx
         .header("mcp-session-id")
-        .map(str::to_string)
+        .map(|v| v.as_str().to_string())
         .filter(|id| !id.is_empty())
     else {
         return Response::json_bad_request(&json!({

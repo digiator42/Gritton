@@ -117,8 +117,8 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
 
             let keep_alive = req
                 .header("connection")
-                // header values are Vec<String>, so check if any value equals "close" (case-insensitive)
-                .map_or(true, |v| !v.iter().any(|s| s.eq_ignore_ascii_case("close")));
+                // header values are Vec<UntrustedString>, so check if any value equals "close" (case-insensitive)
+                .map_or(true, |v| !v.iter().any(|s| s.as_str().eq_ignore_ascii_case("close")));
 
             let routing_result = router.match_route(&req.method, &req.path);
 
@@ -133,7 +133,10 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
                 _ => req.parse_form_body(),
             };
 
-            let cookie_header = req.header("cookie").and_then(|v| v.get(0));
+            let cookie_header = req
+                .header("cookie")
+                .and_then(|v| v.get(0))
+                .map(|v| v.as_str());
 
             let jar = Arc::new(Mutex::new(CookieJar::new(
                 cookie_header,
@@ -257,7 +260,7 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
             }
 
             let wants_upgrade = ctx.req.headers.get("upgrade").map_or(false, |v| {
-                v.iter().any(|val| val.eq_ignore_ascii_case("websocket"))
+                v.iter().any(|val| val.as_str().eq_ignore_ascii_case("websocket"))
             });
 
             if wants_upgrade {
@@ -268,7 +271,7 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
                     .map(|values| {
                         values
                             .iter()
-                            .flat_map(|value| value.split(','))
+                            .flat_map(|value| value.as_str().split(','))
                             .map(|token| token.trim().to_string())
                             .filter(|token| !token.is_empty())
                             .collect()
@@ -285,7 +288,7 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
                         .headers
                         .get("sec-websocket-version")
                         .and_then(|values| values.first())
-                        .map(|value| value.trim() == SUPPORTED_WS_VERSION)
+                        .map(|value| value.as_str().trim() == SUPPORTED_WS_VERSION)
                         .unwrap_or(false);
 
                     let key = ctx
@@ -293,7 +296,7 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
                         .headers
                         .get("sec-websocket-key")
                         .and_then(|values| values.first())
-                        .cloned();
+                        .map(|v| v.as_str().to_string());
 
                     if let (true, Some(key)) = (version_ok, key) {
                         let accept_hash =

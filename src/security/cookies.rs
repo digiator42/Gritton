@@ -18,7 +18,7 @@ pub struct CookieJar {
 
 impl CookieJar {
     /// Instantiates a jar by extracting the raw browser header values
-    pub fn new(cookie_header: Option<&String>, signing_key: String) -> Self {
+    pub fn new(cookie_header: Option<&str>, signing_key: String) -> Self {
         let mut incoming = HashMap::new();
 
         if let Some(header_val) = cookie_header {
