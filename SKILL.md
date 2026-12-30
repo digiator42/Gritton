@@ -1,7 +1,7 @@
 ---
 name: gritton
 description: >-
-  Use when writing or reviewing any Gritton handler, controller, DTO, template, auth, session, JWT, SQL or input-parsing code. Enforces security-first handling of UntrustedString (never raw as_str() on user input unless encoded first), Sanitizer/GritSanitizer encoding, built-in AuthMiddleware and SecurityFilterChain, and parameterized SQL. Keywords - gritton security, UntrustedString, Sanitizer, GritSanitizer, XSS, AuthMiddleware, security_chain, SecurityFilterChain, JWT, RBAC, declare_security_caps.
+  Use when writing or reviewing any Gritton handler, controller, DTO, template, auth, session, JWT, SQL or input-parsing code. Enforces security-first handling of UntrustedString (never raw as_str() on user input unless encoded first), Sanitizer/GritSanitizer encoding, built-in AuthMiddleware and SecurityFilterChain, and parameterized SQL. Keywords - gritton security, UntrustedString, UntrustedBytes, UntrustedJson, raw_body, Sanitizer, GritSanitizer, XSS, AuthMiddleware, security_chain, SecurityFilterChain, JWT, RBAC, declare_security_caps.
 ---
 
 # Gritton Security-First Rules (mandatory for agents)
@@ -17,6 +17,16 @@ Kernel-parsed input (form fields, query/path params, headers) is
 `UntrustedString`. Its raw accessors — `as_str()`, `to_string()`, and
 `Display` (`format!("{}", v)`) — all return the **unsanitized** payload.
 Treat every one of them as an escape hatch, not an accessor.
+
+The byte/JSON surfaces follow the same rule: `ctx.raw_body`,
+`Request.body`, and `WsIncoming::Message(bytes)` are `UntrustedBytes`
+(raw escapes: `as_bytes()`, `into_bytes()`; typed parse: `parse::<T>()`),
+and `ctx.json_body()` returns `UntrustedJson` (raw escapes: `as_value()`,
+`into_value()`; typed parse: `parse::<T>()`; derefs to `Value`). Same
+allowed-cases table below — parse/encode/bind first. WebSocket handlers
+receive the framework-parsed typed message (`H::Message`), never raw frame
+bytes; MCP tool arguments are schema-validated by the engine before the
+handler runs.
 
 **Forbidden by default:** calling `.as_str()` / `.to_string()` /
 `format!("{}", v)` on untrusted input and using the result in output,
@@ -87,9 +97,10 @@ let payload: CheckoutRequest = match ctx.json().await {
 ```
 
 `ctx.json::<T>()` deserializes **and** calls `sanitize()` in place.
-`ctx.json_body()` returns a raw `Value` with **no sanitization** — never
-use it as the input path for user data. With the `validator` feature,
-`ctx.validated_json::<T>()` adds structural validation on top.
+`ctx.json_body()` returns an `UntrustedJson` (derefs to a raw `Value`) with
+**no sanitization** — never use it as the input path for user data. With the
+`validator` feature, `ctx.validated_json::<T>()` adds structural validation
+on top.
 
 ## 3. Output encoding & `Sanitizer::trust`
 
@@ -186,6 +197,9 @@ Before finishing any handler/DTO/auth change, verify by grepping your diff:
 
 - [ ] No `.as_str()` / `.to_string()` / `{}` formatting of untrusted input
       outside the allowed cases in §1
+- [ ] No `.as_bytes()` / `.into_bytes()` / `.as_value()` / `.into_value()`
+      on tainted input outside §1's allowed cases; WS handlers take the
+      typed message, never raw frame bytes into output/logs
 - [ ] Every `String` field of every input DTO has `#[clean(...)]`
 - [ ] No `ctx.json_body()` on the input path; `ctx.json::<T>()` used
 - [ ] `Sanitizer::trust` receives only string literals
@@ -218,4 +232,3 @@ When unsure about an API, check the live documentation first:
 - Macros Library: <https://digiator42.github.io/Gritton/05_macros_library/index.html>
 - Transactional / intercept macros: <https://digiator42.github.io/Gritton/05_macros_library/transaction.html>
 - Database: <https://digiator42.github.io/Gritton/10_database/index.html>
-- Deployment: <https://digiator42.github.io/Gritton/11_deployment/index.html>

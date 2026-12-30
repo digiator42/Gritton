@@ -8,9 +8,8 @@ use crate::security::errors::ShieldError;
 use crate::security::jwt::Claims;
 use crate::security::sanitizer::GritSanitizable;
 use crate::security::session::{Session, SessionStore};
-use crate::security::xss::UntrustedString;
+use crate::security::xss::{UntrustedBytes, UntrustedJson, UntrustedString};
 use crate::{debug, error, trace, warn};
-use serde_json::Value;
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
@@ -30,7 +29,7 @@ pub struct RequestContext {
     pub query: HashMap<String, Vec<UntrustedString>>, // Multi-value query params
     pub session: Option<Arc<Mutex<Session>>>,
     pub form: FormData,
-    pub raw_body: Vec<u8>,
+    pub raw_body: UntrustedBytes,
     pub content_type: Option<UntrustedString>,
     pub cookies: Arc<Mutex<CookieJar>>,
     pub start_time: std::time::Instant,
@@ -80,7 +79,7 @@ impl RequestContext {
             query: HashMap::new(),
             session: None,
             form: FormData::new(),
-            raw_body: Vec::new(),
+            raw_body: UntrustedBytes::default(),
             content_type: None,
             cookies: Arc::new(Mutex::new(CookieJar::new(None, String::new()))),
             start_time: std::time::Instant::now(),
@@ -172,16 +171,20 @@ impl RequestContext {
         had_cookie && self.session.is_none()
     }
 
-    /// Safely and asynchronously parses the raw byte request body as JSON
-    pub async fn json_body(&self) -> Option<Value> {
-        // Convert the raw byte Vec safely to a UTF-8 string slice
+    /// Parses the raw byte request body as JSON.
+    ///
+    /// The body measured in bytes arrives as [`UntrustedBytes`]; the parsed
+    /// value is wrapped in [`UntrustedJson`] — structured, but still
+    /// attacker-controlled. It derefs to `serde_json::Value` and
+    /// `into_value()` is there for callers who know what they are doing;
+    /// for handler input prefer the sanitizing `json::<T>()` path (§2).
+    pub async fn json_body(&self) -> Option<UntrustedJson> {
         let body_str = match str::from_utf8(&self.raw_body) {
             Ok(s) => s,
             Err(_) => return None,
         };
 
-        // Parse the string slice directly using serde_json
-        serde_json::from_str(body_str).ok()
+        serde_json::from_str(body_str).ok().map(UntrustedJson::new)
     }
 
     /// Deserializes JSON request body and automatically executes in-place payload sanitization.

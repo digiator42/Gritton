@@ -20,7 +20,11 @@ impl BillingController {
         ctx: RequestContext,
         payments: Arc<PaymentService>,
     ) -> ShieldResult<Response> {
-        let body: serde_json::Value = ctx.json_body().await.unwrap_or(json!({}));
+        let body: serde_json::Value = ctx
+            .json_body()
+            .await
+            .map(|v| v.into_value())
+            .unwrap_or(json!({}));
         let amount = body.get("amount_cents").and_then(|v| v.as_i64()).unwrap_or(0);
 
         match payments.charge(amount) {

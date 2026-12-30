@@ -148,7 +148,7 @@ pub async fn handle_message(ctx: RequestContext) -> Response {
 }
 
 async fn serve_with_session(ctx: RequestContext, session: Arc<McpSession>) -> Response {
-    let message = match parse_message(&ctx.raw_body) {
+    let message = match parse_message(ctx.raw_body.as_bytes()) {
         Ok(message) => message,
         Err(error) => {
             let response = JsonRpcResponse::failure(Value::Null, error);
@@ -182,7 +182,7 @@ async fn serve_with_session(ctx: RequestContext, session: Arc<McpSession>) -> Re
 
 /// Serve a request with no session, returning the JSON-RPC response inline.
 async fn serve_stateless(ctx: RequestContext) -> Response {
-    let message = match parse_message(&ctx.raw_body) {
+    let message = match parse_message(ctx.raw_body.as_bytes()) {
         Ok(message) => message,
         Err(error) => {
             return Response::json(
@@ -243,7 +243,7 @@ pub async fn handle_streamable(ctx: RequestContext) -> Response {
         None => Some(sessions().create()),
     };
 
-    let message = match parse_message(&ctx.raw_body) {
+    let message = match parse_message(ctx.raw_body.as_bytes()) {
         Ok(message) => message,
         Err(error) => {
             let payload = serde_json::to_value(JsonRpcResponse::failure(Value::Null, error))

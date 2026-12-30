@@ -220,7 +220,7 @@ pub async fn api_create_form(ctx: RequestContext) -> Response {
     let Some(body) = ctx.json_body().await else {
         return Response::json_bad_request(&json!({ "error": "Invalid JSON body" }));
     };
-    let def: FormDef = match serde_json::from_value(body) {
+    let def: FormDef = match serde_json::from_value(body.into_value()) {
         Ok(d) => d,
         Err(e) => {
             return Response::json_bad_request(&json!({ "error": format!("Invalid form definition: {e}") }))
@@ -248,7 +248,7 @@ pub async fn api_submit_step(ctx: RequestContext) -> Response {
     let Some(body) = ctx.json_body().await else {
         return Response::json_bad_request(&json!({ "error": "Invalid JSON body" }));
     };
-    let submit: StepSubmit = match serde_json::from_value(body) {
+    let submit: StepSubmit = match serde_json::from_value(body.into_value()) {
         Ok(s) => s,
         Err(e) => {
             return Response::json_bad_request(&json!({ "error": format!("Invalid submission: {e}") }))

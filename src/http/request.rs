@@ -6,7 +6,7 @@ use tokio::net::TcpStream;
 use tokio::time::{timeout, timeout_at, Instant};
 
 use crate::http::form::{FormData, UploadedFile};
-use crate::security::xss::UntrustedString;
+use crate::security::xss::{UntrustedBytes, UntrustedString};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HttpMethod {
@@ -25,7 +25,7 @@ pub struct Request {
     pub path: String,
     pub uri: String,
     pub headers: HashMap<String, Vec<UntrustedString>>,
-    pub body: Vec<u8>,
+    pub body: UntrustedBytes,
     pub query: HashMap<String, Vec<UntrustedString>>,
 }
 
@@ -86,7 +86,7 @@ impl Request {
             path: String::new(),
             uri: String::new(),
             headers: HashMap::new(),
-            body: Vec::new(),
+            body: UntrustedBytes::default(),
             query: HashMap::new(),
         }
     }
@@ -130,7 +130,7 @@ impl Request {
             path,
             uri,
             headers,
-            body,
+            body: UntrustedBytes::new(body),
             query,
         }
     }
@@ -358,7 +358,7 @@ impl Request {
             path,
             uri,
             headers,
-            body: body_bytes,
+            body: UntrustedBytes::new(body_bytes),
             query: query_params,
         })
     }

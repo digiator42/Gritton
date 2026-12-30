@@ -2,6 +2,8 @@
 
 This section covers deploying Gritton applications to production environments.
 
+> **Note:** The Gritton framework is not yet ready for production. If you want to deploy it anyway, follow the steps below.
+
 ## Before You Deploy
 
 ✓ Set `APP_ENV=production`  

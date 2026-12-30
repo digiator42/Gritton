@@ -582,7 +582,7 @@ impl ApiController {
         let _serialized = ctx.json::<SwaggerTestData>().await.expect("msg");
         // Parse the JSON body
         let data: Value = match ctx.json_body().await {
-            Some(d) => d,
+            Some(d) => d.into_value(),
             None => Value::Null,
         };
 

@@ -1,7 +1,6 @@
 use gritton::http::request::{HttpMethod, Request};
 use gritton::http::response::{reason_phrase, Cookie, Response};
-use gritton::security::xss::Sanitizer;
-use gritton::security::xss::UntrustedString;
+use gritton::security::xss::{Sanitizer, UntrustedBytes, UntrustedJson, UntrustedString};
 use std::collections::HashMap;
 
 #[test]
@@ -380,7 +379,7 @@ fn test_rejects_invalid_content_length() {
 fn test_accepts_valid_content_length() {
     let raw = b"POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nhello";
     let req = parse_raw(raw).unwrap();
-    assert_eq!(req.body, b"hello");
+    assert_eq!(req.body.as_bytes(), b"hello");
 }
 
 #[test]
@@ -401,6 +400,45 @@ fn test_parsed_header_values_arrive_as_untrusted_string() {
     let first: &UntrustedString = ctx.header("X-API-KEY").unwrap();
     assert_eq!(first.as_str(), "secret");
     assert_eq!(ctx.header_all("x-api-key").unwrap().len(), 2);
+}
+
+#[test]
+fn test_body_and_json_body_arrive_tainted() {
+    // The parsed body is bytes on the wire: `Request.body` and
+    // `RequestContext.raw_body` carry it as UntrustedBytes, and `json_body`
+    // wraps the parsed value instead of handing out a bare `Value`.
+    let req = Request::parse_bytes(
+        b"POST /x HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 17\r\n\r\n{\"hello\":\"world\"}",
+    )
+    .unwrap();
+    assert_eq!(req.body.as_bytes(), b"{\"hello\":\"world\"}");
+
+    let mut ctx = gritton::routing::RequestContext::new();
+    ctx.raw_body = req.body.clone();
+
+    let parsed = gritton::deps::tokio::runtime::Runtime::new()
+        .unwrap()
+        .block_on(ctx.json_body())
+        .expect("valid JSON body parses");
+    // Derefs to Value, so existing `.get(..)` call sites keep working…
+    assert_eq!(parsed.get("hello").and_then(|v| v.as_str()), Some("world"));
+    // …and the permissive escape hatches are there for knowing callers.
+    assert_eq!(parsed.as_value().get("hello").unwrap(), "world");
+    assert_eq!(parsed.clone().into_value().get("hello").unwrap(), "world");
+    assert_eq!(
+        parsed.parse::<serde_json::Value>().unwrap()["hello"],
+        "world"
+    );
+
+    // UntrustedBytes accessors mirror UntrustedString's.
+    let bytes = UntrustedBytes::new(br#"{"n":1}"#.to_vec());
+    assert_eq!(bytes.as_str(), Some(r#"{"n":1}"#));
+    assert_eq!(bytes.parse::<serde_json::Value>().unwrap()["n"], 1);
+    assert_eq!(bytes.clone().into_bytes(), br#"{"n":1}"#.to_vec());
+    assert_eq!(Vec::<u8>::from(bytes), br#"{"n":1}"#.to_vec());
+
+    let json: UntrustedJson = serde_json::json!({"a": 1}).into();
+    assert_eq!(json["a"], 1);
 }
 
 #[test]

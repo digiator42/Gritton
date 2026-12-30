@@ -2,7 +2,7 @@
 //! handler trait that application code implements.
 
 use crate::routing::RequestContext;
-use crate::security::xss::UntrustedString;
+use crate::security::xss::{UntrustedBytes, UntrustedString};
 use futures_util::stream::SplitSink;
 use futures_util::{SinkExt, StreamExt};
 use serde::{de::DeserializeOwned, Serialize};
@@ -447,11 +447,11 @@ impl<H: WebSocketHandler> WsConnection<H> {
         // client waiting on a reply that never arrives.
         while let Some(frame) = ws_rx.next().await {
             let (incoming, terminal) = match frame {
-                Ok(Message::Text(t)) => (WsIncoming::Message(t.to_string()), false),
-                Ok(Message::Binary(b)) => (
-                    WsIncoming::Message(String::from_utf8_lossy(&b).into_owned()),
+                Ok(Message::Text(t)) => (
+                    WsIncoming::Message(UntrustedBytes::new(t.as_bytes().to_vec())),
                     false,
                 ),
+                Ok(Message::Binary(b)) => (WsIncoming::Message(UntrustedBytes::new(b)), false),
                 Ok(Message::Ping(payload)) => {
                     let _ = self.sink.send_raw(WsOutgoing::InternalPong(payload));
                     continue;
@@ -577,7 +577,7 @@ async fn dispatch<H: WebSocketHandler>(
     incoming: WsIncoming,
 ) {
     match incoming {
-        WsIncoming::Message(msg) => match serde_json::from_str::<H::Message>(&msg) {
+        WsIncoming::Message(msg) => match serde_json::from_slice::<H::Message>(msg.as_bytes()) {
             Ok(parsed) => {
                 handler.on_message(parsed, ctx, sink.clone()).await;
             }
@@ -593,7 +593,9 @@ async fn dispatch<H: WebSocketHandler>(
 }
 
 pub enum WsIncoming {
-    Message(String),
+    /// Raw frame bytes (text frames as their UTF-8 bytes). Still untrusted
+    /// network input — `dispatch` is the only place that parses it as JSON.
+    Message(UntrustedBytes),
     Close,
     Error(String),
 }

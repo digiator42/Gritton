@@ -112,7 +112,7 @@ pub mod prelude {
         SecurityFilterChainBuilder,
     };
     pub use crate::security::jwt::JwtHandler;
-    pub use crate::security::xss::{Sanitizer, UntrustedString};
+    pub use crate::security::xss::{Sanitizer, UntrustedBytes, UntrustedJson, UntrustedString};
 
     // Critical functions
     pub use crate::core::env::get_env;
