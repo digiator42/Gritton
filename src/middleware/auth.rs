@@ -21,12 +21,27 @@ pub struct AuthMiddleware {
     pub store: Arc<SessionStore>,
     pub jwt_handler: Option<JwtHandler>,
     pub public_paths: Vec<String>, // List of open routes
+    /// CSRF guard for state-changing session requests. On by default in
+    /// `new_session`; the guard only applies to ambient cookie auth and is
+    /// skipped whenever `jwt_handler` is set. Set to `false` only for
+    /// non-browser/API clients that do not carry cookies ambiently.
     pub enable_csrf: bool,
+    /// Ant-style path patterns exempt from the CSRF guard only (the route
+    /// still requires authentication unless it is also in `public_paths`).
+    /// Login endpoints normally belong in `public_paths`, which skips both
+    /// auth and CSRF; use this for authenticated endpoints that cannot
+    /// present a token (e.g. HMAC-authed webhooks). See `csrf_exempt`.
+    pub csrf_exempt_paths: Vec<String>,
     pub redirect: Option<String>,
 }
 
 impl AuthMiddleware {
-    /// Pure Stateful Session Architecture (No JWTs)
+    /// Pure Stateful Session Architecture (No JWTs).
+    ///
+    /// CSRF protection is **enabled by default**: state-changing requests
+    /// must present the session's token (`x-csrf-token` header or
+    /// `csrf_token` form field). Set `enable_csrf = false` on the returned
+    /// middleware only for non-browser clients.
     pub fn new_session(public_paths: Vec<String>, redirect: Option<&str>) -> Self {
         let session_store = Arc::clone(get_session_store());
 
@@ -34,12 +49,24 @@ impl AuthMiddleware {
             store: session_store,
             jwt_handler: None,
             public_paths,
-            enable_csrf: false,
+            enable_csrf: true,
+            csrf_exempt_paths: Vec::new(),
             redirect: redirect.map(|s| s.to_string()).or(None),
         }
     }
 
-    /// Pure Stateless JWT Architecture (Dummy empty session store bypassed)
+    /// Exempts one Ant-style path pattern from the CSRF guard only — the
+    /// route still requires authentication (unless also listed in
+    /// `public_paths`, which skips both gates). Builder-style:
+    /// `AuthMiddleware::new_session(...).csrf_exempt("/webhooks/**")`.
+    pub fn csrf_exempt(mut self, path: impl Into<String>) -> Self {
+        self.csrf_exempt_paths.push(path.into());
+        self
+    }
+
+    /// Pure Stateless JWT Architecture (Dummy empty session store bypassed).
+    /// No CSRF guard: bearer tokens are not ambient credentials, so there
+    /// is nothing for a cross-site request to ride on.
     pub fn new_jwt(
         jwt_handler: JwtHandler,
         public_paths: Vec<String>,
@@ -52,6 +79,7 @@ impl AuthMiddleware {
             jwt_handler: Some(jwt_handler),
             public_paths,
             enable_csrf: false,
+            csrf_exempt_paths: Vec::new(),
             redirect: redirect.map(|s| s.to_string()).or(None),
         }
     }
@@ -62,6 +90,13 @@ impl AuthMiddleware {
     /// security-chain matchers cannot drift apart.
     fn is_public(&self, incoming_path: &str) -> bool {
         self.public_paths
+            .iter()
+            .any(|rule| crate::routing::path_matches(rule, incoming_path))
+    }
+
+    /// Whether the CSRF guard is exempt for this path (see `csrf_exempt`).
+    fn is_csrf_exempt(&self, incoming_path: &str) -> bool {
+        self.csrf_exempt_paths
             .iter()
             .any(|rule| crate::routing::path_matches(rule, incoming_path))
     }
@@ -236,7 +271,10 @@ impl Middleware for AuthMiddleware {
         // -----------------------------------------------------------------
         // STEP 4: CSRF GUARD FOR STATE-CHANGING METHODS
         // -----------------------------------------------------------------
-        if self.enable_csrf && self.jwt_handler.is_none() {
+        if self.enable_csrf
+            && self.jwt_handler.is_none()
+            && !self.is_csrf_exempt(&ctx.req.path)
+        {
             let method = ctx.req.method;
             if method == HttpMethod::POST
                 || method == HttpMethod::PUT

@@ -34,7 +34,8 @@ async fn main() {
         PUBLIC_PATHS.iter().map(|p| p.to_string()).collect(),
         Some("/auth/login"),
     );
-    // CSRF is off by default in session mode; opt in.
+    // CSRF is on by default in session mode; set explicitly here so the
+    // demo's posture is visible at the call site.
     auth.enable_csrf = true;
 
     let router = Router::new()

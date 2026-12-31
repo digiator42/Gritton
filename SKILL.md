@@ -142,19 +142,24 @@ Never end a chain with a blanket `permit_all()` catch-all.
 **Middleware auth (session or JWT):**
 
 ```rust
-let mut auth = AuthMiddleware::new_jwt(
-    JwtHandler::new(&env_secret),
+let auth = AuthMiddleware::new_session(
     vec!["/auth/login".into(), "/static/**".into()],
     Some("/login"),
 );
-auth.enable_csrf = true; // REQUIRED for browser session flows;
-                         // constructors default it to false
+// CSRF protection is ON by default for session auth: state-changing
+// requests need the session token (`x-csrf-token` header or `csrf_token`
+// form field — see `ctx.get_csrf_token()`). Opt out via
+// `enable_csrf = false` only for non-browser/API clients.
 router.add_middleware(auth);
 ```
 
-`AuthMiddleware::new_session(public_paths, redirect)` for cookie sessions,
-`new_jwt(handler, public_paths, redirect)` for stateless tokens. Public
-paths are Ant-style patterns — keep them narrow and explicit.
+`AuthMiddleware::new_session(public_paths, redirect)` for cookie sessions
+(CSRF on by default; login routes go in `public_paths`, which skips CSRF
+entirely — or exempt a single authenticated route with
+`.csrf_exempt("/path/**")`, which skips only the CSRF check),
+`new_jwt(handler, public_paths, redirect)` for stateless tokens (no CSRF
+guard — bearer tokens are not ambient). Public paths are Ant-style
+patterns — keep them narrow and explicit.
 
 **JWT:** `Claims::new(subject, role, duration_secs)`,
 `JwtHandler::new(secret).sign(&claims)`, and only ever

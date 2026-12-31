@@ -22,6 +22,33 @@ fn connect_or_skip() -> Option<TcpStream> {
 
 //___________________ CORE SECURITY TESTS ___________________\\
 
+/// P1.6: session auth defaults CSRF on; JWT auth has no ambient credential
+/// to ride, so its guard stays off (the guard step is skipped entirely
+/// when a JWT handler is configured).
+#[test]
+fn test_auth_middleware_csrf_defaults() {
+    use gritton::middleware::AuthMiddleware;
+
+    let session = AuthMiddleware::new_session(vec!["/login".to_string()], Some("/login"));
+    assert!(session.enable_csrf, "session mode must default CSRF on");
+    assert!(session.csrf_exempt_paths.is_empty());
+
+    // Per-route exemption builder: exempt paths are recorded for the guard
+    // (and do not make the route public/auth-free).
+    let session = AuthMiddleware::new_session(vec!["/login".to_string()], Some("/login"))
+        .csrf_exempt("/webhooks/**")
+        .csrf_exempt("/auth/login");
+    assert_eq!(session.csrf_exempt_paths.len(), 2);
+    assert_eq!(session.csrf_exempt_paths[0], "/webhooks/**");
+
+    let jwt = AuthMiddleware::new_jwt(
+        JwtHandler::new("test-secret"),
+        vec!["/login".to_string()],
+        Some("/login"),
+    );
+    assert!(!jwt.enable_csrf, "JWT mode has no ambient credential to protect");
+}
+
 #[test]
 fn test_scape_unsafe_payload() {
     let unsafe_payload = UntrustedString::new("<script>alert(1)</script>".to_string());

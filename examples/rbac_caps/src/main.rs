@@ -41,10 +41,13 @@ impl IndexController {
 
 #[launch]
 async fn main() {
-    let auth = AuthMiddleware::new_session(
+    let mut auth = AuthMiddleware::new_session(
         PUBLIC_PATHS.iter().map(|p| p.to_string()).collect(),
         None,
     );
+    // Demo-only opt-out: this example is curl-driven and focuses on RBAC,
+    // not browser CSRF. Keep the (default-on) guard for real browser apps.
+    auth.enable_csrf = false;
 
     let router = Router::new()
         .add_role_inheritance("Admin", vec!["Manager", "Operator", "Auditor"])
