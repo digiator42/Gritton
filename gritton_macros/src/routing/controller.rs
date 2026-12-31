@@ -461,6 +461,8 @@ pub fn expand_controller(attr: TokenStream, item: TokenStream) -> Result<TokenSt
                     || path.is_ident("put")
                     || path.is_ident("patch")
                     || path.is_ident("delete")
+                    || path.is_ident("head")
+                    || path.is_ident("options")
                 {
                     matched_method = Some(path.get_ident().unwrap().to_string().to_uppercase());
                     if let Ok(args) = attr.parse_args::<RouteArgs>() {

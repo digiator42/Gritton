@@ -8,6 +8,13 @@ use tokio::time::{timeout, timeout_at, Instant};
 use crate::http::form::{FormData, UploadedFile};
 use crate::security::xss::{UntrustedBytes, UntrustedString};
 
+/// HTTP request methods. The variant set is the RFC 9110 §9.1 core methods
+/// (`GET`, `HEAD`, `POST`, `PUT`, `DELETE`, `CONNECT`, `OPTIONS`, `TRACE`)
+/// plus `PATCH` (RFC 5789). `TRACE`/`CONNECT` are representable so they
+/// get a deliberate 405 (or an explicit route) instead of collapsing into
+/// `UNKNOWN` with every other unrecognized token; note `CONNECT` still
+/// cannot be *served* as a tunnel — its request-target is authority-form,
+/// which this origin-form router does not route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HttpMethod {
     GET,
@@ -17,7 +24,32 @@ pub enum HttpMethod {
     DELETE,
     OPTIONS,
     HEAD,
+    CONNECT,
+    TRACE,
     UNKNOWN,
+}
+
+impl HttpMethod {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            HttpMethod::GET => "GET",
+            HttpMethod::POST => "POST",
+            HttpMethod::PUT => "PUT",
+            HttpMethod::PATCH => "PATCH",
+            HttpMethod::DELETE => "DELETE",
+            HttpMethod::OPTIONS => "OPTIONS",
+            HttpMethod::HEAD => "HEAD",
+            HttpMethod::CONNECT => "CONNECT",
+            HttpMethod::TRACE => "TRACE",
+            HttpMethod::UNKNOWN => "UNKNOWN",
+        }
+    }
+}
+
+impl std::fmt::Display for HttpMethod {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
 }
 #[derive(Debug, Clone)]
 pub struct Request {
@@ -319,6 +351,8 @@ impl Request {
             "DELETE" => HttpMethod::DELETE,
             "OPTIONS" => HttpMethod::OPTIONS,
             "HEAD" => HttpMethod::HEAD,
+            "CONNECT" => HttpMethod::CONNECT,
+            "TRACE" => HttpMethod::TRACE,
             _ => HttpMethod::UNKNOWN,
         };
 

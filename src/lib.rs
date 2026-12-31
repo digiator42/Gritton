@@ -57,7 +57,7 @@ pub use gritton_macros::GritSanitizer;
 pub use gritton_macros::GritSchema;
 pub use gritton_macros::GritWire;
 pub use gritton_macros::WireContainer;
-pub use gritton_macros::{delete, get, patch, post, put};
+pub use gritton_macros::{delete, get, head, options, patch, post, put};
 #[cfg(feature = "mcp")]
 pub use gritton_macros::{mcp_prompt, mcp_resource, mcp_tool};
 
@@ -136,7 +136,7 @@ pub mod prelude {
     #[cfg(feature = "swagger")]
     pub use crate::GritSchema;
     pub use crate::{debug, error, info, trace, warn};
-    pub use crate::{delete, get, patch, post, put};
+    pub use crate::{delete, get, head, options, patch, post, put};
 
     // External essentials the developer will always need
     pub use maud::{html, Markup, Render};

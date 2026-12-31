@@ -122,6 +122,42 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
 
             let routing_result = router.match_route(&req.method, &req.path);
 
+            // For a 405 the response must carry `Allow` with the methods the
+            // path does support (RFC 9110 §15.5.6). `RoutingResult` does not
+            // transport that set, so probe the known methods — only on this
+            // already-rare path.
+            let allow_header: Option<String> = match &routing_result {
+                RoutingResult::MethodNotAllowed => {
+                    let mut allowed = Vec::new();
+                    for method in [
+                        HttpMethod::GET,
+                        HttpMethod::POST,
+                        HttpMethod::PUT,
+                        HttpMethod::PATCH,
+                        HttpMethod::DELETE,
+                        HttpMethod::OPTIONS,
+                        HttpMethod::HEAD,
+                    ] {
+                        if matches!(
+                            router.match_route(&method, &req.path),
+                            RoutingResult::Found(_, _, _)
+                        ) {
+                            allowed.push(method.as_str());
+                        }
+                    }
+                    if allowed.is_empty() {
+                        None
+                    } else {
+                        Some(allowed.join(", "))
+                    }
+                }
+                _ => None,
+            };
+
+            // HEAD responses carry the GET headers (incl. would-be
+            // Content-Length) but no body — see `Response::to_bytes_head`.
+            let is_head = req.method == HttpMethod::HEAD;
+
             let params = match &routing_result {
                 RoutingResult::Found(_, _, dynamic_params) => dynamic_params.clone(),
                 _ => HashMap::new(),
@@ -427,11 +463,21 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
                         }
                     }
                     RoutingResult::MethodNotAllowed => {
-                        if let Some(err_handler) = error_handler_ptr {
+                        let mut res = if let Some(err_handler) = error_handler_ptr {
                             err_handler(ctx, ShieldError::MethodNotAllowed).await
                         } else {
                             Response::new(405, Sanitizer::trust("<h1>405 Method Not Allowed</h1>"))
+                        };
+                        if let Some(allow) = &allow_header {
+                            if !res
+                                .headers
+                                .iter()
+                                .any(|(k, _)| k.eq_ignore_ascii_case("allow"))
+                            {
+                                res.headers.push(("Allow".to_string(), allow.clone()));
+                            }
                         }
+                        res
                     }
                 }
             };
@@ -477,7 +523,7 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
             // A streaming body (SSE) is pumped incrementally and holds the
             // socket open for its whole lifetime, so it bypasses both the
             // buffered `resolve()` path and the keep-alive loop below.
-            if response.is_streaming() {
+            if response.is_streaming() && !is_head {
                 // Serialize the head while `response` is still whole, then
                 // take ownership of the stream body.
                 let head = response.to_stream_head_bytes("text/event-stream; charset=utf-8");
@@ -504,11 +550,12 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
 
             let (bytes, mime) = response.resolve();
 
-            if stream
-                .write_all(&response.to_bytes(&bytes, &mime))
-                .await
-                .is_err()
-            {
+            let wire = if is_head {
+                response.to_bytes_head(bytes.len(), &mime)
+            } else {
+                response.to_bytes(&bytes, &mime)
+            };
+            if stream.write_all(&wire).await.is_err() {
                 break;
             }
 

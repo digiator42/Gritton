@@ -1,4 +1,3 @@
-use crate::core::env::get_env;
 use crate::http::request::HttpMethod;
 use crate::http::response::{Cookie, Response, SameSite};
 use crate::middleware::{Middleware, MiddlewareResult, MiddlewareState};
@@ -117,9 +116,9 @@ impl Middleware for AuthMiddleware {
                     .sessions
                     .insert(new_sid.clone(), Arc::clone(&new_session));
 
-                let is_production = get_env("APP_ENV", "development") == "production";
+                let secure = crate::core::env::cookies_secure();
                 let session_cookie = Cookie::new("GSESSION_ID", &new_sid)
-                    .set_secure(is_production)
+                    .set_secure(secure)
                     .set_same_site(SameSite::Lax);
 
                 ctx.set_signed_cookie(session_cookie);
@@ -159,9 +158,9 @@ impl Middleware for AuthMiddleware {
             let mut delete_cookie = Cookie::new("GSESSION_ID", "");
             delete_cookie.max_age = 0;
 
-            let is_production = get_env("APP_ENV", "development") == "production";
+            let secure = crate::core::env::cookies_secure();
             let delete_cookie = delete_cookie
-                .set_secure(is_production)
+                .set_secure(secure)
                 .set_same_site(SameSite::Lax);
 
             ctx.set_signed_cookie(delete_cookie);
@@ -206,9 +205,9 @@ impl Middleware for AuthMiddleware {
                     .sessions
                     .insert(new_sid.clone(), Arc::clone(&new_session));
 
-                let is_production = get_env("APP_ENV", "development") == "production";
+                let secure = crate::core::env::cookies_secure();
                 let session_cookie = Cookie::new("GSESSION_ID", &new_sid)
-                    .set_secure(is_production)
+                    .set_secure(secure)
                     .set_same_site(SameSite::Lax);
 
                 ctx.set_signed_cookie(session_cookie);

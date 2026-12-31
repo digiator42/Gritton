@@ -1,4 +1,3 @@
-use crate::core::env::get_env;
 use crate::http::request::HttpMethod;
 use crate::http::response::{Cookie, SameSite};
 use crate::middleware::auth::get_session_store;
@@ -139,9 +138,8 @@ impl AuthenticationFilter {
             .sessions
             .insert(session_id.clone(), Arc::clone(&session));
 
-        let is_production = get_env("APP_ENV", "development") == "production";
         let cookie = Cookie::new(&self.session_cookie, &session_id)
-            .set_secure(is_production)
+            .set_secure(crate::core::env::cookies_secure())
             .set_same_site(SameSite::Lax);
 
         ctx.set_signed_cookie(cookie);

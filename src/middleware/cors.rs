@@ -41,8 +41,10 @@ impl Middleware for CorsMiddleware {
                 .unwrap_or_else(|| "http://localhost:3000".to_string())
         };
 
-        // Handle preflight checks
-        if ctx.req.method == HttpMethod::OPTIONS || ctx.req.method == HttpMethod::UNKNOWN {
+        // Handle preflight checks. Only a real OPTIONS is a preflight —
+        // UNKNOWN (TRACE, CONNECT, anything unrecognized) must fall through
+        // to routing and answer 405, not a 200 "Preflight Allowed".
+        if ctx.req.method == HttpMethod::OPTIONS {
             let mut res = Response::ok("Preflight Allowed");
 
             res.headers.push((

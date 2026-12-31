@@ -1,5 +1,6 @@
 use gritton::http::request::{HttpMethod, Request};
 use gritton::http::response::{reason_phrase, Cookie, Response};
+use gritton::routing::RequestContext;
 use gritton::security::xss::{Sanitizer, UntrustedBytes, UntrustedJson, UntrustedString};
 use std::collections::HashMap;
 
@@ -330,6 +331,75 @@ fn test_resolved_content_type_is_used_when_no_header_is_set() {
     assert!(head_of(&response).contains("Content-Type: text/html"));
 }
 
+/// P0.1/P0.2 (ZAP 10038/10049/10063): the emit funnel adds the default
+/// security bundle to every response path — including `json()`, whose
+/// constructor historically carried only `nosniff` — and JSON answers are
+/// `no-store` by default.
+#[test]
+fn test_json_response_gets_default_security_headers() {
+    let response = Response::json_ok(&serde_json::json!({"status": "ok"}));
+    let head = head_of(&response);
+
+    for expected in [
+        "X-Content-Type-Options: nosniff",
+        "X-Frame-Options: DENY",
+        "Referrer-Policy: strict-origin-when-cross-origin",
+        "Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()",
+        "Cross-Origin-Opener-Policy: same-origin",
+        "Cache-Control: no-store",
+    ] {
+        assert!(head.contains(expected), "missing `{expected}`:\n{head}");
+    }
+    // The constructor already sets nosniff; the funnel must not duplicate it.
+    assert_eq!(head.matches("X-Content-Type-Options:").count(), 1);
+    // CSP is an HTML concern; JSON must not grow one by accident.
+    assert!(!head.contains("Content-Security-Policy:"));
+}
+
+#[test]
+fn test_html_response_gets_default_csp() {
+    let response = Response::new(200, Sanitizer::trust("<h1>hi</h1>"));
+    let head = head_of(&response);
+    assert!(head.contains("Content-Security-Policy: default-src 'self';"), "{head}");
+    assert!(head.contains("frame-ancestors 'none'"), "{head}");
+    assert!(head.contains("object-src 'none'"), "{head}");
+    // Dynamic HTML is non-storable by default (ZAP 10049); static-file and
+    // raw-byte asset bodies are the exempt cacheable kinds.
+    assert!(head.contains("Cache-Control: no-store"), "{head}");
+}
+
+/// A handler that sets its own value wins over the default, exactly once.
+#[test]
+fn test_handler_security_headers_win_over_defaults() {
+    let response = Response::json_ok(&serde_json::json!({"a": 1}))
+        .with_header("Cache-Control", "public, max-age=60");
+    let head = head_of(&response);
+    assert_eq!(head.matches("Cache-Control:").count(), 1, "{head}");
+    assert!(head.contains("Cache-Control: public, max-age=60"), "{head}");
+
+    let response = Response::new(200, Sanitizer::trust("<h1>hi</h1>"))
+        .with_header("Content-Security-Policy", "default-src 'none'");
+    let head = head_of(&response);
+    assert_eq!(head.matches("Content-Security-Policy:").count(), 1, "{head}");
+    assert!(head.contains("Content-Security-Policy: default-src 'none'"), "{head}");
+}
+
+/// HSTS is emitted only for production deployments; development stays silent
+/// so local HTTP never gets pinned.
+#[test]
+fn test_hsts_only_in_production() {
+    std::env::set_var("APP_ENV", "production");
+    let head = head_of(&Response::json_ok(&serde_json::json!({"a": 1})));
+    std::env::remove_var("APP_ENV");
+    assert!(
+        head.contains("Strict-Transport-Security: max-age=31536000"),
+        "{head}"
+    );
+
+    let head = head_of(&Response::json_ok(&serde_json::json!({"a": 1})));
+    assert!(!head.contains("Strict-Transport-Security:"), "{head}");
+}
+
 fn parse_raw(data: &[u8]) -> Result<Request, String> {
     use gritton::deps::tokio::io::AsyncWriteExt;
     use gritton::deps::tokio::net::{TcpListener, TcpStream};
@@ -439,6 +509,65 @@ fn test_body_and_json_body_arrive_tainted() {
 
     let json: UntrustedJson = serde_json::json!({"a": 1}).into();
     assert_eq!(json["a"], 1);
+}
+
+/// RFC 9110 §9.1 core methods plus PATCH (RFC 5789) all parse to their own
+/// variant; anything else is UNKNOWN. HEAD is not missing — it never was.
+#[test]
+fn test_all_standard_methods_parse() {
+    for (wire, expected) in [
+        ("GET", HttpMethod::GET),
+        ("HEAD", HttpMethod::HEAD),
+        ("POST", HttpMethod::POST),
+        ("PUT", HttpMethod::PUT),
+        ("DELETE", HttpMethod::DELETE),
+        ("CONNECT", HttpMethod::CONNECT),
+        ("OPTIONS", HttpMethod::OPTIONS),
+        ("TRACE", HttpMethod::TRACE),
+        ("PATCH", HttpMethod::PATCH),
+        ("FOO", HttpMethod::UNKNOWN),
+        ("get", HttpMethod::UNKNOWN), // methods are case-sensitive tokens
+    ] {
+        let raw = format!("{wire} / HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\n\r\n");
+        let req = Request::parse_bytes(raw.as_bytes()).unwrap();
+        assert_eq!(req.method, expected, "wire method {wire}");
+        assert_eq!(expected.as_str(), if expected == HttpMethod::UNKNOWN { "UNKNOWN" } else { wire });
+    }
+}
+
+/// HEAD (RFC 9110 §9.3.2): same head as GET — including the would-be
+/// Content-Length — with no body bytes after it.
+#[test]
+fn test_to_bytes_head_omits_body_keeps_length() {
+    let response = Response::new(200, Sanitizer::trust("<h1>hello</h1>"));
+    let (bytes, mime) = response.resolve();
+    let full = response.to_bytes(&bytes, &mime);
+    let head = response.to_bytes_head(bytes.len(), &mime);
+
+    assert_eq!(head.len(), full.len() - bytes.len());
+    assert_eq!(&full[..head.len()], head.as_slice());
+    let head_str = String::from_utf8(head).unwrap();
+    assert!(head_str.contains("Content-Length: 14"), "{head_str}");
+    assert!(head_str.ends_with("\r\n\r\n"), "{head_str}");
+    assert!(!head_str.contains("<h1>"), "{head_str}");
+}
+
+#[gritton::head("/ping-head-check")]
+pub async fn ping_head_check(_ctx: RequestContext) -> Response {
+    Response::ok("ok")
+}
+
+#[test]
+fn test_head_macro_registers_head_route() {
+    let router = gritton::routing::Router::new();
+    assert!(matches!(
+        router.match_route(&HttpMethod::HEAD, "/ping-head-check"),
+        gritton::routing::RoutingResult::Found(_, _, _)
+    ));
+    assert!(matches!(
+        router.match_route(&HttpMethod::GET, "/ping-head-check"),
+        gritton::routing::RoutingResult::MethodNotAllowed
+    ));
 }
 
 #[test]

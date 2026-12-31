@@ -258,6 +258,21 @@ fn is_safe_cookie_component(s: &str) -> bool {
     is_safe_header_component(s) && !s.contains(';')
 }
 
+/// Default Content-Security-Policy for HTML responses.
+///
+/// The framework's own pages (admin shell, Swagger UI, error page) load
+/// scripts/styles from the CDNs listed here and use inline style/script, so
+/// a `'self'`-only policy would break them out of the box. Everything else
+/// is locked down: no objects, no plugins, no framing, same-origin forms,
+/// bases and connections. A handler that sets its own `Content-Security-Policy`
+/// header replaces this entirely (see `write_default_security_headers`).
+const DEFAULT_CSP: &str = "default-src 'self'; \
+    script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; \
+    style-src 'self' 'unsafe-inline' https://unpkg.com; \
+    img-src 'self' data:; font-src 'self' data:; \
+    connect-src 'self'; object-src 'none'; \
+    base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
 impl Response {
     pub fn new(status: u16, body: SafeHtml) -> Self {
         Response {
@@ -318,6 +333,81 @@ impl Response {
         }
     }
 
+    /// Writes the framework-default security headers that the handler did
+    /// not already set (case-insensitive; a handler-set value always wins
+    /// and is never duplicated).
+    ///
+    /// Applied here, at emit time, rather than in each constructor, because
+    /// `headers` is `pub` and responses are also built by struct literal,
+    /// middleware merges and error paths — the constructors alone missed
+    /// `json()`/`asset()`/`sse()` for `X-Frame-Options`.
+    ///
+    /// `Cross-Origin-Embedder-Policy` is deliberately not defaulted:
+    /// `require-corp` would block the CDN subresources the bundled admin
+    /// and Swagger pages load. Set it explicitly where the app is ready.
+    fn write_default_security_headers(&self, raw: &mut Vec<u8>, effective_content_type: &str) {
+        use std::io::Write;
+
+        let mut defaults: Vec<(&str, String)> = vec![
+            ("X-Content-Type-Options", "nosniff".to_string()),
+            ("X-Frame-Options", "DENY".to_string()),
+            (
+                "Referrer-Policy",
+                "strict-origin-when-cross-origin".to_string(),
+            ),
+            (
+                "Permissions-Policy",
+                "camera=(), microphone=(), geolocation=(), payment=()".to_string(),
+            ),
+            ("Cross-Origin-Opener-Policy", "same-origin".to_string()),
+        ];
+
+        if effective_content_type.starts_with("text/html") {
+            defaults.push(("Content-Security-Policy", DEFAULT_CSP.to_string()));
+        }
+
+        if crate::core::env::get_env("APP_ENV", "development") == "production" {
+            defaults.push((
+                "Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains".to_string(),
+            ));
+        }
+
+        // Dynamic responses must not be stored by browsers or shared
+        // caches: JSON APIs, anything setting a cookie (session/auth
+        // flows), redirects to login, 401s and HTML pages (ZAP 10049 fires
+        // on all of those when storable). The two cacheable-by-design body
+        // kinds are exempt: framework-served static files and raw-byte
+        // assets (wasm/fonts/images via `Response::asset`). A handler-set
+        // Cache-Control (e.g. `public, max-age=60`) always wins.
+        let cacheable_asset = matches!(
+            self.body,
+            ResponseBody::StaticFile(_) | ResponseBody::Bytes(_)
+        );
+        if !cacheable_asset {
+            // The full non-storable set, not just `no-store`: legacy
+            // HTTP/1.0 intermediaries key off Pragma/Expires, and ZAP's
+            // 10049 reads a bare `no-store` as incomplete.
+            defaults.push((
+                "Cache-Control",
+                "no-store, no-cache, must-revalidate, private".to_string(),
+            ));
+            defaults.push(("Pragma", "no-cache".to_string()));
+            defaults.push(("Expires", "Thu, 01 Jan 1970 00:00:00 GMT".to_string()));
+        }
+
+        for (key, value) in defaults {
+            if self
+                .headers
+                .iter()
+                .any(|(k, _)| k.eq_ignore_ascii_case(key))
+            {
+                continue;
+            }
+            let _ = write!(raw, "{}: {}\r\n", key, value);
+        }
+    }
+
     /// Serializes the response into raw bytes for the TCP stream safely
     pub fn to_bytes(&self, body_bytes: &[u8], content_type: &str) -> Vec<u8> {
         use std::io::Write;
@@ -349,6 +439,8 @@ impl Response {
         );
         let _ = write!(raw, "Content-Type: {}\r\n", content_type);
         let _ = write!(raw, "Content-Length: {}\r\n", body_bytes.len());
+
+        self.write_default_security_headers(&mut raw, content_type);
 
         // Add standard headers, skipping keys we've already written explicitly (case-insensitive)
         for (key, value) in &self.headers {
@@ -399,6 +491,19 @@ impl Response {
         raw
     }
 
+    /// Serializes only the response head, with `Content-Length` set to
+    /// `body_len` but no body bytes. For `HEAD` requests (RFC 9110 §9.3.2):
+    /// identical headers to the corresponding `GET`, empty body — sending
+    /// the body would desync the next response on a keep-alive connection.
+    pub fn to_bytes_head(&self, body_len: usize, content_type: &str) -> Vec<u8> {
+        // The head is a prefix of the full serialization (body bytes are
+        // appended last), so serialize with a placeholder body of the
+        // right length and truncate it away.
+        let mut raw = self.to_bytes(&vec![0u8; body_len], content_type);
+        raw.truncate(raw.len() - body_len);
+        raw
+    }
+
     /// Serializes only the response head for a streaming body.
     ///
     /// Deliberately omits `Content-Length`: an SSE stream has no knowable
@@ -415,6 +520,8 @@ impl Response {
             reason_phrase(self.status)
         );
         let _ = write!(raw, "Content-Type: {}\r\n", content_type);
+
+        self.write_default_security_headers(&mut raw, content_type);
 
         for (key, value) in &self.headers {
             if key.eq_ignore_ascii_case("content-type")

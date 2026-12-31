@@ -1,4 +1,4 @@
-use crate::gritadmin::auth::creds::{is_production, verify_admin_credentials};
+use crate::gritadmin::auth::creds::verify_admin_credentials;
 use crate::http::response::SameSite;
 use crate::http::response::{Cookie, HttpStatus};
 use crate::middleware::auth::get_session_store;
@@ -139,9 +139,8 @@ pub async fn handle_login_auth(ctx: RequestContext) -> Response {
     store.sessions.insert(new_sid.clone(), new_session);
 
     // Drop a secure signed cookie into the context jar matching the middleware identifier key
-    let prod = is_production();
     let session_cookie = Cookie::new("GASESSION_ID", &new_sid)
-        .set_secure(prod)
+        .set_secure(crate::core::env::cookies_secure())
         .set_same_site(SameSite::Lax);
 
     let response = Response::json(

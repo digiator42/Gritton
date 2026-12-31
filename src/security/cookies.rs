@@ -82,8 +82,10 @@ impl CookieJar {
         let mut tombstone = Cookie::new(name, "");
         tombstone.max_age = 0; // Tells browser to wipe it instantly
 
-        // FIX: Adjust safety restrictions so localhost HTTP can actually process the deletion!
-        tombstone.secure = is_production;
+        // Secure mirrors minting (cookies_secure), so localhost HTTP in
+        // development can still process the deletion while every other
+        // environment gets a Secure tombstone that actually replaces it.
+        tombstone.secure = crate::core::env::cookies_secure();
         tombstone.same_site = if is_production {
             SameSite::Strict
         } else {

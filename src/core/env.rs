@@ -27,6 +27,14 @@ pub fn initialize_env() {
     });
 }
 
+/// Whether framework-minted cookies (sessions, admin) should carry the
+/// `Secure` attribute. Secure by default: only an explicit development
+/// environment opts out, so a staging/production-like deployment that
+/// forgets `APP_ENV=production` does not silently downgrade its cookies.
+pub fn cookies_secure() -> bool {
+    get_env("APP_ENV", "development") != "development"
+}
+
 /// An environment variable getter with strict hierarchical system lookups and defaults.
 pub fn get_env(key: &str, default: &str) -> String {
     // Query process memory. std::env::var automatically checks BOTH:
