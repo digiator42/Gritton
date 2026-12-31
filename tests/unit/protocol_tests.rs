@@ -570,6 +570,59 @@ fn test_head_macro_registers_head_route() {
     ));
 }
 
+/// P1.5: `X-Forwarded-For` is honored only from trusted-proxy peers, and
+/// only when the first hop parses as an IP — otherwise the verified socket
+/// peer is the identity (rate-limit/blacklist/audit keying).
+#[test]
+fn test_resolve_client_ip_honors_xff_only_from_trusted_proxies() {
+    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+
+    fn ctx_with(peer: &str, trusted: Vec<(IpAddr, u8)>, xff: &str) -> RequestContext {
+        let mut ctx = RequestContext::new();
+        ctx.peer_addr = SocketAddr::new(peer.parse().unwrap(), 12345);
+        ctx.trusted_proxies = trusted;
+        ctx.req.headers.insert(
+            "x-forwarded-for".to_string(),
+            vec![UntrustedString::new(xff.to_string())],
+        );
+        ctx
+    }
+    let net10 = (IpAddr::V4(Ipv4Addr::new(10, 0, 0, 0)), 8);
+
+    // Untrusted peer: forged header ignored entirely.
+    let ctx = ctx_with("198.51.100.9", vec![], "203.0.113.66");
+    assert!(!ctx.is_trusted_proxy());
+    assert_eq!(ctx.resolve_client_ip(), "198.51.100.9");
+
+    // Trusted peer (inside 10.0.0.0/8): first valid hop wins.
+    let ctx = ctx_with("10.1.2.3", vec![net10], "203.0.113.66, 70.41.3.18");
+    assert!(ctx.is_trusted_proxy());
+    assert_eq!(ctx.resolve_client_ip(), "203.0.113.66");
+
+    // Trusted peer, garbage first hop: fall back to the verified peer —
+    // a non-IP token must never become an identity string.
+    let ctx = ctx_with("10.1.2.3", vec![net10], "not-an-ip, 203.0.113.66");
+    assert_eq!(ctx.resolve_client_ip(), "10.1.2.3");
+
+    // CIDR boundary: just outside the /8 is not trusted.
+    let ctx = ctx_with("11.0.0.1", vec![net10], "203.0.113.66");
+    assert!(!ctx.is_trusted_proxy());
+    assert_eq!(ctx.resolve_client_ip(), "11.0.0.1");
+}
+
+#[test]
+fn test_trusted_proxies_builder_parsing() {
+    let router = gritton::routing::Router::new().trusted_proxies([
+        "10.0.0.0/8",
+        "192.168.1.1",
+        "::1",
+        "not-an-ip",
+        "10.0.0.0/99", // prefix out of range for IPv4: dropped
+        "",
+    ]);
+    assert_eq!(router.trusted_proxies.len(), 3);
+}
+
 #[test]
 fn test_rejects_huge_content_length() {
     // Regression: h_end + 4 + content_length overflowed usize in parse().

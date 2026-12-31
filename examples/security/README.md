@@ -22,5 +22,5 @@ curl -i -H "X-Forwarded-For: 203.0.113.66" http://127.0.0.1:8080/abuse/ping
 - Middleware runs in registration order: blacklist → rate limit → CORS → session/CSRF.
 - `enable_csrf = true` is opt-in; public paths skip both auth and the CSRF guard.
 - Encode the value at output (`Sanitizer::encode`), not the whole document; `GritSanitizer` normalises whole payloads.
-- Limiter: 100 requests/minute per `resolve_client_ip()`. `X-Forwarded-For` is trusted blindly — strip it at the edge.
+- Limiter: 100 requests/minute per `resolve_client_ip()`. `X-Forwarded-For` is honored only when the peer is in `GRIT_TRUSTED_PROXIES` (or `Router::trusted_proxies`) — set it to your proxy's addresses when terminating TLS in front of the app.
 - No database: `default-features = false`.

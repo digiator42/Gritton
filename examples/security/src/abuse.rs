@@ -30,7 +30,10 @@ impl AbuseController {
         )
     }
 
-    // X-Forwarded-For is trusted blindly and shared by both middleware layers.
+    // X-Forwarded-For is honored only from trusted-proxy peers
+    // (`GRIT_TRUSTED_PROXIES` / `Router::trusted_proxies`); with none
+    // configured, `resolved_ip` stays the socket peer. Both middleware
+    // layers share `resolve_client_ip()`.
     #[get("/whoami")]
     pub async fn whoami(ctx: RequestContext) -> Response {
         Response::json(

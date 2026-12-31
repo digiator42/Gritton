@@ -24,6 +24,10 @@ pub struct RequestContext {
     pub req: Request,
     pub params: HashMap<String, UntrustedString>, // Dynamic route path params (e.g. /users/:id)
     pub peer_addr: SocketAddr,
+    /// Networks allowed to supply forwarded client identity
+    /// (`X-Forwarded-For`); copied from the router per request. Empty means
+    /// no peer is trusted — see `resolve_client_ip`.
+    pub trusted_proxies: Vec<(IpAddr, u8)>,
     pub headers: HashMap<String, Vec<UntrustedString>>, // Multi-value headers (client-sent values are tainted; see Request)
     pub claims: Option<Claims>,
     pub query: HashMap<String, Vec<UntrustedString>>, // Multi-value query params
@@ -60,6 +64,31 @@ impl std::ops::Deref for RequestContext {
     }
 }
 
+/// Whether `ip` falls inside the `network/prefix` subnet. IPv4-mapped IPv6
+/// addresses (`::ffff:a.b.c.d`, as socket peers often arrive) compare as
+/// their embedded IPv4.
+fn ip_in_subnet(ip: IpAddr, network: IpAddr, prefix: u8) -> bool {
+    fn bits(ip: IpAddr) -> (u128, u32) {
+        match ip {
+            IpAddr::V4(v4) => (u32::from(v4) as u128, 32),
+            IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+                Some(v4) => (u32::from(v4) as u128, 32),
+                None => (u128::from(v6), 128),
+            },
+        }
+    }
+    let (ip_val, ip_bits) = bits(ip);
+    let (net_val, net_bits) = bits(network);
+    if ip_bits != net_bits || u32::from(prefix) > ip_bits {
+        return false;
+    }
+    if prefix == 0 {
+        return true;
+    }
+    let shift = ip_bits - prefix as u32;
+    (ip_val >> shift) == (net_val >> shift)
+}
+
 impl RequestContext {
     /// Mutable access to the shared infrastructure, cloning the `Arc` first
     /// if it is currently shared (`Arc::make_mut`). Prefer building the
@@ -74,6 +103,7 @@ impl RequestContext {
             req: Request::new(),
             params: HashMap::new(),
             peer_addr: SocketAddr::new(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1)), 8080),
+            trusted_proxies: Vec::new(),
             headers: HashMap::new(),
             claims: None,
             query: HashMap::new(),
@@ -131,24 +161,43 @@ impl RequestContext {
         }
     }
 
-    /// Safely resolves the true client IP address while mitigating IP Spoofing risks
+    /// Whether the immediate peer is a configured trusted proxy
+    /// (`Router::trusted_proxies` / `GRIT_TRUSTED_PROXIES`). Only trusted
+    /// peers may supply forwarded client identity.
+    pub fn is_trusted_proxy(&self) -> bool {
+        let peer = self.peer_addr.ip();
+        self.trusted_proxies
+            .iter()
+            .any(|(net, prefix)| ip_in_subnet(peer, *net, *prefix))
+    }
+
+    /// Resolves the client IP for rate limiting, blacklists and audit logs.
+    ///
+    /// `X-Forwarded-For` is client-controlled text unless the immediate
+    /// peer is a trusted proxy, so it is honored **only** when
+    /// [`is_trusted_proxy`](Self::is_trusted_proxy) — and only when its
+    /// first hop actually parses as an IP. In every other case the
+    /// verified socket peer is the identity. Behind a TLS-terminating
+    /// proxy, configure `trusted_proxies` with that proxy's addresses;
+    /// a directly exposed app needs no configuration and cannot be spoofed
+    /// by a forged header.
     pub fn resolve_client_ip(&self) -> String {
-        // Look for X-Forwarded-For (injected by downstream edge networks/proxies)
-        if let Some(values) = self.req.headers.get("x-forwarded-for") {
-            if let Some(forwarded_header) = values.first() {
-                // X-Forwarded-For can look like: "203.0.113.195, 70.41.3.18, 150.172.238.178"
-                // The very first value on the left is the actual client identity.
-                if let Some(real_ip) = forwarded_header.as_str().split(',').next() {
-                    let trimmed_ip = real_ip.trim();
-                    if !trimmed_ip.is_empty() {
-                        return trimmed_ip.to_string();
+        if self.is_trusted_proxy() {
+            if let Some(values) = self.req.headers.get("x-forwarded-for") {
+                if let Some(forwarded_header) = values.first() {
+                    // X-Forwarded-For can look like: "203.0.113.195, 70.41.3.18, 150.172.238.178"
+                    // The very first value on the left is the actual client identity.
+                    if let Some(real_ip) = forwarded_header.as_str().split(',').next() {
+                        if let Ok(parsed) = real_ip.trim().parse::<IpAddr>() {
+                            return parsed.to_string();
+                        }
                     }
                 }
             }
         }
 
-        // If the header doesn't exist, use the verified physical socket connection IP
-        // We drop the port number (.ip()) so the token tracks the host computer
+        // The verified physical socket connection IP (port dropped so the
+        // identity tracks the host computer, not the ephemeral port).
         self.peer_addr.ip().to_string()
     }
 

@@ -26,7 +26,9 @@ and `ctx.json_body()` returns `UntrustedJson` (raw escapes: `as_value()`,
 allowed-cases table below — parse/encode/bind first. WebSocket handlers
 receive the framework-parsed typed message (`H::Message`), never raw frame
 bytes; MCP tool arguments are schema-validated by the engine before the
-handler runs.
+handler runs. `ctx.resolve_client_ip()` honors `X-Forwarded-For` only from
+peers in `trusted_proxies` (`Router::trusted_proxies` /
+`GRIT_TRUSTED_PROXIES`); never read the raw header for identity.
 
 **Forbidden by default:** calling `.as_str()` / `.to_string()` /
 `format!("{}", v)` on untrusted input and using the result in output,

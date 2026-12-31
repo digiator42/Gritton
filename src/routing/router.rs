@@ -33,6 +33,41 @@ pub struct Router {
     pub role_registry: HashMap<String, &'static str>,
     pub enable_lifecycle_logs: bool,
     pub secret_key: String,
+    /// Peer IPs/networks allowed to supply `X-Forwarded-For` (and similar
+    /// forwarded identity). Empty by default: forwarded headers are ignored
+    /// and the verified socket peer is the client identity. Set via
+    /// `GRIT_TRUSTED_PROXIES` (comma-separated IPs/CIDRs) or
+    /// [`Router::trusted_proxies`] when TLS/identity terminates at a proxy.
+    pub trusted_proxies: Vec<(std::net::IpAddr, u8)>,
+}
+
+/// Parses one trusted-proxy entry: a bare IP (`192.168.1.1`, `::1`) or a
+/// CIDR (`10.0.0.0/8`). Returns `(network, prefix_len)`; invalid entries
+/// (bad IP, bad/out-of-range prefix) yield `None` and are dropped.
+pub fn parse_trusted_proxy(entry: &str) -> Option<(std::net::IpAddr, u8)> {
+    let entry = entry.trim();
+    if entry.is_empty() {
+        return None;
+    }
+    match entry.split_once('/') {
+        Some((ip, prefix)) => {
+            let ip: std::net::IpAddr = ip.trim().parse().ok()?;
+            let prefix: u8 = prefix.trim().parse().ok()?;
+            let max = if ip.is_ipv4() { 32 } else { 128 };
+            (prefix <= max).then_some((ip, prefix))
+        }
+        None => {
+            let ip: std::net::IpAddr = entry.parse().ok()?;
+            let prefix = if ip.is_ipv4() { 32 } else { 128 };
+            Some((ip, prefix))
+        }
+    }
+}
+
+/// Parses a comma-separated trusted-proxy list (`GRIT_TRUSTED_PROXIES`),
+/// dropping entries [`parse_trusted_proxy`] rejects.
+pub fn parse_trusted_proxies(spec: &str) -> Vec<(std::net::IpAddr, u8)> {
+    spec.split(',').filter_map(parse_trusted_proxy).collect()
 }
 
 impl std::ops::Deref for Router {
@@ -75,6 +110,7 @@ impl Router {
             role_registry: HashMap::new(),
             enable_lifecycle_logs,
             secret_key,
+            trusted_proxies: parse_trusted_proxies(&get_env("GRIT_TRUSTED_PROXIES", "")),
         };
 
         #[cfg(feature = "events")]
@@ -103,6 +139,24 @@ impl Router {
 
     pub fn new() -> Self {
         Self::with_container_filter(None)
+    }
+
+    /// Sets the peer IPs/networks whose `X-Forwarded-For` is trusted for
+    /// client-identity resolution (rate limiting, blacklists, audit logs).
+    /// Entries are IPs or CIDRs (`"10.0.0.0/8"`, `"192.168.1.1"`, `"::1"`);
+    /// invalid entries are dropped. Replaces the `GRIT_TRUSTED_PROXIES`
+    /// environment default. Empty (the default) trusts nobody: the socket
+    /// peer is the identity, so a directly exposed app cannot be spoofed
+    /// via a forged header.
+    pub fn trusted_proxies(
+        mut self,
+        proxies: impl IntoIterator<Item = impl AsRef<str>>,
+    ) -> Self {
+        self.trusted_proxies = proxies
+            .into_iter()
+            .filter_map(|p| parse_trusted_proxy(p.as_ref()))
+            .collect();
+        self
     }
 
     /// Mutable access to the shared infrastructure, cloning the `Arc` first
