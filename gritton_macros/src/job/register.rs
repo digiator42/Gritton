@@ -7,7 +7,7 @@ use syn::{
     parse_macro_input, DeriveInput, Ident, ItemImpl, LitInt, LitStr, Token,
 };
 
-/// Parses parameters inside `#[job(name = "send_welcome_email", retries = 3)]`
+/// Parses parameters inside `#[job_handler(name = "send_welcome_email", retries = 3)]`
 #[derive(Default)]
 pub struct JobArgs {
     pub name: Option<String>,
@@ -47,7 +47,7 @@ impl Parse for JobArgs {
             } else {
                 return Err(syn::Error::new(
                     ident.span(),
-                    format!("Unknown argument `{}` for #[job]", ident),
+                    format!("Unknown argument `{}` for #[job_handler]", ident),
                 ));
             }
 
@@ -65,7 +65,7 @@ impl Parse for JobArgs {
     }
 }
 
-pub fn expand_job(attr: TokenStream, item: TokenStream) -> TokenStream {
+pub fn expand_job_handler(attr: TokenStream, item: TokenStream) -> TokenStream {
     let args = parse_macro_input!(attr as JobArgs);
     let input = parse_macro_input!(item as ItemImpl);
     let self_ty = &input.self_ty;
@@ -93,8 +93,8 @@ pub fn expand_job(attr: TokenStream, item: TokenStream) -> TokenStream {
                 #max_retries
             }
 
-            async fn perform(&self) -> Result<(), String> {
-                #self_ty::perform(self).await
+            async fn handle(&self) -> Result<(), String> {
+                #self_ty::handle(self).await
             }
         }
 
@@ -122,7 +122,7 @@ pub fn expand_job(attr: TokenStream, item: TokenStream) -> TokenStream {
                     Box::pin(async move {
                         let job: #self_ty = ::serde_json::from_slice(&bytes)
                             .map_err(|e| format!("Job payload deserialization error: {}", e))?;
-                        job.perform().await
+                        job.handle().await
                     })
                 },
             }

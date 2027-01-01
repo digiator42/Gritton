@@ -1,7 +1,7 @@
 use gritton::deps::async_trait;
 use gritton::http::Response;
 use gritton::GritJobExt;
-use gritton::{controller, job, routing::AppContext, GritJob};
+use gritton::{controller, job_handler, routing::AppContext, GritJob};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,9 +22,9 @@ pub struct GenerateReportJob3 {
     pub format: String,
 }
 
-#[job(retries = 5)]
+#[job_handler(retries = 5)]
 impl GenerateReportJob {
-    pub async fn perform(&self) -> Result<(), String> {
+    pub async fn handle(&self) -> Result<(), String> {
         println!(
             "Generating report template '{}' to {}",
             self.user_id, self.format
@@ -32,9 +32,9 @@ impl GenerateReportJob {
         Ok(())
     }
 }
-#[job(retries = 5)]
+#[job_handler(retries = 5)]
 impl GenerateReportJob2 {
-    pub async fn perform(&self) -> Result<(), String> {
+    pub async fn handle(&self) -> Result<(), String> {
         println!(
             "Generating report template '{}' to {}",
             self.user_id, self.format
@@ -42,9 +42,9 @@ impl GenerateReportJob2 {
         Ok(())
     }
 }
-#[job(retries = 5)]
+#[job_handler(retries = 5)]
 impl GenerateReportJob3 {
-    pub async fn perform(&self) -> Result<(), String> {
+    pub async fn handle(&self) -> Result<(), String> {
         println!(
             "Generating report template '{}' to {}",
             self.user_id, self.format

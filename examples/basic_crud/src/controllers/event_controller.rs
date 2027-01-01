@@ -1,7 +1,7 @@
 use gritton::deps::async_trait;
 use gritton::http::Response;
 use gritton::{
-    controller, core::event_bus::GritEventHandler, event, routing::AppContext, GritEvent,
+    controller, core::event_bus::GritEventHandler, event_handler, routing::AppContext, GritEvent,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -16,19 +16,19 @@ pub struct WelcomeEmailHandler;
 pub struct WelcomeEmailHandler2;
 pub struct WelcomeEmailHandler3;
 
-#[event]
+#[event_handler]
 impl WelcomeEmailHandler {
     pub async fn handle(&self, event: Arc<UserRegistered>) {
         println!("Sending email to: {}", event.email);
     }
 }
-#[event]
+#[event_handler]
 impl WelcomeEmailHandler2 {
     pub async fn handle(&self, event: Arc<UserRegistered>) {
         println!("Sending email to: {}", event.email);
     }
 }
-#[event]
+#[event_handler]
 impl WelcomeEmailHandler3 {
     pub async fn handle(&self, event: Arc<UserRegistered>) {
         println!("Sending email to: {}", event.email);

@@ -2,7 +2,7 @@ use proc_macro::TokenStream;
 use quote::quote;
 use syn::{DeriveInput, GenericArgument, ImplItem, ItemImpl, PathArguments, Type, TypePath};
 
-pub fn expand_event(input: ItemImpl) -> TokenStream {
+pub fn expand_event_handler(input: ItemImpl) -> TokenStream {
     let self_ty = &input.self_ty;
 
     // 1. Inspect the impl block to find the `handle` method and extract the event type

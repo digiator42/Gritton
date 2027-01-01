@@ -44,7 +44,7 @@ pub struct JobEnvelope {
 pub trait GritJob: Serialize + for<'de> Deserialize<'de> + Send + Sync {
     const NAME: &'static str;
 
-    async fn perform(&self) -> Result<(), String>;
+    async fn handle(&self) -> Result<(), String>;
 
     fn max_retries(&self) -> u32 {
         3

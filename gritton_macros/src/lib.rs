@@ -91,14 +91,14 @@ pub fn derive_grit_job(input: TokenStream) -> TokenStream {
 // ==========================================
 
 #[proc_macro_attribute]
-pub fn event(_attr: TokenStream, item: TokenStream) -> TokenStream {
+pub fn event_handler(_attr: TokenStream, item: TokenStream) -> TokenStream {
     let input = parse_macro_input!(item as ItemImpl);
-    event::register::expand_event(input).into()
+    event::register::expand_event_handler(input).into()
 }
 
 #[proc_macro_attribute]
-pub fn job(attr: TokenStream, item: TokenStream) -> TokenStream {
-    job::register::expand_job(attr, item)
+pub fn job_handler(attr: TokenStream, item: TokenStream) -> TokenStream {
+    job::register::expand_job_handler(attr, item)
 }
 
 #[proc_macro_attribute]

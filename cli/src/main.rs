@@ -655,7 +655,7 @@ pub struct {pascal} {{
 
 pub struct {pascal}Handler;
 
-#[event]
+#[event_handler]
 impl {pascal}Handler {{
     pub async fn handle(&self, event: Arc<{pascal}>) {{
         // Handle the event here (e.g., send email, emit notifications)
@@ -707,9 +707,9 @@ pub struct {pascal} {{
     pub payload: String,
 }}
 
-#[job(retries = 3)]
+#[job_handler(retries = 3)]
 impl {pascal} {{
-    pub async fn perform(&self) -> Result<(), String> {{
+    pub async fn handle(&self) -> Result<(), String> {{
         // Implement your background job logic here
         println!("Running job with payload: {{}}", self.payload);
         Ok(())

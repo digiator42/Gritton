@@ -1,6 +1,6 @@
 use crate::activity;
 use gritton::deps::serde::{Deserialize, Serialize};
-use gritton::event;
+use gritton::event_handler;
 use gritton::GritEvent;
 use std::sync::Arc;
 
@@ -13,7 +13,7 @@ pub struct OrderPlaced {
 
 pub struct ReceiptEmailer;
 
-#[event]
+#[event_handler]
 impl ReceiptEmailer {
     pub async fn handle(&self, event: Arc<OrderPlaced>) {
         activity::record(
@@ -28,7 +28,7 @@ impl ReceiptEmailer {
 
 pub struct LedgerAppender;
 
-#[event]
+#[event_handler]
 impl LedgerAppender {
     pub async fn handle(&self, event: Arc<OrderPlaced>) {
         activity::record(

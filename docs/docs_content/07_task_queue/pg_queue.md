@@ -168,9 +168,9 @@ pub struct ProcessInvoiceJob {
     pub amount: f64,
 }
 
-#[job(name = "process_invoice", retries = 3)]
+#[job_handler(name = "process_invoice", retries = 3)]
 impl ProcessInvoiceJob {
-    pub async fn perform(&self) -> Result<(), String> {
+    pub async fn handle(&self) -> Result<(), String> {
         println!(
             " [WORKER] Processing Invoice #{} for ${:.2} via PostgreSQL!",
             self.invoice_id, self.amount

@@ -31,11 +31,11 @@ pub use gritton_macros::catch;
 pub use gritton_macros::component;
 pub use gritton_macros::controller;
 #[cfg(feature = "events")]
-pub use gritton_macros::event;
+pub use gritton_macros::event_handler;
 #[cfg(feature = "aop")]
 pub use gritton_macros::intercept;
 #[cfg(feature = "jobs")]
-pub use gritton_macros::job;
+pub use gritton_macros::job_handler;
 pub use gritton_macros::launch;
 pub use gritton_macros::prebuilt;
 pub use gritton_macros::security_chain;

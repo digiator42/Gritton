@@ -130,9 +130,9 @@ pub struct SendEmailJob {
     pub template_id: String,
 }
 
-#[job(name = "send_email_job", retries = 3)]
+#[job_handler(name = "send_email_job", retries = 3)]
 impl SendEmailJob {
-    pub async fn perform(&self) -> Result<(), String> {
+    pub async fn handle(&self) -> Result<(), String> {
         println!(
             " [WORKER] Processing SendEmailJob via Redis! Sending '{}' to {}",
             self.template_id, self.recipient
@@ -153,7 +153,7 @@ impl EmailController {
             template_id: "welcome_onboarding".to_string(),
         };
 
-        // `#[job]` generates enqueue()/enqueue_in(delay); the active queue is
+        // `#[job_handler]` generates enqueue()/enqueue_in(delay); the active queue is
         // a task-local installed from `router.job_queue` (set in main.rs below).
         // Both return Result<String, String> with the job id.
         match job.enqueue_in(Duration::from_secs(5)).await {

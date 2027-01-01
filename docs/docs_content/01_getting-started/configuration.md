@@ -15,8 +15,8 @@ gritton = { version = "0.2", features = ["mcp", "events", "jobs", "orm", "sqlite
 | Feature | Enables |
 |---|---|
 | `mcp` | MCP server: `#[mcp_tool]` / `#[mcp_resource]` / `#[mcp_prompt]` over SSE, streamable HTTP and stdio |
-| `events` | Event bus, `#[event]` handlers, transactional event staging |
-| `jobs` | Background job queue: worker engine + cron scheduler, `#[job]` (pulls the `cron` crate) |
+| `events` | Event bus, `#[event_handler]` handlers, transactional event staging |
+| `jobs` | Background job queue: worker engine + cron scheduler, `#[job_handler]` (pulls the `cron` crate) |
 | `aop` | Declarative AOP: `#[intercept]` / `#[transactional]` (implies `orm`) |
 | `orm` | SeaORM data layer, query DSL, `#[derive(GritModel)]` / `GritRelation` |
 | `sqlite` / `postgres` / `mysql` | Database backend for `orm` (implies `orm`) |

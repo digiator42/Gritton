@@ -21,7 +21,7 @@
               +------------------------+   +--------------------+
 ```
 
-Neither `GritEvent`/`GritJob` nor their `#[event]`/`#[job]` attribute macros are
+Neither `GritEvent`/`GritJob` nor their `#[event_handler]`/`#[job_handler]` attribute macros are
 in the prelude. Import them explicitly:
 
 ```rust
@@ -29,7 +29,7 @@ use gritton::{event, job, GritEvent, GritJob};
 use serde::{Serialize, Deserialize};
 ```
 
-`Router::new()` discovers every `#[event]` handler and `#[job]` registration.
+`Router::new()` discovers every `#[event_handler]` handler and `#[job_handler]` registration.
 `ignite()` starts the worker pool and the cron scheduler automatically; there is
 nothing to mount.
 
@@ -55,7 +55,7 @@ pub struct UserRegisteredEvent {
 
 pub struct WelcomeEmailHandler;
 
-#[event]
+#[event_handler]
 impl WelcomeEmailHandler {
     pub async fn handle(&self, event: Arc<UserRegisteredEvent>) {
         println!("Sending email to: {}", event.email);
@@ -96,9 +96,9 @@ the HTTP response and need retries or delayed execution.
 
 ### Defining a Job
 
-Both macros are required: `#[derive(GritJob)]` plus `#[job]` on an inherent impl
-with `async fn perform(&self)`. The derive alone only adds a type-name helper;
-`#[job]` generates the `GritJob` trait impl and the compile-time registration.
+Both macros are required: `#[derive(GritJob)]` plus `#[job_handler]` on an inherent impl
+with `async fn handle(&self)`. The derive alone only adds a type-name helper;
+`#[job_handler]` generates the `GritJob` trait impl and the compile-time registration.
 
 ```rust
 use gritton::{job, GritJob};
@@ -110,9 +110,9 @@ pub struct CompressImageJob {
     pub target_resolution: String,
 }
 
-#[job(name = "compress_image", retries = 5)]
+#[job_handler(name = "compress_image", retries = 5)]
 impl CompressImageJob {
-    pub async fn perform(&self) -> Result<(), String> {
+    pub async fn handle(&self) -> Result<(), String> {
         // image_service::resize(&self.image_url, &self.target_resolution).await?;
         Ok(())
     }
@@ -121,7 +121,7 @@ impl CompressImageJob {
 
 ### Queueing a Job in a Controller
 
-`#[job]` generates inherent `enqueue()` and `enqueue_in(delay)` methods. Both
+`#[job_handler]` generates inherent `enqueue()` and `enqueue_in(delay)` methods. Both
 return `Result<String, String>` (the job id). Inside an HTTP handler the active
 queue is a task-local installed from `router.job_queue`, so no queue argument is
 needed. For an explicit backend use `GritJobExt::{enqueue_immediately,
@@ -163,9 +163,9 @@ fieldless unit structs.
 #[derive(Serialize, Deserialize, Default, GritJob)]
 pub struct PulseCheckJob;
 
-#[job(name = "pulse_check", cron = "0/5 * * * * *", retries = 1)]
+#[job_handler(name = "pulse_check", cron = "0/5 * * * * *", retries = 1)]
 impl PulseCheckJob {
-    pub async fn perform(&self) -> Result<(), String> {
+    pub async fn handle(&self) -> Result<(), String> {
         println!("[CRON PULSE] executed every 5 seconds");
         Ok(())
     }

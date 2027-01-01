@@ -14,8 +14,8 @@ curl -s localhost:8086/api/activity
 curl -X DELETE localhost:8086/api/activity
 ```
 
-- `src/events.rs`: `#[derive(GritEvent, Clone, Serialize, Deserialize)]` plus `#[event] impl ... { async fn handle(&self, event: Arc<OrderPlaced>) }`. `Router::new()` auto-discovers handlers; two handlers can subscribe to one event.
-- `src/jobs.rs`: `#[derive(GritJob)]` plus `#[job(name = "...", retries = N, cron = "...")] impl ... { async fn perform(&self) }`; enqueue with `enqueue()` or `enqueue_in(delay)`.
-- `SendInvoiceJob` publishes an event from `perform()`; `FlakyChargeJob` retries with backoff; `AlwaysFailsJob` exhausts its retries; `Heartbeat` ticks on `* * * * * *`.
+- `src/events.rs`: `#[derive(GritEvent, Clone, Serialize, Deserialize)]` plus `#[event_handler] impl ... { async fn handle(&self, event: Arc<OrderPlaced>) }`. `Router::new()` auto-discovers handlers; two handlers can subscribe to one event.
+- `src/jobs.rs`: `#[derive(GritJob)]` plus `#[job_handler(name = "...", retries = N, cron = "...")] impl ... { async fn handle(&self) }`; enqueue with `enqueue()` or `enqueue_in(delay)`.
+- `SendInvoiceJob` publishes an event from `handle()`; `FlakyChargeJob` retries with backoff; `AlwaysFailsJob` exhausts its retries; `Heartbeat` ticks on `* * * * * *`.
 - Job state must live outside the struct (a `static`), because each attempt deserializes a fresh job.
 - `src/activity.rs` is the log behind `GET /api/activity`; `DELETE /api/activity` clears it so one run is easy to watch.

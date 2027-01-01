@@ -4,8 +4,8 @@ use chrono::Utc;
 use gritton::core::aop::{BoxFuture, Interceptor, InvocationContext};
 use gritton::database::TxnRepository;
 use gritton::deps::async_trait;
-use gritton::{event, intercept, GritEvent};
-use gritton::{job, transactional, GritJob};
+use gritton::{event_handler, intercept, GritEvent};
+use gritton::{job_handler, transactional, GritJob};
 use gritton::{GritComponent, GritJobExt};
 use sea_orm::ActiveValue::Set;
 use sea_orm::EntityTrait;
@@ -20,7 +20,7 @@ pub struct UserRegisteredEvent {
 
 pub struct UserRegisteredHandler;
 
-#[event]
+#[event_handler]
 impl UserRegisteredHandler {
     pub async fn handle(&self, event: Arc<UserRegisteredEvent>) {
         println!(
@@ -37,9 +37,9 @@ pub struct UserRegisteredJob {
     pub email: String,
 }
 
-#[job]
+#[job_handler]
 impl UserRegisteredJob {
-    pub async fn perform(&self) -> Result<(), String> {
+    pub async fn handle(&self) -> Result<(), String> {
         println!(
             "🔥 [JOB FIRED!] User registered job dispatched for email {}",
             self.email
@@ -132,9 +132,9 @@ impl Interceptor for AuditLogger {
 #[derive(Serialize, Deserialize, Default)]
 pub struct PulseCheckJob;
 
-#[job(name = "pulse_check", cron = "0/5 * * * * *", retries = 1)]
+#[job_handler(name = "pulse_check", cron = "0/5 * * * * *", retries = 1)]
 impl PulseCheckJob {
-    pub async fn perform(&self) -> Result<(), String> {
+    pub async fn handle(&self) -> Result<(), String> {
         println!("⏱️ [CRON PULSE] Executed cron job every minute!");
         Ok(())
     }
