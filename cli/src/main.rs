@@ -240,12 +240,12 @@ pub struct ApiController;
 impl ApiController {
 
     #[get("/info")]
-    pub async fn system_info(_ctx: RequestContext) -> Response {
+    pub async fn system_info(_ctx: AppContext) -> Response {
         Response::ok("Gritton Engine Core Node Online.")
     }
 
     #[get("/health")]
-    pub async fn health_check(_ctx: RequestContext) -> Response {
+    pub async fn health_check(_ctx: AppContext) -> Response {
         Response::ok("OK")
     }
 }
@@ -289,7 +289,7 @@ mod services;
 mod security;
 
 #[get("/static/:*path")]
-async fn serve_static(ctx: RequestContext) -> Response {
+async fn serve_static(ctx: AppContext) -> Response {
     let path = ctx.params.get("*path").unwrap().as_str();
     Response::static_file(&format!("static/{}", path))
 }
@@ -315,7 +315,7 @@ mod services;
 mod security;
 
 #[get("/")]
-async fn index(_ctx: RequestContext) -> Response {
+async fn index(_ctx: AppContext) -> Response {
     Response::ok(Sanitizer::trust(
         "<h1>Gritton Operational</h1><p>Gritton application is successfully running.</p>",
     ))
@@ -396,35 +396,35 @@ pub struct {struct_name};
 impl {struct_name} {{
 
     #[get("/")]
-    pub async fn list(_ctx: RequestContext) -> Response {{
+    pub async fn list(_ctx: AppContext) -> Response {{
         Response::ok("List all {pascal}")
     }}
 
     #[post("/")]
-    pub async fn create(_ctx: RequestContext) -> Response {{
+    pub async fn create(_ctx: AppContext) -> Response {{
         Response::ok("Create new {pascal}")
     }}
 
     #[get("/:id")]
-    pub async fn show(ctx: RequestContext) -> Response {{
+    pub async fn show(ctx: AppContext) -> Response {{
         let id = ctx.params.get(":id").unwrap();
         Response::ok(format!("Showing {pascal} with id: {{}}", id))
     }}
 
     #[put("/:id")]
-    pub async fn update(ctx: RequestContext) -> Response {{
+    pub async fn update(ctx: AppContext) -> Response {{
         let id = ctx.params.get(":id").unwrap();
         Response::ok(format!("Updating {pascal} with id: {{}}", id))
     }}
 
     #[patch("/:id")]
-    pub async fn partial_update(ctx: RequestContext) -> Response {{
+    pub async fn partial_update(ctx: AppContext) -> Response {{
         let id = ctx.params.get(":id").unwrap();
         Response::ok(format!("Partially updating {pascal} with id: {{}}", id))
     }}
 
     #[delete("/:id")]
-    pub async fn delete(ctx: RequestContext) -> Response {{
+    pub async fn delete(ctx: AppContext) -> Response {{
         let id = ctx.params.get(":id").unwrap();
         Response::ok(format!("Deleting {pascal} with id: {{}}", id))
     }}
@@ -604,7 +604,7 @@ impl {pascal} {{
         {pascal} {{}}
     }}
 
-    pub async fn execute(&self, ctx: RequestContext) -> Response {{
+    pub async fn execute(&self, ctx: AppContext) -> Response {{
         Response::ok("Service {pascal} executed")
     }}
 }}
@@ -807,7 +807,7 @@ fn generate_catch(status: u16) {
 use gritton::prelude::*;
 
 #[catch(status = {status})]
-pub async fn handle_{status_lower}(ctx: RequestContext) -> Response {{
+pub async fn handle_{status_lower}(ctx: AppContext) -> Response {{
     Response::{resp_method}(format!("{{}}", "Custom error page for {status}"))
 }}
 "#,

@@ -7,7 +7,7 @@ use crate::mcp::protocol::{
 use crate::mcp::registry::registry;
 use crate::mcp::schema::validate;
 use crate::mcp::session::McpSession;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use serde_json::{json, Map, Value};
 use std::sync::Arc;
 use std::time::Instant;
@@ -21,7 +21,7 @@ pub struct McpCaller {
 }
 
 impl McpCaller {
-    fn from_ctx(ctx: &RequestContext, outcome: &McpAuthOutcome) -> Self {
+    fn from_ctx(ctx: &AppContext, outcome: &McpAuthOutcome) -> Self {
         let identity = outcome.identity();
         Self {
             subject: identity
@@ -98,7 +98,7 @@ impl McpEngine {
     /// Claims already present always win. Overwriting them would let an MCP
     /// credential silently outrank an authenticated session, and only a request
     /// with no identity of its own may be promoted this way.
-    fn adopt_bearer_identity(ctx: &mut RequestContext, auth: &McpAuthOutcome) {
+    fn adopt_bearer_identity(ctx: &mut AppContext, auth: &McpAuthOutcome) {
         if ctx.claims.is_some() || ctx.get_user_id().is_some() {
             return;
         }
@@ -127,7 +127,7 @@ impl McpEngine {
     /// `session` is `None` for stateless transports (stdio, and HTTP requests
     /// that arrive without a session id).
     pub async fn dispatch(
-        mut ctx: RequestContext,
+        mut ctx: AppContext,
         session: Option<Arc<McpSession>>,
         request: JsonRpcRequest,
     ) -> McpDispatch {
@@ -213,7 +213,7 @@ impl McpEngine {
     }
 
     async fn route(
-        ctx: &RequestContext,
+        ctx: &AppContext,
         session: Option<&McpSession>,
         caller: &McpCaller,
         request: &JsonRpcRequest,
@@ -239,7 +239,7 @@ impl McpEngine {
 
     /// The handshake: agree a protocol revision and advertise capabilities.
     fn initialize(
-        ctx: &RequestContext,
+        ctx: &AppContext,
         session: Option<&McpSession>,
         request: &JsonRpcRequest,
     ) -> Result<Value, McpError> {
@@ -298,7 +298,7 @@ impl McpEngine {
     }
 
     /// Discovery, filtered to what this caller is actually permitted to use.
-    fn list_tools(ctx: &RequestContext) -> Value {
+    fn list_tools(ctx: &AppContext) -> Value {
         let registry = registry();
         let visible = registry.visible_tool_names(ctx);
 
@@ -318,7 +318,7 @@ impl McpEngine {
 
     /// Execution: kill switch, then RBAC, then schema, then application code.
     async fn call_tool(
-        ctx: &RequestContext,
+        ctx: &AppContext,
         caller: &McpCaller,
         request: &JsonRpcRequest,
     ) -> Result<Value, McpError> {
@@ -417,7 +417,7 @@ impl McpEngine {
         }
     }
 
-    fn list_resources(ctx: &RequestContext) -> Value {
+    fn list_resources(ctx: &AppContext) -> Value {
         let resources: Vec<Value> = registry()
             .resources()
             .iter()
@@ -432,7 +432,7 @@ impl McpEngine {
     }
 
     async fn read_resource(
-        ctx: &RequestContext,
+        ctx: &AppContext,
         request: &JsonRpcRequest,
     ) -> Result<Value, McpError> {
         let uri = request
@@ -582,7 +582,7 @@ mod tests {
 
     #[test]
     fn a_verified_bearer_token_becomes_the_request_identity() {
-        let mut ctx = RequestContext::new();
+        let mut ctx = AppContext::new();
         assert!(ctx.claims.is_none());
 
         McpEngine::adopt_bearer_identity(
@@ -603,7 +603,7 @@ mod tests {
     #[test]
     fn an_existing_identity_is_never_overwritten() {
         // Claims from the framework's own middleware.
-        let mut with_claims = RequestContext::new();
+        let mut with_claims = AppContext::new();
         with_claims.claims = Some(crate::security::jwt::Claims::new(
             "session-user".to_string(),
             "Viewer".to_string(),
@@ -648,7 +648,7 @@ mod tests {
 
     #[test]
     fn a_bearer_token_without_a_role_grants_nothing() {
-        let mut ctx = RequestContext::new();
+        let mut ctx = AppContext::new();
 
         McpEngine::adopt_bearer_identity(
             &mut ctx,
@@ -665,7 +665,7 @@ mod tests {
     #[test]
     fn a_session_or_anonymous_identity_is_not_adopted_as_a_bearer_token() {
         for source in [IdentitySource::SessionCookie, IdentitySource::Anonymous] {
-            let mut ctx = RequestContext::new();
+            let mut ctx = AppContext::new();
             McpEngine::adopt_bearer_identity(
                 &mut ctx,
                 &bearer_outcome("someone", Some("Admin"), source.clone()),
@@ -674,8 +674,8 @@ mod tests {
         }
     }
 
-    fn ctx_as(role: &str) -> RequestContext {
-        let mut ctx = RequestContext::new();
+    fn ctx_as(role: &str) -> AppContext {
+        let mut ctx = AppContext::new();
         let session = crate::security::session::Session {
             id: uuid::Uuid::new_v4().to_string(),
             data: [

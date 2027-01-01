@@ -248,7 +248,7 @@ Defaults are a JSON `401 Unauthorized` and a JSON `403 Forbidden`. Both support
 impl SecurityFilter for TenantFilter {
     fn name(&self) -> &'static str { "tenant" }
 
-    async fn on_request(&self, ctx: &mut RequestContext) -> FilterResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> FilterResult {
         match ctx.header("x-tenant") {
             Some(id) if self.known(id) => {
                 ctx.set_session_data("tenant", id);
@@ -258,7 +258,7 @@ impl SecurityFilter for TenantFilter {
         }
     }
 
-    async fn on_response(&self, _ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, _ctx: &AppContext, res: &mut Response) {
         res.headers.push(("vary".into(), "x-tenant".into()));
     }
 }

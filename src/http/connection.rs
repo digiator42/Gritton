@@ -10,10 +10,10 @@ use crate::{
     middleware::MiddlewareResult,
     routing::{
         websocket::{has_ws_route, match_ws_route, SUPPORTED_WS_VERSION},
-        RequestContext, Router, RoutingResult,
+        AppContext, Router, RoutingResult,
     },
     security::{
-        cookies::CookieJar, errors::ShieldError, filter_chain::SecurityChainResult, xss::Sanitizer,
+        cookies::CookieJar, errors::GritError, filter_chain::SecurityChainResult, xss::Sanitizer,
     },
     warn,
 };
@@ -49,7 +49,7 @@ struct PipelineRuns {
 
 async fn finalize_response(
     router: &Router,
-    ctx: &RequestContext,
+    ctx: &AppContext,
     response: Response,
     request_header_names: &std::collections::HashSet<String>,
     jar: &Arc<Mutex<CookieJar>>,
@@ -189,7 +189,7 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
             let request_header_names: std::collections::HashSet<String> =
                 req.headers.keys().map(|k| k.to_lowercase()).collect();
 
-            let mut ctx = RequestContext {
+            let mut ctx = AppContext {
                 infra: router.infra.clone(),
                 params,
                 headers: req.headers.clone(),
@@ -460,14 +460,14 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
                     }
                     RoutingResult::NotFound => {
                         if let Some(err_handler) = error_handler_ptr {
-                            err_handler(ctx, ShieldError::NotFound).await
+                            err_handler(ctx, GritError::NotFound).await
                         } else {
                             Response::new(404, Sanitizer::trust("<h1>404 Not Found</h1>"))
                         }
                     }
                     RoutingResult::MethodNotAllowed => {
                         let mut res = if let Some(err_handler) = error_handler_ptr {
-                            err_handler(ctx, ShieldError::MethodNotAllowed).await
+                            err_handler(ctx, GritError::MethodNotAllowed).await
                         } else {
                             Response::new(405, Sanitizer::trust("<h1>405 Method Not Allowed</h1>"))
                         };

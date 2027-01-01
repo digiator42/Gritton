@@ -39,7 +39,7 @@ impl TestController {
 
 // #[get("/api/orders/checkout2")]
 // pub async fn checkout(
-//     ctx: RequestContext,
+//     ctx: AppContext,
 //     payment: Arc<PaymentService>, // <-- Automatically Injected!
 // ) -> Response {
 //     // let order_payload = ctx.json_body().await.unwrap();

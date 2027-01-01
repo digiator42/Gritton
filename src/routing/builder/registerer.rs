@@ -61,7 +61,7 @@ impl Router {
             if is_last && (segment == "**" || segment == ":*") {
                 // Trailing catch-all, mirroring PathPattern: matches zero or
                 // more remaining segments. The remainder is captured under
-                // CATCH_ALL_PARAM ("*") — see RequestContext::catch_all().
+                // CATCH_ALL_PARAM ("*") — see AppContext::catch_all().
                 // (Bare ":*" is the historical alias; ":*name" is rejected
                 // above.)
                 let node = current.children.entry("**".to_string()).or_default();

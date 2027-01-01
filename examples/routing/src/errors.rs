@@ -4,7 +4,7 @@ use gritton::prelude::*;
 use serde_json::json;
 
 #[catch(status = 404)]
-pub async fn not_found(ctx: RequestContext) -> Response {
+pub async fn not_found(ctx: AppContext) -> Response {
     Response::json(
         HttpStatus::NotFound,
         &json!({
@@ -17,7 +17,7 @@ pub async fn not_found(ctx: RequestContext) -> Response {
 }
 
 #[catch(status = 405)]
-pub async fn method_not_allowed(ctx: RequestContext) -> Response {
+pub async fn method_not_allowed(ctx: AppContext) -> Response {
     Response::json(
         HttpStatus::MethodNotAllowed,
         &json!({

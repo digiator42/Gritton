@@ -1,5 +1,5 @@
 use gritton::mcp_tool;
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -8,7 +8,7 @@ use serde_json::Value;
     service = "Platform",
     description = "Version and health of this MCP server"
 )]
-pub async fn server_status(_ctx: &RequestContext, _args: Value) -> Result<Value, String> {
+pub async fn server_status(_ctx: &AppContext, _args: Value) -> Result<Value, String> {
     Ok(serde_json::json!({
         "framework": "Gritton",
         "version": env!("CARGO_PKG_VERSION"),
@@ -38,7 +38,7 @@ pub struct SearchArgs {
     required_role = "Operator"
 )]
 pub async fn search_incidents(
-    ctx: &RequestContext,
+    ctx: &AppContext,
     args: SearchArgs,
 ) -> Result<Value, String> {
     let limit = args.limit.clamp(1, 100);
@@ -64,7 +64,7 @@ pub async fn search_incidents(
     }"#,
     required_role = "Admin"
 )]
-pub async fn run_query(ctx: &RequestContext, args: Value) -> Result<Value, String> {
+pub async fn run_query(ctx: &AppContext, args: Value) -> Result<Value, String> {
     let sql = args
         .get("sql")
         .and_then(Value::as_str)
@@ -97,7 +97,7 @@ pub async fn run_query(ctx: &RequestContext, args: Value) -> Result<Value, Strin
     }"#,
     required_role = "Admin"
 )]
-pub async fn delete_incident(_ctx: &RequestContext, args: Value) -> Result<Value, String> {
+pub async fn delete_incident(_ctx: &AppContext, args: Value) -> Result<Value, String> {
     let id = args
         .get("id")
         .and_then(Value::as_str)
@@ -121,7 +121,7 @@ pub async fn delete_incident(_ctx: &RequestContext, args: Value) -> Result<Value
     required_role = "Operator"
 )]
 pub async fn acknowledge_incident(
-    _ctx: &RequestContext,
+    _ctx: &AppContext,
     args: Value,
 ) -> Result<Value, String> {
     let id = args

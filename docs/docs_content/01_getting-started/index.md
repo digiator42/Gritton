@@ -29,7 +29,7 @@ Create your first handler in src/main.rs:
 use gritton::prelude::*;
 
 #[get("/")]
-async fn hello(ctx: RequestContext) -> &'static str {
+async fn hello(ctx: AppContext) -> &'static str {
     "Hello, Gritton!"
 }
 

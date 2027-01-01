@@ -14,13 +14,13 @@ use crate::http::response::{HttpStatus, Response};
 use crate::mcp::audit::audit;
 use crate::mcp::protocol::McpError;
 use crate::mcp::registry::registry;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 
 /// Where a capability manager toggle posts to.
 pub const TOGGLE_PATH: &str = "/admin/mcp/api/toggle";
 
 /// Read a single form field as a plain string.
-fn field(ctx: &RequestContext, key: &str) -> Option<String> {
+fn field(ctx: &AppContext, key: &str) -> Option<String> {
     ctx.form
         .fields
         .get(key)
@@ -59,7 +59,7 @@ fn stat_card(label: &str, value: String, tone: &'static str) -> Markup {
 
 /// The JSON snapshot behind the page. Kept separate so monitoring and scripted
 /// checks do not have to scrape HTML.
-pub async fn admin_mcp_api_handler(_ctx: RequestContext) -> Response {
+pub async fn admin_mcp_api_handler(_ctx: AppContext) -> Response {
     let reg = registry();
     let rows = reg.admin_rows();
     let stats = audit().stats();
@@ -92,7 +92,7 @@ pub async fn admin_mcp_api_handler(_ctx: RequestContext) -> Response {
 }
 
 /// Flip one tool's kill switch.
-pub async fn admin_mcp_toggle_handler(ctx: RequestContext) -> Response {
+pub async fn admin_mcp_toggle_handler(ctx: AppContext) -> Response {
     let name = match field(&ctx, "name") {
         Some(name) if !name.trim().is_empty() => name.trim().to_string(),
         _ => {
@@ -351,7 +351,7 @@ fn render_audit_tail() -> Markup {
 }
 
 /// The capability manager page.
-pub async fn admin_mcp_page_handler(ctx: RequestContext) -> Response {
+pub async fn admin_mcp_page_handler(ctx: AppContext) -> Response {
     let reg = registry();
     let stats = audit().stats();
     let is_htmx = ctx
@@ -436,8 +436,8 @@ mod tests {
         assert_ne!(outcome_colour(""), "text-emerald-400");
     }
 
-    fn ctx_with_form(fields: &[(&str, &str)]) -> RequestContext {
-        let mut ctx = RequestContext::new();
+    fn ctx_with_form(fields: &[(&str, &str)]) -> AppContext {
+        let mut ctx = AppContext::new();
         for (key, value) in fields {
             ctx.form.fields.insert(
                 (*key).to_string(),

@@ -1,5 +1,5 @@
 use gritton::prelude::*;
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 use gritton::routing::websocket::{WsError, WsSink};
 
 use dashmap::DashMap;
@@ -90,13 +90,13 @@ fn start_broadcast_listener() {
 ws_handler!(
     EchoHandler,
     message = ChatMessage,
-    on_connect = |ctx: &RequestContext, ws: &WsSink| {
+    on_connect = |ctx: &AppContext, ws: &WsSink| {
         info!("[WS] echo connection from {}", ctx.peer_addr);
         register_conn("echo", ws);
         start_broadcast_listener();
         async {}
     },
-    on_message = |msg: ChatMessage, ctx: &RequestContext, ws: WsSink| {
+    on_message = |msg: ChatMessage, ctx: &AppContext, ws: WsSink| {
         let peer = ctx.peer_addr;
         let tx = get_broadcast();
         Box::pin(async move {
@@ -116,12 +116,12 @@ ws_handler!(
             });
         })
     },
-    on_close = |ctx: &RequestContext, ws: &WsSink| {
+    on_close = |ctx: &AppContext, ws: &WsSink| {
         info!("[WS] echo closed: {}", ctx.peer_addr);
         unregister_conn("echo", ws.id());
         async {}
     },
-    on_error = |err: WsError, ctx: &RequestContext, ws: &WsSink| {
+    on_error = |err: WsError, ctx: &AppContext, ws: &WsSink| {
         error!("[WS] echo error for {} (conn {}): {}", ctx.peer_addr, ws.id(), err);
         async {}
     },
@@ -130,13 +130,13 @@ ws_handler!(
 ws_handler!(
     BroadcastHandler,
     message = ChatMessage,
-    on_connect = |ctx: &RequestContext, ws: &WsSink| {
+    on_connect = |ctx: &AppContext, ws: &WsSink| {
         info!("[WS] broadcast connection from {}", ctx.peer_addr);
         register_conn("broadcast", ws);
         start_broadcast_listener();
         async {}
     },
-    on_message = |msg: ChatMessage, _ctx: &RequestContext, ws: WsSink| {
+    on_message = |msg: ChatMessage, _ctx: &AppContext, ws: WsSink| {
         let tx = get_broadcast();
         Box::pin(async move {
             let origin = ws.id();
@@ -153,7 +153,7 @@ ws_handler!(
             });
         })
     },
-    on_close = |ctx: &RequestContext, ws: &WsSink| {
+    on_close = |ctx: &AppContext, ws: &WsSink| {
         info!("[WS] broadcast closed: {}", ctx.peer_addr);
         unregister_conn("broadcast", ws.id());
         async {}
@@ -163,7 +163,7 @@ ws_handler!(
 ws_handler!(
     RoomHandler,
     message = ChatMessage,
-    on_connect = |ctx: &RequestContext, ws: &WsSink| {
+    on_connect = |ctx: &AppContext, ws: &WsSink| {
         let room = ctx
             .ws_param("room")
             .map(|s| s.to_string())
@@ -173,7 +173,7 @@ ws_handler!(
         start_broadcast_listener();
         async {}
     },
-    on_message = |msg: ChatMessage, ctx: &RequestContext, ws: WsSink| {
+    on_message = |msg: ChatMessage, ctx: &AppContext, ws: WsSink| {
         let room = ctx
             .ws_param("room")
             .map(|s| s.to_string())
@@ -199,7 +199,7 @@ ws_handler!(
             );
         })
     },
-    on_close = |ctx: &RequestContext, ws: &WsSink| {
+    on_close = |ctx: &AppContext, ws: &WsSink| {
         let room = ctx
             .ws_param("room")
             .map(|s| s.to_string())

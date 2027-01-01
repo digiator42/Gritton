@@ -146,7 +146,7 @@ mod audit {
 
 mod auth {
     use gritton::mcp::auth::{authenticate, verify_authorization, IdentitySource};
-    use gritton::routing::RequestContext;
+    use gritton::routing::AppContext;
     use gritton::security::jwt::{Claims, JwtHandler};
 
     const SECRET: &str = "gritton-mcp-unit-test-secret";
@@ -200,7 +200,7 @@ mod auth {
 
     #[test]
     fn anonymous_is_allowed_when_auth_is_optional() {
-        let outcome = authenticate(&RequestContext::new());
+        let outcome = authenticate(&AppContext::new());
         assert!(outcome.is_allowed());
         let identity = outcome.identity().unwrap();
         assert_eq!(identity.source, IdentitySource::Anonymous);
@@ -209,7 +209,7 @@ mod auth {
 
     #[test]
     fn a_bad_bearer_header_on_a_context_is_rejected() {
-        let mut ctx = RequestContext::new();
+        let mut ctx = AppContext::new();
         ctx.headers.insert(
             "authorization".to_string(),
             vec![gritton::security::xss::UntrustedString::new(
@@ -225,7 +225,7 @@ mod auth {
 
     #[test]
     fn empty_authorization_header_falls_through_to_anonymous() {
-        let mut ctx = RequestContext::new();
+        let mut ctx = AppContext::new();
         ctx.headers.insert(
             "authorization".to_string(),
             vec![gritton::security::xss::UntrustedString::new(
@@ -243,7 +243,7 @@ mod engine {
     use gritton::mcp::registry::registry;
     use gritton::mcp::schema::McpToolSchema;
     use gritton::mcp::tool::McpTool;
-    use gritton::routing::RequestContext;
+    use gritton::routing::AppContext;
     use async_trait::async_trait;
     use serde_json::{json, Value};
     use std::sync::{Arc, Mutex};
@@ -260,7 +260,7 @@ mod engine {
             self.schema.clone()
         }
 
-        async fn execute(&self, args: Value, _ctx: &RequestContext) -> Result<Value, String> {
+        async fn execute(&self, args: Value, _ctx: &AppContext) -> Result<Value, String> {
             Ok(json!({ "received": args }))
         }
     }
@@ -292,8 +292,8 @@ mod engine {
         name
     }
 
-    fn ctx_as(role: &str) -> RequestContext {
-        let mut ctx = RequestContext::new();
+    fn ctx_as(role: &str) -> AppContext {
+        let mut ctx = AppContext::new();
         let session = gritton::security::session::Session {
             id: uuid::Uuid::new_v4().to_string(),
             data: [
@@ -321,7 +321,7 @@ mod engine {
     #[tokio::test]
     async fn initialize_reports_server_identity_and_capabilities() {
         let response = McpEngine::dispatch(
-            RequestContext::new(),
+            AppContext::new(),
             None,
             request("initialize", json!({ "protocolVersion": PROTOCOL_VERSION })),
         )
@@ -336,7 +336,7 @@ mod engine {
     #[tokio::test]
     async fn initialize_refuses_an_unsupported_protocol_revision() {
         let response = McpEngine::dispatch(
-            RequestContext::new(),
+            AppContext::new(),
             None,
             request("initialize", json!({ "protocolVersion": "1999-01-01" })),
         )
@@ -350,7 +350,7 @@ mod engine {
     #[tokio::test]
     async fn unknown_methods_are_rejected() {
         let response = McpEngine::dispatch(
-            RequestContext::new(),
+            AppContext::new(),
             None,
             request("tools/teleport", json!({})),
         )
@@ -364,7 +364,7 @@ mod engine {
         let mut notif = request("notifications/initialized", json!({}));
         notif.id = None;
 
-        let dispatch = McpEngine::dispatch(RequestContext::new(), None, notif).await;
+        let dispatch = McpEngine::dispatch(AppContext::new(), None, notif).await;
         assert!(dispatch.response.is_none());
     }
 
@@ -479,7 +479,7 @@ mod engine {
 
     #[tokio::test]
     async fn a_rejected_bearer_token_never_becomes_anonymous() {
-        let mut ctx = RequestContext::new();
+        let mut ctx = AppContext::new();
         ctx.headers.insert(
             "authorization".to_string(),
             vec![gritton::security::xss::UntrustedString::new(
@@ -601,7 +601,7 @@ mod registry {
     use gritton::mcp::registry::McpRegistry;
     use gritton::mcp::schema::{empty_object_schema, McpToolSchema};
     use gritton::mcp::tool::McpTool;
-    use gritton::routing::RequestContext;
+    use gritton::routing::AppContext;
     use async_trait::async_trait;
     use serde_json::Value;
     use std::sync::{Arc, Mutex};
@@ -620,13 +620,13 @@ mod registry {
             }
         }
 
-        async fn execute(&self, _args: Value, _ctx: &RequestContext) -> Result<Value, String> {
+        async fn execute(&self, _args: Value, _ctx: &AppContext) -> Result<Value, String> {
             Ok(serde_json::json!({ "pong": true }))
         }
     }
 
-    fn ctx_with_role(role: &str) -> RequestContext {
-        let mut ctx = RequestContext::new();
+    fn ctx_with_role(role: &str) -> AppContext {
+        let mut ctx = AppContext::new();
         ctx.infra_mut().role_inheritance = Arc::new(
             [(role.to_string(), vec!["Sub".to_string()])]
                 .into_iter()
@@ -698,7 +698,7 @@ mod registry {
         registry.register_tool(Arc::new(Ping { role: None }));
 
         let slot = registry.tool("ping_tool").unwrap();
-        let ctx = RequestContext::new();
+        let ctx = AppContext::new();
 
         slot.invoke(ctx.clone(), serde_json::json!({}))
             .await
@@ -1008,7 +1008,7 @@ mod stdio {
 mod tool {
     use gritton::mcp::schema::{empty_object_schema, validate, McpToolSchema};
     use gritton::mcp::tool::McpTool;
-    use gritton::routing::RequestContext;
+    use gritton::routing::AppContext;
     use async_trait::async_trait;
     use serde_json::Value;
 
@@ -1020,7 +1020,7 @@ mod tool {
             McpToolSchema::new("echo", "Echoes its input", empty_object_schema())
         }
 
-        async fn execute(&self, args: Value, _ctx: &RequestContext) -> Result<Value, String> {
+        async fn execute(&self, args: Value, _ctx: &AppContext) -> Result<Value, String> {
             Ok(args)
         }
     }
@@ -1033,7 +1033,7 @@ mod tool {
         let checked = validate(&schema.input_schema, &serde_json::json!({ "a": 1 }));
         assert!(checked.is_valid());
 
-        let out = tool.execute(checked.value, &RequestContext::new()).await;
+        let out = tool.execute(checked.value, &AppContext::new()).await;
         assert_eq!(out.unwrap(), serde_json::json!({ "a": 1 }));
     }
 }

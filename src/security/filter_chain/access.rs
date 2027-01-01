@@ -1,5 +1,5 @@
 use crate::routing::matcher::RequestMatcher;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use std::sync::Arc;
 
 /// The result of evaluating one authorization rule.
@@ -32,7 +32,7 @@ pub enum AccessRule {
     /// A principal satisfying every listed role.
     HasAllRoles(Vec<String>),
     /// Arbitrary logic. Return [`AccessDecision`] to control the response.
-    Custom(Arc<dyn Fn(&RequestContext) -> AccessDecision + Send + Sync>),
+    Custom(Arc<dyn Fn(&AppContext) -> AccessDecision + Send + Sync>),
 }
 
 impl AccessRule {
@@ -70,12 +70,12 @@ impl AccessRule {
 
     pub fn custom<F>(predicate: F) -> Self
     where
-        F: Fn(&RequestContext) -> AccessDecision + Send + Sync + 'static,
+        F: Fn(&AppContext) -> AccessDecision + Send + Sync + 'static,
     {
         Self::Custom(Arc::new(predicate))
     }
 
-    pub fn evaluate(&self, ctx: &RequestContext) -> AccessDecision {
+    pub fn evaluate(&self, ctx: &AppContext) -> AccessDecision {
         match self {
             AccessRule::PermitAll => AccessDecision::Grant,
             AccessRule::DenyAll => AccessDecision::Deny,
@@ -136,10 +136,10 @@ impl AuthorizationRule {
 
 /// True for either authentication mechanism the framework understands.
 ///
-/// `RequestContext::is_user_authenticated` only inspects the session, which is
+/// `AppContext::is_user_authenticated` only inspects the session, which is
 /// correct for cookie flows but would reject a valid bearer token. Authorization
 /// rules need the union of both.
-pub fn is_authenticated(ctx: &RequestContext) -> bool {
+pub fn is_authenticated(ctx: &AppContext) -> bool {
     if ctx.claims.is_some() {
         return true;
     }

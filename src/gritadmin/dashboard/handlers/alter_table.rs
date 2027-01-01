@@ -57,7 +57,7 @@ pub async fn handle_append_table_column(
 }
 
 // POST /admin/api/alter-table/:table_slug/add-column
-pub async fn alter_table_add_column_handler(ctx: RequestContext) -> Response {
+pub async fn alter_table_add_column_handler(ctx: AppContext) -> Response {
     let table_slug = ctx.params.get("table_slug").unwrap().as_str();
 
     let col_name = ctx

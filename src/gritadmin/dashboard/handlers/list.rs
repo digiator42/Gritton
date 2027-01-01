@@ -11,7 +11,7 @@ use sea_orm::{EntityTrait, PaginatorTrait, QueryOrder};
 use std::collections::HashMap;
 
 /// Generic dashboard view runner for listing data rows and handling infinite scrolls.
-pub async fn handle_list<R>(ctx: RequestContext, repo: R, table_slug: &'static str) -> Response
+pub async fn handle_list<R>(ctx: AppContext, repo: R, table_slug: &'static str) -> Response
 where
     R: GritRepository + Send + Sync + 'static,
     <R as GritRepository>::Model: Sync + Send,

@@ -17,7 +17,7 @@ pub struct ApiGuard;
 
 #[async_trait]
 impl Middleware for ApiGuard {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         if ctx.req.path.starts_with("/api/")
             && matches!(
                 ctx.req.method,
@@ -35,7 +35,7 @@ impl Middleware for ApiGuard {
         MiddlewareResult::Next(None)
     }
 
-    async fn on_response(&self, _ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, _ctx: &AppContext, res: &mut Response) {
         res.headers.push(("x-powered-by".to_string(), "formforge".to_string()));
     }
 }
@@ -45,7 +45,7 @@ pub struct StatsHook;
 
 #[async_trait]
 impl AfterRequestHook for StatsHook {
-    async fn call(&self, ctx: &RequestContext, status: u16, _duration: Duration) {
+    async fn call(&self, ctx: &AppContext, status: u16, _duration: Duration) {
         let path = ctx.req.path.clone();
         let is_success = status == 200 && path.starts_with("/api/answers/");
         if let Ok(mut store) = store::store().lock() {
@@ -60,7 +60,7 @@ impl AfterRequestHook for StatsHook {
 }
 
 #[get("/")]
-pub async fn home(ctx: RequestContext) -> Response {
+pub async fn home(ctx: AppContext) -> Response {
     let forms = store::list_forms();
     render!(ctx, "FormForge", html! {
         h1 { "Multi-step forms with conditional validation" }
@@ -87,7 +87,7 @@ pub async fn home(ctx: RequestContext) -> Response {
 }
 
 #[get("/new")]
-pub async fn builder_page(ctx: RequestContext) -> Response {
+pub async fn builder_page(ctx: AppContext) -> Response {
     render!(ctx, "FormForge · Builder", html! {
         h1 { "Build a multi-step form" }
         p.muted {
@@ -110,7 +110,7 @@ pub async fn builder_page(ctx: RequestContext) -> Response {
 }
 
 #[get("/f/:slug")]
-pub async fn form_page(ctx: RequestContext) -> Response {
+pub async fn form_page(ctx: AppContext) -> Response {
     render!(ctx, "FormForge", html! {
         h1 id="ftitle" { "Loading…" }
         p.muted id="fprog" {}
@@ -123,7 +123,7 @@ pub async fn form_page(ctx: RequestContext) -> Response {
 }
 
 #[get("/stats")]
-pub async fn stats_page(ctx: RequestContext) -> Response {
+pub async fn stats_page(ctx: AppContext) -> Response {
     let (total_requests, total_completed, top) = {
         let shared = store::store();
         let store = shared.lock().unwrap();
@@ -156,7 +156,7 @@ pub async fn stats_page(ctx: RequestContext) -> Response {
 
 /// Flips the `theme` cookie and redirects back to the referring same-origin page.
 #[get("/theme/toggle")]
-pub async fn theme_toggle(ctx: RequestContext) -> Response {
+pub async fn theme_toggle(ctx: AppContext) -> Response {
     let next = if ctx.get_cookie("theme").as_deref() == Some("night") {
         "light"
     } else {
@@ -189,7 +189,7 @@ fn same_origin_path(referer: &str, host: &str) -> Option<String> {
 }
 
 #[get("/api/forms")]
-pub async fn api_list_forms(ctx: RequestContext) -> Response {
+pub async fn api_list_forms(ctx: AppContext) -> Response {
     let _ = ctx;
     let list: Vec<Value> = store::list_forms()
         .into_iter()
@@ -207,7 +207,7 @@ pub async fn api_list_forms(ctx: RequestContext) -> Response {
 }
 
 #[get("/api/forms/:slug")]
-pub async fn api_get_form(ctx: RequestContext) -> Response {
+pub async fn api_get_form(ctx: AppContext) -> Response {
     let slug = ctx.param("slug").unwrap_or("").to_string();
     match store::get_form(&slug) {
         Some(def) => Response::json(HttpStatus::Ok, &def),
@@ -216,7 +216,7 @@ pub async fn api_get_form(ctx: RequestContext) -> Response {
 }
 
 #[post("/api/forms")]
-pub async fn api_create_form(ctx: RequestContext) -> Response {
+pub async fn api_create_form(ctx: AppContext) -> Response {
     let Some(body) = ctx.json_body().await else {
         return Response::json_bad_request(&json!({ "error": "Invalid JSON body" }));
     };
@@ -240,7 +240,7 @@ struct StepSubmit {
 }
 
 #[post("/api/answers/:slug")]
-pub async fn api_submit_step(ctx: RequestContext) -> Response {
+pub async fn api_submit_step(ctx: AppContext) -> Response {
     let slug = ctx.param("slug").unwrap_or("").to_string();
     let Some(def) = store::get_form(&slug) else {
         return Response::json_not_found(&json!({ "error": "no such form" }));

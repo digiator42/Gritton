@@ -1,10 +1,10 @@
 use crate::http::form::FormData;
 use crate::http::request::Request;
 use crate::http::response::{Cookie, SameSite};
-use crate::routing::infra::Infra;
-use crate::routing::ShieldResult;
+use crate::routing::infra_context::InfraContext;
+use crate::routing::GritResult;
 use crate::security::cookies::CookieJar;
-use crate::security::errors::ShieldError;
+use crate::security::errors::GritError;
 use crate::security::jwt::Claims;
 use crate::security::sanitizer::GritSanitizable;
 use crate::security::session::{Session, SessionStore};
@@ -15,12 +15,12 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone)]
-pub struct RequestContext {
+pub struct AppContext {
     /// App-scoped infrastructure (DI containers, db, event bus, job queue,
     /// telemetry, role inheritance), shared across requests. Dereferenced
     /// by this struct, so `ctx.db` / `ctx.resolve::<…>()` keep working;
-    /// handlers may also take `Infra` directly instead of the full context.
-    pub infra: Arc<Infra>,
+    /// handlers may also take `InfraContext` directly instead of the full context.
+    pub infra: Arc<InfraContext>,
     pub req: Request,
     pub params: HashMap<String, UntrustedString>, // Dynamic route path params (e.g. /users/:id)
     pub peer_addr: SocketAddr,
@@ -48,9 +48,9 @@ pub struct RequestContext {
     pub start_time: std::time::Instant,
 }
 
-impl std::fmt::Debug for RequestContext {
+impl std::fmt::Debug for AppContext {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("RequestContext")
+        f.debug_struct("AppContext")
             .field("infra", &self.infra)
             .field("req", &self.req)
             .field("params", &self.params)
@@ -61,14 +61,14 @@ impl std::fmt::Debug for RequestContext {
     }
 }
 
-/// `RequestContext` derefs to its `Infra`: `ctx.db`, `ctx.telemetry`,
+/// `AppContext` derefs to its `InfraContext`: `ctx.db`, `ctx.telemetry`,
 /// `ctx.resolve_strict::<…>()` etc. resolve through the shared
 /// infrastructure exactly as before the split. (Container resolution
-/// methods live on `Infra`.)
-impl std::ops::Deref for RequestContext {
-    type Target = Infra;
+/// methods live on `InfraContext`.)
+impl std::ops::Deref for AppContext {
+    type Target = InfraContext;
 
-    fn deref(&self) -> &Infra {
+    fn deref(&self) -> &InfraContext {
         &self.infra
     }
 }
@@ -98,17 +98,17 @@ fn ip_in_subnet(ip: IpAddr, network: IpAddr, prefix: u8) -> bool {
     (ip_val >> shift) == (net_val >> shift)
 }
 
-impl RequestContext {
+impl AppContext {
     /// Mutable access to the shared infrastructure, cloning the `Arc` first
     /// if it is currently shared (`Arc::make_mut`). Prefer building the
-    /// desired `Infra` up front (router/test setup) over mutating per request.
-    pub fn infra_mut(&mut self) -> &mut Infra {
+    /// desired `InfraContext` up front (router/test setup) over mutating per request.
+    pub fn infra_mut(&mut self) -> &mut InfraContext {
         Arc::make_mut(&mut self.infra)
     }
 
     pub fn new() -> Self {
         Self {
-            infra: Arc::new(Infra::default()),
+            infra: Arc::new(InfraContext::default()),
             req: Request::new(),
             params: HashMap::new(),
             peer_addr: SocketAddr::new(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1)), 8080),
@@ -248,7 +248,7 @@ impl RequestContext {
     }
 
     /// Deserializes JSON request body and automatically executes in-place payload sanitization.
-    pub async fn json<T>(&self) -> Result<T, ShieldError>
+    pub async fn json<T>(&self) -> Result<T, GritError>
     where
         T: serde::de::DeserializeOwned + GritSanitizable,
     {
@@ -258,14 +258,14 @@ impl RequestContext {
             .map(|c| c.as_str())
             .unwrap_or("");
         if !content_type.starts_with("application/json") {
-            return Err(ShieldError::BadRequest(
+            return Err(GritError::BadRequest(
                 "Content-Type must be application/json".to_string(),
             ));
         }
 
         // Serde Deserialization
         let mut payload: T = serde_json::from_slice(&self.raw_body)
-            .map_err(|e| ShieldError::BadRequest(format!("Failed to parse JSON body: {}", e)))?;
+            .map_err(|e| GritError::BadRequest(format!("Failed to parse JSON body: {}", e)))?;
 
         // Active Defense Payload Sanitization
         payload.sanitize();
@@ -276,7 +276,7 @@ impl RequestContext {
     /// Optional helper for developers using the `validator` crate.
     /// Deserializes -> Sanitizes in-place -> Validates structural rules.
     #[cfg(feature = "validator")]
-    pub async fn validated_json<T>(&self) -> Result<T, ShieldError>
+    pub async fn validated_json<T>(&self) -> Result<T, GritError>
     where
         T: serde::de::DeserializeOwned + GritSanitizable + validator::Validate,
     {
@@ -285,7 +285,7 @@ impl RequestContext {
         // Validator after sanitization
         payload
             .validate()
-            .map_err(|e| ShieldError::BadRequest(format!("Payload validation failed: {}", e)))?;
+            .map_err(|e| GritError::BadRequest(format!("Payload validation failed: {}", e)))?;
 
         Ok(payload)
     }
@@ -666,7 +666,7 @@ impl RequestContext {
     }
 
     /// Checks if the user has the required role, and if not, returns a Forbidden error
-    pub fn require_role(&self, target_role: &str) -> ShieldResult<()> {
+    pub fn require_role(&self, target_role: &str) -> GritResult<()> {
         if self.has_role(target_role) {
             debug!("[RBAC] ✓ Role check passed for target '{}'", target_role);
             Ok(())
@@ -676,7 +676,7 @@ impl RequestContext {
                  Missing role '{}'",
                 target_role
             );
-            Err(ShieldError::Forbidden)
+            Err(GritError::Forbidden)
         }
     }
 

@@ -232,7 +232,7 @@ pub struct PaymentRequest {
 
 #[post("/api/payments", body = PaymentRequest)] // body required for built in Swagger api
 pub async fn create_payment(
-    ctx: RequestContext,
+    ctx: AppContext,
     payment_service: Arc<PaymentService>,
 ) -> Response {
     // Auto-deserialize from JSON

@@ -96,7 +96,7 @@ let arity = count_inputs(&input);
 if arity > 1 {
         return Err(Error::new_spanned(
             &input.sig,
-            "#[mcp_resource] handlers take at most one parameter: the RequestContext",
+            "#[mcp_resource] handlers take at most one parameter: the AppContext",
         ));
     }
 

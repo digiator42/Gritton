@@ -1,6 +1,6 @@
 use gritton::http::request::{HttpMethod, Request};
 use gritton::http::response::{reason_phrase, Cookie, Response};
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 use gritton::security::xss::{Sanitizer, UntrustedBytes, UntrustedJson, UntrustedString};
 use std::collections::HashMap;
 
@@ -455,7 +455,7 @@ fn test_accepts_valid_content_length() {
 #[test]
 fn test_parsed_header_values_arrive_as_untrusted_string() {
     // Headers are network input like query/form values: the parser must hand
-    // them out tainted, and `RequestContext::header` must preserve that type.
+    // them out tainted, and `AppContext::header` must preserve that type.
     let req = Request::parse_bytes(
         b"GET / HTTP/1.1\r\nHost: example\r\nX-Api-Key: secret\r\nX-Api-Key: second\r\n\r\n",
     )
@@ -465,7 +465,7 @@ fn test_parsed_header_values_arrive_as_untrusted_string() {
     assert_eq!(values.len(), 2);
     assert_eq!(values[0].as_str(), "secret");
 
-    let mut ctx = gritton::routing::RequestContext::new();
+    let mut ctx = gritton::routing::AppContext::new();
     ctx.headers = req.headers.clone();
     let first: &UntrustedString = ctx.header("X-API-KEY").unwrap();
     assert_eq!(first.as_str(), "secret");
@@ -475,7 +475,7 @@ fn test_parsed_header_values_arrive_as_untrusted_string() {
 #[test]
 fn test_body_and_json_body_arrive_tainted() {
     // The parsed body is bytes on the wire: `Request.body` and
-    // `RequestContext.raw_body` carry it as UntrustedBytes, and `json_body`
+    // `AppContext.raw_body` carry it as UntrustedBytes, and `json_body`
     // wraps the parsed value instead of handing out a bare `Value`.
     let req = Request::parse_bytes(
         b"POST /x HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 17\r\n\r\n{\"hello\":\"world\"}",
@@ -483,7 +483,7 @@ fn test_body_and_json_body_arrive_tainted() {
     .unwrap();
     assert_eq!(req.body.as_bytes(), b"{\"hello\":\"world\"}");
 
-    let mut ctx = gritton::routing::RequestContext::new();
+    let mut ctx = gritton::routing::AppContext::new();
     ctx.raw_body = req.body.clone();
 
     let parsed = gritton::deps::tokio::runtime::Runtime::new()
@@ -553,7 +553,7 @@ fn test_to_bytes_head_omits_body_keeps_length() {
 }
 
 #[gritton::head("/ping-head-check")]
-pub async fn ping_head_check(_ctx: RequestContext) -> Response {
+pub async fn ping_head_check(_ctx: AppContext) -> Response {
     Response::ok("ok")
 }
 
@@ -577,8 +577,8 @@ fn test_head_macro_registers_head_route() {
 fn test_resolve_client_ip_honors_xff_only_from_trusted_proxies() {
     use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
-    fn ctx_with(peer: &str, trusted: Vec<(IpAddr, u8)>, xff: &str) -> RequestContext {
-        let mut ctx = RequestContext::new();
+    fn ctx_with(peer: &str, trusted: Vec<(IpAddr, u8)>, xff: &str) -> AppContext {
+        let mut ctx = AppContext::new();
         ctx.peer_addr = SocketAddr::new(peer.parse().unwrap(), 12345);
         ctx.trusted_proxies = trusted;
         ctx.req.headers.insert(
@@ -652,7 +652,7 @@ fn test_percent_decode_form_and_path_semantics() {
 /// survives intact (the old byte-as-char loop produced mojibake).
 #[test]
 fn test_get_query_param_decoded_utf8() {
-    let mut ctx = gritton::routing::RequestContext::new();
+    let mut ctx = gritton::routing::AppContext::new();
     ctx.query.insert(
         "q".to_string(),
         vec![UntrustedString::new("%C3%A9+%2B".to_string())],

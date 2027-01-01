@@ -1,5 +1,5 @@
 use crate::http::response::Response;
-use crate::routing::{RequestContext, Router};
+use crate::routing::{AppContext, Router};
 use crate::security::filter_chain::{
     ChainOutcome, SecurityChainRegistration, SecurityChainResult, SecurityFilterChain,
 };
@@ -35,7 +35,7 @@ impl Router {
     /// router without chains behaves exactly as it did before.
     pub(crate) async fn run_security_chains(
         &self,
-        ctx: &mut RequestContext,
+        ctx: &mut AppContext,
     ) -> SecurityChainResult {
         for (chain_index, chain) in self.security_chains.iter().enumerate() {
             if !chain.matches(ctx) {
@@ -64,7 +64,7 @@ impl Router {
     /// phase runs before global middleware `on_response` handlers.
     pub(crate) async fn run_security_on_response(
         &self,
-        ctx: &RequestContext,
+        ctx: &AppContext,
         res: &mut Response,
         chain: usize,
         filters: usize,

@@ -7,7 +7,7 @@ use colored::*;
 // it without the `orm` feature; `database::repository::registry` re-exports it.
 pub type AdminHandlerFn = std::sync::Arc<
     dyn Fn(
-            crate::routing::RequestContext,
+            crate::routing::AppContext,
         ) -> std::pin::Pin<
             Box<dyn std::future::Future<Output = crate::http::response::Response> + Send>,
         > + Send
@@ -453,7 +453,7 @@ impl Router {
     /// is what protects `swagger`-only builds, which have no admin
     /// middleware at all.
     #[cfg(feature = "swagger")]
-    fn swagger_authorized(ctx: &crate::routing::RequestContext, production: bool) -> bool {
+    fn swagger_authorized(ctx: &crate::routing::AppContext, production: bool) -> bool {
         if !production {
             return true;
         }
@@ -517,11 +517,11 @@ impl Router {
 #[cfg(all(test, feature = "swagger"))]
 mod swagger_gate_tests {
     use super::Router;
-    use crate::routing::RequestContext;
+    use crate::routing::AppContext;
 
     #[test]
     fn swagger_is_public_in_development_but_gated_in_production() {
-        let ctx = RequestContext::new();
+        let ctx = AppContext::new();
         assert!(Router::swagger_authorized(&ctx, false));
         assert!(!Router::swagger_authorized(&ctx, true));
     }

@@ -1,6 +1,6 @@
 use crate::http::response::Response;
 use crate::middleware::{Middleware, MiddlewareResult};
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use async_trait::async_trait;
 
 /// What a security filter decided after inspecting the request.
@@ -39,10 +39,10 @@ pub trait SecurityFilter: Send + Sync {
     }
 
     /// Inspect or enrich the request before authorization runs.
-    async fn on_request(&self, ctx: &mut RequestContext) -> FilterResult;
+    async fn on_request(&self, ctx: &mut AppContext) -> FilterResult;
 
     /// Observe or mutate the response before it leaves the server.
-    async fn on_response(&self, _ctx: &RequestContext, _res: &mut Response) {}
+    async fn on_response(&self, _ctx: &AppContext, _res: &mut Response) {}
 }
 
 /// Bridges the existing middleware surface into chains, including its
@@ -50,7 +50,7 @@ pub trait SecurityFilter: Send + Sync {
 /// keeps working as a chain filter.
 #[async_trait]
 impl<T: Middleware + ?Sized> SecurityFilter for T {
-    async fn on_request(&self, ctx: &mut RequestContext) -> FilterResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> FilterResult {
         match Middleware::on_request(self, ctx).await {
             MiddlewareResult::Next(state) => {
                 if let Some(state) = state {
@@ -67,7 +67,7 @@ impl<T: Middleware + ?Sized> SecurityFilter for T {
         }
     }
 
-    async fn on_response(&self, ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, ctx: &AppContext, res: &mut Response) {
         Middleware::on_response(self, ctx, res).await
     }
 }
@@ -78,11 +78,11 @@ impl SecurityFilter for Box<dyn SecurityFilter> {
         self.as_ref().name()
     }
 
-    async fn on_request(&self, ctx: &mut RequestContext) -> FilterResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> FilterResult {
         self.as_ref().on_request(ctx).await
     }
 
-    async fn on_response(&self, ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, ctx: &AppContext, res: &mut Response) {
         self.as_ref().on_response(ctx, res).await
     }
 }
@@ -93,11 +93,11 @@ impl SecurityFilter for std::sync::Arc<dyn SecurityFilter> {
         self.as_ref().name()
     }
 
-    async fn on_request(&self, ctx: &mut RequestContext) -> FilterResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> FilterResult {
         self.as_ref().on_request(ctx).await
     }
 
-    async fn on_response(&self, ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, ctx: &AppContext, res: &mut Response) {
         self.as_ref().on_response(ctx, res).await
     }
 }

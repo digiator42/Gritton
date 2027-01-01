@@ -9,7 +9,7 @@ use sea_orm::ConnectionTrait;
     icon = "📢",
     color = "text-emerald-400"
 )]
-async fn publish_posts(ctx: RequestContext) -> Response {
+async fn publish_posts(ctx: AppContext) -> Response {
     let raw_ids = ctx.form.get_plain_str("ids").unwrap_or_default();
     let ids: Vec<&str> = raw_ids.split(',').filter(|s| !s.is_empty()).collect();
 
@@ -50,7 +50,7 @@ async fn publish_posts(ctx: RequestContext) -> Response {
     icon = "📦",
     color = "text-amber-400"
 )]
-async fn archive_posts(ctx: RequestContext) -> Response {
+async fn archive_posts(ctx: AppContext) -> Response {
     let raw_ids = ctx.form.get_plain_str("ids").unwrap_or_default();
     let ids: Vec<&str> = raw_ids.split(',').filter(|s| !s.is_empty()).collect();
 
@@ -84,7 +84,7 @@ async fn archive_posts(ctx: RequestContext) -> Response {
 
 /// Delete selected posts permanently
 #[action(table = "posts", label = "delete", icon = "🗑️", color = "text-red-400")]
-async fn delete_posts(ctx: RequestContext) -> Response {
+async fn delete_posts(ctx: AppContext) -> Response {
     let raw_ids = ctx.form.get_plain_str("ids").unwrap_or_default();
     let ids: Vec<&str> = raw_ids.split(',').filter(|s| !s.is_empty()).collect();
 

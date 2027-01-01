@@ -39,7 +39,7 @@ impl ApiController {
 
     // `:id` captures one segment; values arrive unescaped deliberately.
     #[get("/users/:id")]
-    pub async fn user_by_id(ctx: RequestContext) -> Response {
+    pub async fn user_by_id(ctx: AppContext) -> Response {
         let id = ctx.param("id").unwrap_or("missing");
         Response::json(
             HttpStatus::Ok,
@@ -48,7 +48,7 @@ impl ApiController {
     }
 
     #[get("/users/:id/posts/:post_id")]
-    pub async fn post_by_id(ctx: RequestContext) -> Response {
+    pub async fn post_by_id(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({
@@ -68,7 +68,7 @@ impl ApiController {
     }
 
     #[get("/search")]
-    pub async fn search(ctx: RequestContext) -> Response {
+    pub async fn search(ctx: AppContext) -> Response {
         let tags: Vec<&str> = ctx
             .query_all("tag")
             .map(|values| values.iter().map(|t| t.as_str()).collect())
@@ -98,7 +98,7 @@ impl ItemController {
     }
 
     #[post("/")]
-    pub async fn create(ctx: RequestContext) -> Response {
+    pub async fn create(ctx: AppContext) -> Response {
         let name = ctx.form.get_plain_str("name").unwrap_or("unnamed");
         Response::json(
             HttpStatus::Created,
@@ -107,7 +107,7 @@ impl ItemController {
     }
 
     #[put("/:id")]
-    pub async fn replace(ctx: RequestContext) -> Response {
+    pub async fn replace(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({ "verb": "PUT", "replaced": ctx.param("id"), "note": "full replace" }),
@@ -115,7 +115,7 @@ impl ItemController {
     }
 
     #[patch("/:id")]
-    pub async fn update(ctx: RequestContext) -> Response {
+    pub async fn update(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({ "verb": "PATCH", "updated": ctx.param("id"), "note": "partial update" }),
@@ -123,7 +123,7 @@ impl ItemController {
     }
 
     #[delete("/:id")]
-    pub async fn remove(ctx: RequestContext) -> Response {
+    pub async fn remove(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({ "verb": "DELETE", "removed": ctx.param("id") }),
@@ -136,7 +136,7 @@ impl ItemController {
 // prefix-stripping). Files live under ./static/ relative to where the
 // example is run from.
 #[get("/static/**")]
-pub async fn wildcard_catch_all(ctx: RequestContext) -> Response {
+pub async fn wildcard_catch_all(ctx: AppContext) -> Response {
     match ctx.catch_all() {
         Some(rest) if !rest.is_empty() => {
             Response::static_file(&format!("static/{rest}"))

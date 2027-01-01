@@ -147,7 +147,7 @@ pub struct EmailController;
 #[controller("/api/email")]
 impl EmailController {
     #[post("/send")]
-    pub async fn trigger_email(ctx: RequestContext) -> Response {
+    pub async fn trigger_email(ctx: AppContext) -> Response {
         let job = SendEmailJob {
             recipient: "user_1@gritton.io".to_string(),
             template_id: "welcome_onboarding".to_string(),

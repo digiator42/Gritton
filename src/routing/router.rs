@@ -1,6 +1,6 @@
 use crate::core::{get_env, init_from_env, AutoWire};
 use crate::middleware::{AfterRequestHook, Middleware};
-use crate::routing::infra::Infra;
+use crate::routing::infra_context::InfraContext;
 use crate::routing::IntoHandler;
 use crate::routing::Node;
 use crate::security::errors::{default_framework_error_handler, GlobalErrorHandler};
@@ -22,10 +22,10 @@ pub enum RoutingResult<'a> {
 
 pub struct Router {
     pub root: Node,
-    /// App-scoped infrastructure shared with every `RequestContext`
+    /// App-scoped infrastructure shared with every `AppContext`
     /// (one `Arc` clone per request). Dereferenced by this struct, so
     /// `router.db` / `router.container` keep working.
-    pub infra: Arc<Infra>,
+    pub infra: Arc<InfraContext>,
     pub middlewares: Vec<Box<dyn Middleware>>,
     pub security_chains: Vec<SecurityFilterChain>,
     pub after_hooks: Vec<Box<dyn AfterRequestHook>>,
@@ -71,9 +71,9 @@ pub fn parse_trusted_proxies(spec: &str) -> Vec<(std::net::IpAddr, u8)> {
 }
 
 impl std::ops::Deref for Router {
-    type Target = Infra;
+    type Target = InfraContext;
 
-    fn deref(&self) -> &Infra {
+    fn deref(&self) -> &InfraContext {
         &self.infra
     }
 }
@@ -100,7 +100,7 @@ impl Router {
 
         let mut router = Router {
             root: Node::new(),
-            infra: Arc::new(Infra::default()),
+            infra: Arc::new(InfraContext::default()),
             middlewares: Vec::new(),
             security_chains: Vec::new(),
             after_hooks: Vec::new(),
@@ -162,7 +162,7 @@ impl Router {
     /// Mutable access to the shared infrastructure, cloning the `Arc` first
     /// if it is currently shared (`Arc::make_mut`). Intended for builder
     /// methods during router construction, before any request clones it.
-    pub fn infra_mut(&mut self) -> &mut Infra {
+    pub fn infra_mut(&mut self) -> &mut InfraContext {
         Arc::make_mut(&mut self.infra)
     }
 

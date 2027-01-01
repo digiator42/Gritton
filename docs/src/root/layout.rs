@@ -1,6 +1,6 @@
 use gritton::prelude::*;
 
-pub fn main_layout(title: &str, content: maud::Markup, _: &RequestContext) -> maud::Markup {
+pub fn main_layout(title: &str, content: maud::Markup, _: &AppContext) -> maud::Markup {
     html! {
         (maud::DOCTYPE)
         html {

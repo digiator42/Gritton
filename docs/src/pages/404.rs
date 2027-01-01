@@ -1,10 +1,10 @@
 use crate::root::layout::main_layout;
 use gritton::http::response::Response;
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 use gritton::security::xss::Sanitizer;
 use maud::html;
 
-pub async fn handler(ctx: RequestContext) -> Response {
+pub async fn handler(ctx: AppContext) -> Response {
     let body_markup = html! {
         div class="my-auto p-12 text-center max-w-md mx-auto my-8 border border-slate-800 bg-slate-900/40 rounded-2xl" {
             span class="text-4xl" { "🛰️" }

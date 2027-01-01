@@ -3,7 +3,7 @@ use crate::mcp::protocol::McpError;
 use crate::mcp::resource::McpResourceRegistration;
 use crate::mcp::schema::McpToolSchema;
 use crate::mcp::tool::{resolve_schema, McpTool, McpToolFn, McpToolRegistration};
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -206,7 +206,7 @@ impl McpRegistry {
     ///
     /// Discovery is filtered, not just execution: advertising a tool the caller
     /// cannot use wastes context window and invites a guaranteed-denied call.
-    pub fn visible_tool_names(&self, ctx: &RequestContext) -> Vec<String> {
+    pub fn visible_tool_names(&self, ctx: &AppContext) -> Vec<String> {
         self.tools
             .read()
             .unwrap_or_else(|e| e.into_inner())
@@ -301,7 +301,7 @@ impl ToolSlot {
     ///
     /// The caller is responsible for having already checked the kill switch and
     /// the caller's role; this is the last mile.
-    pub async fn invoke(&self, ctx: RequestContext, args: Value) -> Result<Value, McpError> {
+    pub async fn invoke(&self, ctx: AppContext, args: Value) -> Result<Value, McpError> {
         match &self.invoker {
             ToolInvoker::Static(handler) => handler(ctx, args).await,
             ToolInvoker::Dynamic(tool) => {
@@ -312,7 +312,7 @@ impl ToolSlot {
 }
 
 /// Whether `ctx` holds the role a schema requires.
-pub fn is_permitted(schema: &McpToolSchema, ctx: &RequestContext) -> bool {
+pub fn is_permitted(schema: &McpToolSchema, ctx: &AppContext) -> bool {
     match schema.required_role {
         None => true,
         Some(role) => ctx.has_role(role),

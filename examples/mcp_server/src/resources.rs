@@ -1,5 +1,5 @@
 use gritton::mcp_resource;
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 
 #[mcp_resource(
     uri = "gritton://incidents/recent",
@@ -8,7 +8,7 @@ use gritton::routing::RequestContext;
     mime_type = "application/json",
     required_role = "Operator"
 )]
-pub async fn recent_incidents(_ctx: &RequestContext) -> Result<String, String> {
+pub async fn recent_incidents(_ctx: &AppContext) -> Result<String, String> {
     Ok(serde_json::json!([
         { "id": "INC-1041", "title": "Elevated 5xx on /checkout", "severity": "high" },
         { "id": "INC-1042", "title": "Replication lag",            "severity": "medium" }
@@ -38,7 +38,7 @@ pub async fn runbook() -> Result<String, String> {
     description = "Who the agent is authenticated as, and with what role",
     mime_type = "application/json"
 )]
-pub async fn whoami(ctx: RequestContext) -> Result<String, String> {
+pub async fn whoami(ctx: AppContext) -> Result<String, String> {
     Ok(serde_json::json!({
         "authenticated": ctx.claims.is_some(),
         "subject": ctx.claims.as_ref().map(|c| c.sub.clone()),

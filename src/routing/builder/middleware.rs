@@ -1,6 +1,6 @@
 use crate::http::response::Response;
 use crate::middleware::{MiddlewareResult, MiddlewareState};
-use crate::routing::{RequestContext, Router};
+use crate::routing::{AppContext, Router};
 use std::time::Duration;
 
 impl Router {
@@ -12,7 +12,7 @@ impl Router {
     /// count is `i + 1`, since the rest never executed.
     pub async fn run_middlewares_counted(
         &self,
-        ctx: &mut RequestContext,
+        ctx: &mut AppContext,
     ) -> (usize, MiddlewareResult) {
         // Initialize an empty accumulator state packer
         let mut accumulated_state = MiddlewareState {
@@ -46,20 +46,20 @@ impl Router {
         )
     }
 
-    pub async fn run_middlewares(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    pub async fn run_middlewares(&self, ctx: &mut AppContext) -> MiddlewareResult {
         self.run_middlewares_counted(ctx).await.1
     }
 
     /// Run the response phase of the first `ran` middlewares, in reverse
     /// registration order (onion unwinding: the first-registered middleware
     /// finalizes last). See [`Middleware::on_response`](crate::middleware::Middleware).
-    pub async fn run_on_response(&self, ctx: &RequestContext, res: &mut Response, ran: usize) {
+    pub async fn run_on_response(&self, ctx: &AppContext, res: &mut Response, ran: usize) {
         for middleware in self.middlewares.iter().take(ran).rev() {
             middleware.on_response(ctx, res).await;
         }
     }
 
-    pub async fn run_after_hooks(&self, ctx: &RequestContext, status: u16, duration: Duration) {
+    pub async fn run_after_hooks(&self, ctx: &AppContext, status: u16, duration: Duration) {
         for hook in &self.after_hooks {
             hook.call(ctx, status, duration).await;
         }

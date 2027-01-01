@@ -35,13 +35,13 @@ impl ActiveModelBehavior for ActiveModel {}
 
 ```rust
 #[get("/users")]
-async fn list_users(ctx: RequestContext) -> Result<Response, ShieldError> {
+async fn list_users(ctx: AppContext) -> Result<Response, GritError> {
     let db = ctx.db.as_ref().ok_or_else(|| {
-        ShieldError::DatabaseFailure("No database connection".into())
+        GritError::DatabaseFailure("No database connection".into())
     })?;
     
     let users = User::find().all(db.as_ref()).await
-        .map_err(|e| ShieldError::DatabaseFailure(e.to_string()))?;
+        .map_err(|e| GritError::DatabaseFailure(e.to_string()))?;
     
     Response::json(200, &users)
 }

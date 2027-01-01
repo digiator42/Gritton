@@ -158,7 +158,7 @@ macro_rules! register_ws {
 /// ws_handler!(
 ///     Echo,
 ///     message = String,
-///     on_message = |msg: String, _ctx: &RequestContext, ws: WsSink| Box::pin(async move {
+///     on_message = |msg: String, _ctx: &AppContext, ws: WsSink| Box::pin(async move {
 ///         let _ = ws.send_text(msg).await;
 ///     }),
 /// );
@@ -180,7 +180,7 @@ macro_rules! ws_handler {
 
             fn on_connect(
                 &self,
-                ctx: &$crate::routing::RequestContext,
+                ctx: &$crate::routing::AppContext,
                 ws: &$crate::routing::websocket::WsSink,
             ) -> $crate::routing::websocket::BoxedWsFuture {
                 #[allow(unused_mut, unused_variables)]
@@ -195,7 +195,7 @@ macro_rules! ws_handler {
             fn on_message(
                 &self,
                 msg: Self::Message,
-                ctx: &$crate::routing::RequestContext,
+                ctx: &$crate::routing::AppContext,
                 ws: $crate::routing::websocket::WsSink,
             ) -> $crate::routing::websocket::BoxedWsFuture {
                 #[allow(unused_mut, unused_variables)]
@@ -209,7 +209,7 @@ macro_rules! ws_handler {
 
             fn on_close(
                 &self,
-                ctx: &$crate::routing::RequestContext,
+                ctx: &$crate::routing::AppContext,
                 ws: &$crate::routing::websocket::WsSink,
             ) -> $crate::routing::websocket::BoxedWsFuture {
                 #[allow(unused_mut, unused_variables)]
@@ -224,7 +224,7 @@ macro_rules! ws_handler {
             fn on_error(
                 &self,
                 err: $crate::routing::websocket::WsError,
-                ctx: &$crate::routing::RequestContext,
+                ctx: &$crate::routing::AppContext,
                 ws: &$crate::routing::websocket::WsSink,
             ) -> $crate::routing::websocket::BoxedWsFuture {
                 #[allow(unused_mut, unused_variables)]

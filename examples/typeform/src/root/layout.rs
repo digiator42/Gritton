@@ -27,7 +27,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1rem;text-align:
 "#;
 
 /// Shared page chrome; night mode comes from the `theme` cookie.
-pub async fn main_layout(title: &str, content: Markup, ctx: &RequestContext) -> Markup {
+pub async fn main_layout(title: &str, content: Markup, ctx: &AppContext) -> Markup {
     let night = ctx.get_cookie("theme").as_deref() == Some("night");
     let theme_attr = if night { "night" } else { "light" };
     html! {

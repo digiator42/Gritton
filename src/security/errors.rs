@@ -1,5 +1,5 @@
 use crate::http::response::Response;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::xss::Sanitizer;
 use core::fmt;
 use futures::future::{BoxFuture, FutureExt};
@@ -8,8 +8,8 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::sync::RwLock;
 
-pub type ErrorHandlerFn = fn(RequestContext, ShieldError) -> BoxFuture<'static, Response>;
-pub type CatchHandlerFn = fn(RequestContext) -> BoxFuture<'static, Response>;
+pub type ErrorHandlerFn = fn(AppContext, GritError) -> BoxFuture<'static, Response>;
+pub type CatchHandlerFn = fn(AppContext) -> BoxFuture<'static, Response>;
 
 static CATCH_REGISTRY: OnceLock<RwLock<HashMap<u16, CatchHandlerFn>>> = OnceLock::new();
 
@@ -27,7 +27,7 @@ pub fn get_catch(status: u16) -> Option<CatchHandlerFn> {
 }
 
 #[derive(Debug)]
-pub enum ShieldError {
+pub enum GritError {
     Panic {
         message: String,
         backtrace: Backtrace,
@@ -52,19 +52,19 @@ pub enum ShieldError {
     },
 }
 
-impl ShieldError {
+impl GritError {
     pub fn status_code(&self) -> u16 {
         match self {
-            ShieldError::Panic { .. } => 500,
-            ShieldError::DatabaseFailure { .. } => 500,
-            ShieldError::FormParsingError { .. } => 400,
-            ShieldError::MethodNotAllowed => 405,
-            ShieldError::UnauthorizedAccess => 401,
-            ShieldError::BadRequest(_) => 400,
-            ShieldError::Forbidden => 403,
-            ShieldError::NotFound => 404,
-            ShieldError::InternalError(_) => 500,
-            ShieldError::Custom { status, .. } => *status,
+            GritError::Panic { .. } => 500,
+            GritError::DatabaseFailure { .. } => 500,
+            GritError::FormParsingError { .. } => 400,
+            GritError::MethodNotAllowed => 405,
+            GritError::UnauthorizedAccess => 401,
+            GritError::BadRequest(_) => 400,
+            GritError::Forbidden => 403,
+            GritError::NotFound => 404,
+            GritError::InternalError(_) => 500,
+            GritError::Custom { status, .. } => *status,
         }
     }
 
@@ -90,23 +90,23 @@ impl ShieldError {
     }
 }
 
-impl fmt::Display for ShieldError {
+impl fmt::Display for GritError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ShieldError::Panic { message, .. } => write!(f, "Panic: {}", message),
-            ShieldError::DatabaseFailure { message, .. } => {
+            GritError::Panic { message, .. } => write!(f, "Panic: {}", message),
+            GritError::DatabaseFailure { message, .. } => {
                 write!(f, "Database Failure: {}", message)
             }
-            ShieldError::FormParsingError { message, .. } => {
+            GritError::FormParsingError { message, .. } => {
                 write!(f, "Form Parsing Error: {}", message)
             }
-            ShieldError::MethodNotAllowed => write!(f, "Method Not Allowed"),
-            ShieldError::UnauthorizedAccess => write!(f, "Unauthorized Access"),
-            ShieldError::BadRequest(reason) => write!(f, "Bad Request: {}", reason),
-            ShieldError::Forbidden => write!(f, "Forbidden"),
-            ShieldError::NotFound => write!(f, "Not Found"),
-            ShieldError::InternalError(reason) => write!(f, "Internal Error: {}", reason),
-            ShieldError::Custom { status, message } => {
+            GritError::MethodNotAllowed => write!(f, "Method Not Allowed"),
+            GritError::UnauthorizedAccess => write!(f, "Unauthorized Access"),
+            GritError::BadRequest(reason) => write!(f, "Bad Request: {}", reason),
+            GritError::Forbidden => write!(f, "Forbidden"),
+            GritError::NotFound => write!(f, "Not Found"),
+            GritError::InternalError(reason) => write!(f, "Internal Error: {}", reason),
+            GritError::Custom { status, message } => {
                 write!(f, "Custom Error {}: {}", status, message)
             }
         }
@@ -126,8 +126,8 @@ impl GlobalErrorHandler {
 
 /// Default framework error handler that checks for custom catches first
 pub fn default_framework_error_handler(
-    ctx: RequestContext,
-    err: ShieldError,
+    ctx: AppContext,
+    err: GritError,
 ) -> BoxFuture<'static, Response> {
     async move {
         let status = err.status_code();
@@ -144,67 +144,67 @@ pub fn default_framework_error_handler(
 }
 
 /// Render the default HTML error page
-async fn render_html_error(_: RequestContext, err: ShieldError, status_code: u16) -> Response {
+async fn render_html_error(_: AppContext, err: GritError, status_code: u16) -> Response {
     let is_production = crate::core::env::get_env("APP_ENV", "development") == "production";
     let is_trace_enabled = crate::core::env::get_env("RUST_BACKTRACE", "0") == "1"
         || crate::core::env::get_env("RUST_LIB_BACKTRACE", "0") == "1";
 
     let (title, summary, technical_details, backtrace) = match err {
-        ShieldError::Panic { message, backtrace } => (
+        GritError::Panic { message, backtrace } => (
             "Internal Server Error",
             "A critical runtime exception was caught by Gritton's isolation boundary.",
             message,
             Some(backtrace),
         ),
-        ShieldError::DatabaseFailure { message, backtrace } => (
+        GritError::DatabaseFailure { message, backtrace } => (
             "Database Connection Error",
             "The storage layer failed to respond safely to the execution pipeline request.",
             message,
             Some(backtrace),
         ),
-        ShieldError::FormParsingError { message, backtrace } => (
+        GritError::FormParsingError { message, backtrace } => (
             "Bad Request Payload",
             "The incoming structural body encoding could not be parsed safely.",
             message,
             Some(backtrace),
         ),
-        ShieldError::MethodNotAllowed => (
+        GritError::MethodNotAllowed => (
             "Method Not Allowed",
             "The HTTP method used is not supported for this endpoint.",
             "The server does not allow the HTTP method specified in the request.".to_string(),
             None,
         ),
-        ShieldError::UnauthorizedAccess => (
+        GritError::UnauthorizedAccess => (
             "Unauthorized",
             "Authentication credentials are missing or could not be securely validated.",
             "Access rejected due to missing Session User ID state identifier or invalid JWT token signatures.".to_string(),
             None,
         ),
-        ShieldError::BadRequest(reason) => (
+        GritError::BadRequest(reason) => (
             "Bad Request",
             "The request could not be understood or was missing required parameters.",
             format!("The server could not process the request due to client error: {}.", reason),
             None,
         ),
-        ShieldError::NotFound => (
+        GritError::NotFound => (
             "Not Found",
             "The requested resource could not be found on this server.",
             "The server has not found anything matching the Request-URI.".to_string(),
             None,
         ),
-        ShieldError::Forbidden => (
+        GritError::Forbidden => (
             "Forbidden",
             "The server understood the request but refuses to authorize it.",
             "The server has refused to fulfill the request.".to_string(),
             None,
         ),
-        ShieldError::InternalError(reason) => (
+        GritError::InternalError(reason) => (
             "Internal Server Error",
             "An unexpected condition was encountered on the server.",
             reason,
             None,
         ),
-        ShieldError::Custom { status, message } => {
+        GritError::Custom { status, message } => {
             let status_err: &str = format!("Error {}", status).leak();
             (
                 status_err,

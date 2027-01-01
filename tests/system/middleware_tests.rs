@@ -11,7 +11,7 @@ use gritton::futures::future::FutureExt;
 use gritton::http::request::HttpMethod;
 use gritton::http::response::Response;
 use gritton::middleware::{AfterRequestHook, Middleware, MiddlewareResult};
-use gritton::routing::{RequestContext, Router};
+use gritton::routing::{AppContext, Router};
 use gritton::security::xss::{Sanitizer, UntrustedString};
 #[path = "../common/mod.rs"]
 mod common;
@@ -61,7 +61,7 @@ impl TestMiddleware {
 
 #[async_trait]
 impl Middleware for TestMiddleware {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         self.events
             .lock()
             .unwrap()
@@ -84,7 +84,7 @@ impl Middleware for TestMiddleware {
         }
     }
 
-    async fn on_response(&self, _ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, _ctx: &AppContext, res: &mut Response) {
         self.events
             .lock()
             .unwrap()
@@ -107,7 +107,7 @@ struct LegacyMiddleware;
 
 #[async_trait]
 impl Middleware for LegacyMiddleware {
-    async fn on_request(&self, _ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, _ctx: &mut AppContext) -> MiddlewareResult {
         MiddlewareResult::Next(None)
     }
 }
@@ -117,7 +117,7 @@ struct StatusProbe(Arc<Mutex<Vec<u16>>>);
 
 #[async_trait]
 impl AfterRequestHook for StatusProbe {
-    async fn call(&self, _ctx: &RequestContext, status: u16, _duration: std::time::Duration) {
+    async fn call(&self, _ctx: &AppContext, status: u16, _duration: std::time::Duration) {
         self.0.lock().unwrap().push(status);
     }
 }
@@ -130,11 +130,11 @@ fn ok_route(router: Router) -> Router {
     router.route((
         "/ok",
         HttpMethod::GET,
-        move |_ctx: RequestContext| async move { Response::ok(Sanitizer::trust("ok")) }.boxed(),
+        move |_ctx: AppContext| async move { Response::ok(Sanitizer::trust("ok")) }.boxed(),
     ))
 }
 
-async fn panic_handler(_ctx: RequestContext) -> Response {
+async fn panic_handler(_ctx: AppContext) -> Response {
     panic!("handler exploded");
 }
 
@@ -239,7 +239,7 @@ async fn panic_response_goes_through_the_same_funnel() {
         .route((
             "/boom",
             HttpMethod::GET,
-            move |ctx: RequestContext| panic_handler(ctx).boxed(),
+            move |ctx: AppContext| panic_handler(ctx).boxed(),
         ))
         .add_middleware(TestMiddleware::new("mw", &events).with_ctx_header("x-mw", "still-here"));
 

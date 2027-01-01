@@ -4,7 +4,7 @@ use maud::{html, Markup};
 use std::collections::HashMap;
 
 /// High-fidelity structural metadata for RBAC transparency tracking
-pub async fn handle_rbac_dashboard(ctx: RequestContext) -> Response {
+pub async fn handle_rbac_dashboard(ctx: AppContext) -> Response {
     let is_htmx = ctx.req.has_header("hx-request");
     let inheritance = &ctx.role_inheritance;
 

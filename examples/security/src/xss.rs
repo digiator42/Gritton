@@ -32,14 +32,14 @@ pub struct XssController;
 #[controller("/xss")]
 impl XssController {
     #[get("/unsafe")]
-    pub async fn render_unsafe(ctx: RequestContext) -> Response {
+    pub async fn render_unsafe(ctx: AppContext) -> Response {
         let name = ctx.query_param("name").unwrap_or("world");
         // WRONG: attacker-controlled value goes out as live markup.
         Response::ok(format!("<h1>Hello, {name}</h1>"))
     }
 
     #[get("/safe")]
-    pub async fn render_safe(ctx: RequestContext) -> Response {
+    pub async fn render_safe(ctx: AppContext) -> Response {
         let name = ctx.query_param("name").unwrap_or("world");
         // Encode the value only; our own markup stays markup.
         let safe_name = Sanitizer::encode(name);
@@ -47,20 +47,20 @@ impl XssController {
     }
 
     #[get("/over-escaped")]
-    pub async fn render_over_escaped(ctx: RequestContext) -> Response {
+    pub async fn render_over_escaped(ctx: AppContext) -> Response {
         let name = ctx.query_param("name").unwrap_or("world");
         // Encoding the whole document escapes our markup too.
         Response::ok(Sanitizer::encode(&format!("<h1>Hello, {name}</h1>")))
     }
 
     #[get("/trusted")]
-    pub async fn render_trusted(ctx: RequestContext) -> Response {
+    pub async fn render_trusted(ctx: AppContext) -> Response {
         let heading = Sanitizer::trust("<h1>This markup is ours, so it is trusted</h1>");
         Response::ok(format!("{heading}<p>Query was: {}</p>", ctx.req.uri))
     }
 
     #[post("/profile")]
-    pub async fn clean_profile(ctx: RequestContext) -> Response {
+    pub async fn clean_profile(ctx: AppContext) -> Response {
         let payload = match ctx.json::<ProfilePayload>().await {
             Ok(parsed) => parsed,
             Err(err) => {
@@ -77,7 +77,7 @@ impl XssController {
     }
 
     #[get("/url")]
-    pub async fn url_context(ctx: RequestContext) -> Response {
+    pub async fn url_context(ctx: AppContext) -> Response {
         let raw = ctx.query_param("q").unwrap_or("rust & cargo");
         Response::json(
             HttpStatus::Ok,

@@ -16,11 +16,11 @@ impl SecurityFilter for ChainStamp {
         "chain-stamp"
     }
 
-    async fn on_request(&self, _ctx: &mut RequestContext) -> FilterResult {
+    async fn on_request(&self, _ctx: &mut AppContext) -> FilterResult {
         FilterResult::Continue
     }
 
-    async fn on_response(&self, _ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, _ctx: &AppContext, res: &mut Response) {
         res.headers
             .push(("x-security-chain".to_string(), "web".to_string()));
     }
@@ -70,7 +70,7 @@ struct ApiController;
 #[controller("/api")]
 impl ApiController {
     #[get("/public/ping")]
-    pub async fn public_ping(ctx: RequestContext) -> Response {
+    pub async fn public_ping(ctx: AppContext) -> Response {
         Response::json_ok(&json!({
             "pong": true,
             "anonymous": ctx.claims.is_none(),
@@ -78,7 +78,7 @@ impl ApiController {
     }
 
     #[get("/me")]
-    pub async fn me(ctx: RequestContext) -> Response {
+    pub async fn me(ctx: AppContext) -> Response {
         let claims = ctx.claims.as_ref();
         Response::json_ok(&json!({
             "user_id": claims.map(|c| c.sub.clone()),
@@ -116,7 +116,7 @@ impl WebController {
     }
 
     #[post("/auth/login")]
-    pub async fn login(ctx: RequestContext) -> Response {
+    pub async fn login(ctx: AppContext) -> Response {
         ctx.login_user_id("ada");
         ctx.set_session_data("role", "Admin");
         Response::json_ok(&json!({
@@ -127,7 +127,7 @@ impl WebController {
     }
 
     #[get("/auth/session")]
-    pub async fn session(ctx: RequestContext) -> Response {
+    pub async fn session(ctx: AppContext) -> Response {
         Response::json_ok(&json!({
             "authenticated": ctx.is_user_authenticated(),
             "user_id": ctx.get_user_id(),
@@ -137,7 +137,7 @@ impl WebController {
     }
 
     #[get("/account/me")]
-    pub async fn account_me(ctx: RequestContext) -> Response {
+    pub async fn account_me(ctx: AppContext) -> Response {
         Response::json_ok(&json!({
             "user_id": ctx.get_user_id(),
             "role": ctx.get_user_role(),
@@ -146,7 +146,7 @@ impl WebController {
     }
 
     #[post("/account/update")]
-    pub async fn account_update(ctx: RequestContext) -> Response {
+    pub async fn account_update(ctx: AppContext) -> Response {
         Response::json_ok(&json!({
             "updated": true,
             "user_id": ctx.get_user_id(),
@@ -155,7 +155,7 @@ impl WebController {
     }
 
     #[get("/admin/dashboard")]
-    pub async fn admin_dashboard(ctx: RequestContext) -> Response {
+    pub async fn admin_dashboard(ctx: AppContext) -> Response {
         Response::json_ok(&json!({
             "area": "admin",
             "user_id": ctx.get_user_id(),

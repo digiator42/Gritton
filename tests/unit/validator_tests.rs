@@ -7,7 +7,7 @@
 //! `validator` crate directly. `ctx.validated_json::<T>()` runs both:
 //! deserialize -> sanitize in place -> validate.
 
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 use gritton::security::xss::{UntrustedBytes, UntrustedString};
 
 #[derive(serde::Deserialize, gritton::GritSanitizer, gritton::Validate)]
@@ -20,7 +20,7 @@ struct Signup {
 #[test]
 fn validated_json_sanitizes_then_validates() {
     let runtime = gritton::deps::tokio::runtime::Runtime::new().unwrap();
-    let mut ctx = RequestContext::new();
+    let mut ctx = AppContext::new();
     ctx.content_type = Some(UntrustedString::new("application/json".to_string()));
 
     // Trims to "ab" (len 2) -> validation rejects after sanitizing.

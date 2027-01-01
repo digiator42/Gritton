@@ -1,5 +1,5 @@
 use crate::http::response::Response;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::jwt::Claims;
 use crate::security::session::Session;
 use async_trait::async_trait;
@@ -28,7 +28,7 @@ pub struct MiddlewareState {
 pub trait Middleware: Send + Sync {
     /// The request phase. Runs front-to-back before the handler; return
     /// `MiddlewareResult::Error` to short-circuit with your own response.
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult;
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult;
 
     /// The response phase — mutate the `Response` before it is written.
     ///
@@ -46,12 +46,12 @@ pub trait Middleware: Send + Sync {
     ///
     /// For observation without access to the `Response` (metrics, audit
     /// writes) use [`AfterRequestHook`] instead.
-    async fn on_response(&self, _ctx: &RequestContext, _res: &mut Response) {}
+    async fn on_response(&self, _ctx: &AppContext, _res: &mut Response) {}
 }
 
 #[async_trait]
 impl Middleware for Box<dyn Middleware> {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         // Delegate to the inner middleware
         self.as_ref().on_request(ctx).await
     }
@@ -59,37 +59,37 @@ impl Middleware for Box<dyn Middleware> {
     // Must forward explicitly: a defaulted method is inherited here, so
     // skipping it would silently no-op `on_response` for every middleware
     // registered through `add_middleware` (which boxes them).
-    async fn on_response(&self, ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, ctx: &AppContext, res: &mut Response) {
         self.as_ref().on_response(ctx, res).await
     }
 }
 
 #[async_trait]
 impl Middleware for Arc<dyn Middleware> {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         self.as_ref().on_request(ctx).await
     }
 
-    async fn on_response(&self, ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, ctx: &AppContext, res: &mut Response) {
         self.as_ref().on_response(ctx, res).await
     }
 }
 
 #[async_trait]
 pub trait AfterRequestHook: Send + Sync {
-    async fn call(&self, ctx: &RequestContext, status: u16, duration: Duration);
+    async fn call(&self, ctx: &AppContext, status: u16, duration: Duration);
 }
 
 #[async_trait]
 impl AfterRequestHook for Box<dyn AfterRequestHook> {
-    async fn call(&self, ctx: &RequestContext, status: u16, duration: Duration) {
+    async fn call(&self, ctx: &AppContext, status: u16, duration: Duration) {
         self.as_ref().call(ctx, status, duration).await
     }
 }
 
 #[async_trait]
 impl AfterRequestHook for Arc<dyn AfterRequestHook> {
-    async fn call(&self, ctx: &RequestContext, status: u16, duration: Duration) {
+    async fn call(&self, ctx: &AppContext, status: u16, duration: Duration) {
         self.as_ref().call(ctx, status, duration).await
     }
 }

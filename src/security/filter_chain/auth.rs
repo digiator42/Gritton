@@ -2,7 +2,7 @@ use crate::http::request::HttpMethod;
 use crate::http::response::{Cookie, SameSite};
 use crate::middleware::auth::get_session_store;
 use crate::routing::matcher::RequestMatcher;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::filter_chain::{FilterResult, SecurityFilter};
 use crate::security::jwt::JwtHandler;
 use crate::security::session::{Session, SessionStore};
@@ -85,7 +85,7 @@ impl AuthenticationFilter {
         self
     }
 
-    fn load_session(&self, ctx: &mut RequestContext) -> bool {
+    fn load_session(&self, ctx: &mut AppContext) -> bool {
         let cookie_session = ctx.get_signed_cookie(&self.session_cookie);
 
         let mut session = cookie_session.as_ref().and_then(|sid| self.store.get(sid));
@@ -120,7 +120,7 @@ impl AuthenticationFilter {
         authenticated
     }
 
-    fn mint_session(&self, ctx: &mut RequestContext) -> Arc<Mutex<Session>> {
+    fn mint_session(&self, ctx: &mut AppContext) -> Arc<Mutex<Session>> {
         let session_id = uuid::Uuid::new_v4().to_string();
         let session = Arc::new(Mutex::new(Session {
             id: session_id.clone(),
@@ -139,7 +139,7 @@ impl AuthenticationFilter {
         session
     }
 
-    fn verify_bearer(&self, ctx: &mut RequestContext, handler: &JwtHandler) -> FilterResult {
+    fn verify_bearer(&self, ctx: &mut AppContext, handler: &JwtHandler) -> FilterResult {
         let Some(header) = ctx.header("authorization") else {
             return FilterResult::Continue;
         };
@@ -173,7 +173,7 @@ impl SecurityFilter for AuthenticationFilter {
         "authentication"
     }
 
-    async fn on_request(&self, ctx: &mut RequestContext) -> FilterResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> FilterResult {
         // Record session ownership for rotation/logout on the context.
         ctx.session_store = Some(self.store.clone());
         ctx.session_cookie_name = self.session_cookie.clone();
@@ -275,7 +275,7 @@ impl SecurityFilter for CsrfFilter {
         "csrf"
     }
 
-    async fn on_request(&self, ctx: &mut RequestContext) -> FilterResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> FilterResult {
         if !self.methods.contains(&ctx.req.method) {
             return FilterResult::Continue;
         }

@@ -1,10 +1,10 @@
 use crate::core::ioc::AutoWire;
 use crate::http::response::Response;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use maud::{html, Markup, PreEscaped};
 
-pub async fn handle_topology_dashboard(ctx: RequestContext) -> Response {
+pub async fn handle_topology_dashboard(ctx: AppContext) -> Response {
     let is_htmx = ctx.req.has_header("hx-request");
 
     let dot_schema = AutoWire::export_dot();

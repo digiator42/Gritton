@@ -16,14 +16,14 @@ Scopes are isolated: echo, broadcast, and each room only see their own traffic. 
 ws_handler!(
     MyHandler,
     message = ChatMessage,
-    on_connect = |ctx: &RequestContext, ws: &WsSink| {
+    on_connect = |ctx: &AppContext, ws: &WsSink| {
         registry().insert(ws.id(), ws.clone());
         async {}
     },
-    on_message = |msg: ChatMessage, _ctx: &RequestContext, ws: WsSink| Box::pin(async move {
+    on_message = |msg: ChatMessage, _ctx: &AppContext, ws: WsSink| Box::pin(async move {
         let _ = ws.send(&msg);
     }),
-    on_close = |_ctx: &RequestContext, ws: &WsSink| {
+    on_close = |_ctx: &AppContext, ws: &WsSink| {
         registry().remove(&ws.id());
         async {}
     },

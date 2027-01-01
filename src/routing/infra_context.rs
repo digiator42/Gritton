@@ -11,13 +11,13 @@ use std::sync::Arc;
 /// App-scoped infrastructure shared across requests: DI containers, the
 /// database pool, event bus, job queue, telemetry and role inheritance.
 ///
-/// `RequestContext` holds one `Arc<Infra>` and derefs to it, so existing
+/// `AppContext` holds one `Arc<InfraContext>` and derefs to it, so existing
 /// `ctx.db` / `ctx.resolve::<…>()` code keeps working. Handlers may also
-/// ask for infrastructure directly — `async fn h(infra: Infra)` or
-/// `async fn h(ctx: RequestContext, infra: Infra)` — instead of taking the
+/// ask for infrastructure directly — `async fn h(infra: InfraContext)` or
+/// `async fn h(ctx: AppContext, infra: InfraContext)` — instead of taking the
 /// whole request context.
 #[derive(Clone)]
-pub struct Infra {
+pub struct InfraContext {
     #[doc(hidden)]
     pub container: Option<Arc<dyn std::any::Any + Send + Sync>>,
     #[doc(hidden)]
@@ -32,7 +32,7 @@ pub struct Infra {
     pub role_inheritance: Arc<HashMap<String, Vec<String>>>,
 }
 
-impl Default for Infra {
+impl Default for InfraContext {
     fn default() -> Self {
         Self {
             container: None,
@@ -49,10 +49,10 @@ impl Default for Infra {
     }
 }
 
-impl std::fmt::Debug for Infra {
+impl std::fmt::Debug for InfraContext {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         #[allow(unused_mut)]
-        let mut dbg = f.debug_struct("Infra");
+        let mut dbg = f.debug_struct("InfraContext");
         #[cfg(feature = "orm")]
         dbg.field("db_mounted", &self.db.is_some());
         dbg.field("wire_components", &self.wire_components.len())
@@ -60,7 +60,7 @@ impl std::fmt::Debug for Infra {
     }
 }
 
-impl Infra {
+impl InfraContext {
     pub fn new() -> Self {
         Self::default()
     }

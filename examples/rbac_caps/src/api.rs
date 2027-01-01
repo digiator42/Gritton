@@ -1,7 +1,7 @@
 use crate::security::{DeleteAccount, ManageBilling, RefundOrder, ViewAuditLog};
 use gritton::http::response::HttpStatus;
 use gritton::prelude::*;
-use gritton::routing::ShieldResult;
+use gritton::routing::GritResult;
 use serde_json::json;
 
 pub struct ApiController;
@@ -14,7 +14,7 @@ impl ApiController {
     }
 
     #[get("/reports", role = "Auditor")]
-    pub async fn reports(ctx: RequestContext) -> Response {
+    pub async fn reports(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({
@@ -27,7 +27,7 @@ impl ApiController {
     }
 
     #[get("/team/roster")]
-    pub async fn roster(ctx: RequestContext) -> ShieldResult<Response> {
+    pub async fn roster(ctx: AppContext) -> GritResult<Response> {
         ctx.require_role("Manager")?;
 
         Ok(Response::json(
@@ -42,7 +42,7 @@ impl ApiController {
 
     #[get("/logs")]
     #[cap(ViewAuditLog)]
-    pub async fn audit_logs(ctx: RequestContext) -> Response {
+    pub async fn audit_logs(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({
@@ -57,7 +57,7 @@ impl ApiController {
     // Multiple capabilities are OR-ed: any one of them admits the caller.
     #[post("/refunds")]
     #[cap(ManageBilling, RefundOrder)]
-    pub async fn refund(ctx: RequestContext) -> Response {
+    pub async fn refund(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Created,
             &json!({
@@ -71,7 +71,7 @@ impl ApiController {
 
     #[delete("/accounts/:id")]
     #[cap(DeleteAccount)]
-    pub async fn delete_account(ctx: RequestContext) -> Response {
+    pub async fn delete_account(ctx: AppContext) -> Response {
         let id = ctx.param("id").unwrap_or("?").to_string();
         Response::ok(format!("deleted account {id}"))
     }

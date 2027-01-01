@@ -1,12 +1,12 @@
 use gritton::futures::future::FutureExt;
 use gritton::http::request::{HttpMethod, Request};
 use gritton::http::response::Response;
-use gritton::routing::{RequestContext, Router, RoutingResult};
+use gritton::routing::{AppContext, Router, RoutingResult};
 use gritton::security::xss::Sanitizer;
 use std::collections::HashMap;
 
 // Define a Mock Handler for a route
-async fn handle_checkout(_ctx: RequestContext) -> Response {
+async fn handle_checkout(_ctx: AppContext) -> Response {
     Response::ok(Sanitizer::trust("Checkout Complete"))
 }
 
@@ -18,7 +18,7 @@ fn test_router_registration_and_matching() {
     let router = Router::new().route((
         "/api/v1/checkout",
         HttpMethod::POST,
-        move |ctx: RequestContext| async move { handle_checkout(ctx).await }.boxed(),
+        move |ctx: AppContext| async move { handle_checkout(ctx).await }.boxed(),
     ));
 
     // Simulate an incoming raw request context
@@ -31,7 +31,7 @@ fn test_router_registration_and_matching() {
         HashMap::new(),
     );
 
-    let mut ctx = RequestContext::new();
+    let mut ctx = AppContext::new();
     ctx.req = request;
 
     // Look up the handler in your trie
@@ -53,7 +53,7 @@ fn test_router_registration_matching_and_params() {
     let router = Router::new().route((
         "/api/v1/orders/:id/checkout",
         HttpMethod::POST,
-        move |_ctx: RequestContext| {
+        move |_ctx: AppContext| {
             async move { Response::ok(Sanitizer::trust("Checkout Complete")) }.boxed()
         },
     ));
@@ -88,7 +88,7 @@ fn test_router_registration_matching_and_params() {
                 HashMap::new(), // Request uses empty query params
             );
 
-            let mut ctx = RequestContext::new();
+            let mut ctx = AppContext::new();
             ctx.req = request;
             ctx.params = dynamic_params; // Set params on context instead
 

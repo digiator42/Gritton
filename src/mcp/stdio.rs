@@ -1,7 +1,7 @@
 use crate::core::env::get_env;
 use crate::mcp::engine::{parse_message, McpEngine};
 use crate::mcp::protocol::JsonRpcResponse;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use serde_json::Value;
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -12,8 +12,8 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 /// environment instead. `MCP_STDIO_ROLE` exists because a stdio transport is
 /// normally spoken to by a local agent the operator already trusts; RBAC still
 /// applies, so that role is a *ceiling*, not a bypass.
-fn stdio_context() -> RequestContext {
-    let mut ctx = RequestContext::new();
+fn stdio_context() -> AppContext {
+    let mut ctx = AppContext::new();
 
     let role = get_env("MCP_STDIO_ROLE", "SuperAdmin");
     let subject = get_env("MCP_STDIO_SUBJECT", "stdio");

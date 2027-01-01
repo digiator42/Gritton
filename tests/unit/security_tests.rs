@@ -118,13 +118,13 @@ fn test_grit_sanitizer_crate_backed_rules() {
 #[test]
 fn test_login_rotates_session_id_and_logout_evicts() {
     use gritton::middleware::auth::get_session_store;
-    use gritton::routing::RequestContext;
+    use gritton::routing::AppContext;
 
     let store = get_session_store().clone();
     let (arc, _) = store.get_or_create(None);
     let old_id = arc.lock().unwrap().id.clone();
 
-    let mut ctx = RequestContext::new();
+    let mut ctx = AppContext::new();
     ctx.session = Some(arc.clone());
     ctx.session_store = Some(store.clone());
 
@@ -156,14 +156,14 @@ fn test_login_rotates_session_id_and_logout_evicts() {
 /// P1.9: production 5xx error pages are generic; details shown in dev only.
 #[test]
 fn test_production_5xx_error_page_hides_technical_details() {
-    use gritton::routing::RequestContext;
-    use gritton::security::errors::{default_framework_error_handler, ShieldError};
+    use gritton::routing::AppContext;
+    use gritton::security::errors::{default_framework_error_handler, GritError};
 
     let secret = "SQLError: relation secret_table missing at /srv/appdb";
     let render = |secret: &str| {
         let fut = default_framework_error_handler(
-            RequestContext::new(),
-            ShieldError::database_failure(secret.to_string()),
+            AppContext::new(),
+            GritError::database_failure(secret.to_string()),
         );
         let res = gritton::deps::tokio::runtime::Runtime::new()
             .unwrap()

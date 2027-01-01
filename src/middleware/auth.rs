@@ -1,7 +1,7 @@
 use crate::http::request::HttpMethod;
 use crate::http::response::{Cookie, Response, SameSite};
 use crate::middleware::{Middleware, MiddlewareResult, MiddlewareState};
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::jwt::JwtHandler;
 use crate::security::session::{Session, SessionStore};
 use crate::security::xss::Sanitizer;
@@ -104,7 +104,7 @@ impl AuthMiddleware {
 
 #[async_trait]
 impl Middleware for AuthMiddleware {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         // -----------------------------------------------------------------
         // STEP 1: ENHANCED PUBLIC ROUTE BYPASS & LOOP PREVENTION
         // -----------------------------------------------------------------
@@ -116,7 +116,7 @@ impl Middleware for AuthMiddleware {
         );
 
         // Record session ownership so rotation/logout on the context target
-        // this store and cookie name (see `RequestContext::rotate_session`).
+        // this store and cookie name (see `AppContext::rotate_session`).
         ctx.session_store = Some(self.store.clone());
         ctx.session_cookie_name = "GSESSION_ID".to_string();
 

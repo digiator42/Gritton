@@ -5,26 +5,26 @@ Gritton's router is built on a trie (prefix tree) for efficient path matching wi
 
 ```rust
 #[get("/")]
-async fn home(ctx: RequestContext) -> &'static str {
+async fn home(ctx: AppContext) -> &'static str {
     "Home page"
 }
 
 // Static routes: `/users`, `/about`
 #[post("/users")]
-async fn create_user(ctx: RequestContext) -> ShieldResult<Response> {
+async fn create_user(ctx: AppContext) -> GritResult<Response> {
     // Create user logic
     Ok(Response::redirect(303, "/users"))
 }
 
 // Dynamic parameters: `/users/:id`
 #[get("/users/:id")]
-async fn user(ctx: RequestContext) -> String {
+async fn user(ctx: AppContext) -> String {
     format!("User: {}", ctx.params.get("id").unwrap().as_str())
 }
 
 // Wildcard routes: /static/**
 #[get("/static/**")]
-async fn static_files(ctx: RequestContext) -> Response {
+async fn static_files(ctx: AppContext) -> Response {
     let path = ctx.catch_all().unwrap_or("");
     Response::static_file(&format!("static/{}", path))
 }

@@ -15,10 +15,10 @@ cargo run
 | Route | Signature | Try |
 |---|---|---|
 | `GET /no-args` | `()` | `curl localhost:8085/no-args` |
-| `GET /ctx-only` | `(ctx: RequestContext)` | `curl "localhost:8085/ctx-only?name=ferris"` |
-| `GET /infra-only` | `(infra: Infra)` | `curl localhost:8085/infra-only` |
-| `GET /ctx-and-infra` | `(ctx, infra: Infra)` | `curl localhost:8085/ctx-and-infra` |
-| `GET /arc-infra` | `(infra: Arc<Infra>)` | `curl localhost:8085/arc-infra` |
+| `GET /ctx-only` | `(ctx: AppContext)` | `curl "localhost:8085/ctx-only?name=ferris"` |
+| `GET /infra-only` | `(infra: InfraContext)` | `curl localhost:8085/infra-only` |
+| `GET /ctx-and-infra` | `(ctx, infra: InfraContext)` | `curl localhost:8085/ctx-and-infra` |
+| `GET /arc-infra` | `(infra: Arc<InfraContext>)` | `curl localhost:8085/arc-infra` |
 | `GET /di-db` | `(db: Arc<ShowcaseDb>)` via `inject!` | `curl localhost:8085/di-db` |
 | `GET /static/**` | `(ctx)` + `ctx.catch_all()` | `curl localhost:8085/static/nested/deep.txt` |
 
@@ -29,9 +29,9 @@ cargo run
 
 | Route | Signature |
 |---|---|
-| `GET /ctrl/ctx` | `(ctx: RequestContext)` |
-| `GET /ctrl/infra` | `(infra: Infra)` |
-| `GET /ctrl/both` | `(ctx: RequestContext, infra: Infra)` |
+| `GET /ctrl/ctx` | `(ctx: AppContext)` |
+| `GET /ctrl/infra` | `(infra: InfraContext)` |
+| `GET /ctrl/both` | `(ctx: AppContext, infra: InfraContext)` |
 | `GET /ctrl/di` | `(db: Arc<ShowcaseDb>)` |
 
 ## Error handlers (`#[catch]`)
@@ -45,11 +45,11 @@ cargo run
 | Tool | Signature |
 |---|---|
 | `echo_args_only` | `(args: EchoArgs)` |
-| `infra_echo` | `(infra: Infra, args: EchoArgs)` |
-| `arc_infra_echo` | `(infra: Arc<Infra>, args: EchoArgs)` |
-| `ctx_infra_echo` | `(ctx: RequestContext, infra: Infra, args: Value)` |
+| `infra_echo` | `(infra: InfraContext, args: EchoArgs)` |
+| `arc_infra_echo` | `(infra: Arc<InfraContext>, args: EchoArgs)` |
+| `ctx_infra_echo` | `(ctx: AppContext, infra: InfraContext, args: Value)` |
 | `db_echo` | `(args: EchoArgs, db: Arc<ShowcaseDb>)` — trailing DI |
-| `status` | `(&ctx: &RequestContext, args: Value)` — classic form |
+| `status` | `(&ctx: &AppContext, args: Value)` — classic form |
 | `ping_no_args` | `()` |
 
 ```bash

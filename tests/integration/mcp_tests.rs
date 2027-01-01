@@ -10,7 +10,7 @@ use gritton::mcp::prompt::McpPromptArgument;
 use gritton::mcp::protocol::{JsonRpcRequest, McpError};
 use gritton::mcp::registry::registry;
 use gritton::mcp::{McpEngine, McpPromptMessage as PromptMessage, McpTool, McpToolSchema};
-use gritton::routing::{Infra, RequestContext};
+use gritton::routing::{InfraContext, AppContext};
 use gritton::{mcp_prompt, mcp_resource, mcp_tool};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -48,7 +48,7 @@ struct EchoOut {
     }"#,
     service = "TestService"
 )]
-async fn echo(_ctx: RequestContext, args: EchoArgs) -> Result<EchoOut, String> {
+async fn echo(_ctx: AppContext, args: EchoArgs) -> Result<EchoOut, String> {
     Ok(EchoOut {
         echoed: args.message.repeat(args.times.max(1) as usize),
         times: args.times,
@@ -62,7 +62,7 @@ async fn echo(_ctx: RequestContext, args: EchoArgs) -> Result<EchoOut, String> {
     required_role = "SuperAdmin",
     service = "TestService"
 )]
-async fn explode(_ctx: RequestContext, _args: Value) -> Result<Value, String> {
+async fn explode(_ctx: AppContext, _args: Value) -> Result<Value, String> {
     Err("deliberate handler failure".to_string())
 }
 
@@ -87,10 +87,10 @@ async fn echo_args_only(args: EchoArgs) -> Result<EchoOut, String> {
     })
 }
 
-/// Infra + args: infrastructure without the request context.
+/// InfraContext + args: infrastructure without the request context.
 #[mcp_tool(
     name = "infra_echo",
-    description = "Echo with owned Infra",
+    description = "Echo with owned InfraContext",
     schema = r#"{
         "type": "object",
         "properties": { "message": { "type": "string" } },
@@ -98,14 +98,14 @@ async fn echo_args_only(args: EchoArgs) -> Result<EchoOut, String> {
     }"#,
     service = "TestService"
 )]
-async fn infra_echo(infra: Infra, args: EchoArgs) -> Result<Value, String> {
+async fn infra_echo(infra: InfraContext, args: EchoArgs) -> Result<Value, String> {
     Ok(json!({ "components": infra.wire_components.len(), "echoed": args.message }))
 }
 
-/// Arc<Infra> + args.
+/// Arc<InfraContext> + args.
 #[mcp_tool(
     name = "arc_infra_echo",
-    description = "Echo with Arc<Infra>",
+    description = "Echo with Arc<InfraContext>",
     schema = r#"{
         "type": "object",
         "properties": { "message": { "type": "string" } },
@@ -113,7 +113,7 @@ async fn infra_echo(infra: Infra, args: EchoArgs) -> Result<Value, String> {
     }"#,
     service = "TestService"
 )]
-async fn arc_infra_echo(infra: Arc<Infra>, args: EchoArgs) -> Result<Value, String> {
+async fn arc_infra_echo(infra: Arc<InfraContext>, args: EchoArgs) -> Result<Value, String> {
     Ok(json!({ "components": infra.wire_components.len(), "echoed": args.message }))
 }
 
@@ -129,8 +129,8 @@ async fn arc_infra_echo(infra: Arc<Infra>, args: EchoArgs) -> Result<Value, Stri
     service = "TestService"
 )]
 async fn ctx_infra_echo(
-    ctx: RequestContext,
-    infra: Infra,
+    ctx: AppContext,
+    infra: InfraContext,
     args: Value,
 ) -> Result<Value, String> {
     Ok(json!({
@@ -197,7 +197,7 @@ async fn build_info() -> Result<String, String> {
     required_role = "SuperAdmin",
     mime_type = "text/plain"
 )]
-async fn secret(_ctx: RequestContext) -> Result<String, String> {
+async fn secret(_ctx: AppContext) -> Result<String, String> {
     Ok("classified".to_string())
 }
 
@@ -225,8 +225,8 @@ async fn triage(args: Value) -> Result<Vec<PromptMessage>, String> {
 // Harness
 // ============================================================
 
-fn ctx_with_role(role: &str) -> RequestContext {
-    let mut ctx = RequestContext::new();
+fn ctx_with_role(role: &str) -> AppContext {
+    let mut ctx = AppContext::new();
     let session = gritton::security::session::Session {
         id: "test-session".to_string(),
         data: [
@@ -644,7 +644,7 @@ fn the_trait_based_path_still_works_for_stateful_tools() {
             }))
         }
 
-        async fn execute(&self, args: Value, _ctx: &RequestContext) -> Result<Value, String> {
+        async fn execute(&self, args: Value, _ctx: &AppContext) -> Result<Value, String> {
             let message = args["message"].as_str().unwrap_or_default();
             Ok(json!({ "prefixed": format!("{}{}", self.prefix, message) }))
         }

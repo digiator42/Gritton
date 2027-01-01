@@ -100,7 +100,7 @@ pub struct OrderController {
 impl OrderController {
     // The only change here is `self`, you can access
     #[get("/")]
-    pub async fn list_orders(&self, ctx: RequestContext) -> Response {
+    pub async fn list_orders(&self, ctx: AppContext) -> Response {
         self.db.execute("SELECT * FROM orders").await;
         Response::ok("Orders listed")
     }
@@ -108,7 +108,7 @@ impl OrderController {
     // Or inject directly into handler methods!
     #[post("/checkout")]
     pub async fn checkout(
-        ctx: RequestContext,
+        ctx: AppContext,
         payment_service: Arc<PaymentService>, // Auto-injected!
     ) -> Response {
         let amount = ctx.json::<CheckoutRequest>().await?.amount;
@@ -170,7 +170,7 @@ checks `C: StrictContainer + HasComponent<T>` for every dependency. Remove a
 field from the container and the build fails.
 
 There are **no global statics**. You attach `Arc<C>` to the router with
-`Router::with_container(container)`; the router copies it onto `RequestContext`
+`Router::with_container(container)`; the router copies it onto `AppContext`
 per request. A `container = C` route calls `ctx.resolve_strict::<C, T>()` — one
 `downcast_ref::<C>()` then a statically dispatched `Arc::clone` per dependency.
 `Router::with_container` also mounts only the auto-routes declared for `C`, so
@@ -222,7 +222,7 @@ async fn main() {
 
 Name the container on a handler or controller to get a compile-time
 `HasComponent<T>` proof. Injected parameters can be `Arc<T>` or `T: Clone`;
-only `RequestContext` is passed by the router.
+only `AppContext` is passed by the router.
 
 ```rust
 #[get("/health", container = AppContainer)]
@@ -233,7 +233,7 @@ async fn health(config: AppConfig) -> Response {
 #[controller("/api", container = AppContainer)]
 impl OrderController {
     #[get("/orders/:id")]
-    async fn get_order(&self, ctx: RequestContext, service: Arc<OrderService>) -> Response {
+    async fn get_order(&self, ctx: AppContext, service: Arc<OrderService>) -> Response {
         let id = ctx.param("id").unwrap_or("0").parse::<u64>().unwrap_or(0);
         Response::ok(service.checkout(id))
     }

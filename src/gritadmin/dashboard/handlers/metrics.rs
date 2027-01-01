@@ -11,7 +11,7 @@ use maud::html;
 use std::sync::atomic::Ordering;
 
 /// Dashboard view showing counts and recent records for all registered tables.
-pub async fn handle_dashboard(ctx: RequestContext) -> Response {
+pub async fn handle_dashboard(ctx: AppContext) -> Response {
     let db = match ctx.db.clone() {
         Some(d) => d,
         None => return Response::bad_request("Database connection missing"),
@@ -203,7 +203,7 @@ pub async fn handle_dashboard(ctx: RequestContext) -> Response {
 }
 
 // GET /admin/api/metrics json
-pub async fn admin_metrics_api_handler(ctx: RequestContext) -> Response {
+pub async fn admin_metrics_api_handler(ctx: AppContext) -> Response {
     // Fetch real-time snapshot metrics safely
     let metrics_payload = gather_all_metrics(&ctx).await;
 
@@ -212,7 +212,7 @@ pub async fn admin_metrics_api_handler(ctx: RequestContext) -> Response {
 }
 
 // GET /admin/metrics html
-pub async fn admin_metrics_html_handler(ctx: RequestContext) -> Response {
+pub async fn admin_metrics_html_handler(ctx: AppContext) -> Response {
     // Fetch real-time snapshot metrics safely
     let metrics_payload = gather_all_metrics(&ctx).await;
 
@@ -227,7 +227,7 @@ pub async fn admin_metrics_html_handler(ctx: RequestContext) -> Response {
 }
 
 // GET /admin/settings/security
-pub async fn admin_security_matrix_view_handler(ctx: RequestContext) -> Response {
+pub async fn admin_security_matrix_view_handler(ctx: AppContext) -> Response {
     let current_user_authenticated = ctx.claims.is_some();
 
     // Extract Gritton Atomic Performance Metrics
@@ -245,7 +245,7 @@ pub async fn admin_security_matrix_view_handler(ctx: RequestContext) -> Response
         .map(|v| v.iter().any(|val| val.as_str() == "https"))
         .unwrap_or(false);
 
-    // Scan headers mapping inside RequestContext case-insensitively
+    // Scan headers mapping inside AppContext case-insensitively
     let has_csp = ctx.headers.contains_key("content-security-policy");
     let has_nosniff = ctx
         .headers

@@ -7,7 +7,7 @@ use maud::html;
 use sea_orm::{EntityTrait, TransactionTrait};
 
 /// Generic database record removal handler matching HTMX asynchronous delete operations.
-pub async fn handle_delete<R>(ctx: RequestContext, repo: R, _table_slug: &'static str) -> Response
+pub async fn handle_delete<R>(ctx: AppContext, repo: R, _table_slug: &'static str) -> Response
 where
     R: GritRepository + Send + Sync + 'static,
     <R as GritRepository>::Model: Sync + Send,
@@ -44,7 +44,7 @@ where
 }
 
 /// Generic column/cell PATCH updates with standard validation pipelines.
-pub async fn handle_patch<R>(ctx: RequestContext, repo: R, table_slug: &'static str) -> Response
+pub async fn handle_patch<R>(ctx: AppContext, repo: R, table_slug: &'static str) -> Response
 where
     R: GritRepository + Send + Sync + 'static,
     <R as GritRepository>::Model: Sync + Send,
@@ -97,7 +97,7 @@ where
 }
 
 pub async fn handle_bulk_create_modal<R>(
-    _ctx: RequestContext,
+    _ctx: AppContext,
     repo: R,
     table_slug: &'static str,
 ) -> Response
@@ -167,7 +167,7 @@ where
     Response::new(200, Sanitizer::trust(&modal_html.into_string()))
 }
 pub async fn handle_bulk_create<R>(
-    mut ctx: RequestContext,
+    mut ctx: AppContext,
     repo: R,
     table_slug: &'static str,
 ) -> Response
@@ -339,7 +339,7 @@ where
 
 /// Delete multiple records at once.
 pub async fn handle_bulk_delete<R>(
-    ctx: RequestContext,
+    ctx: AppContext,
     repo: R,
     _table_slug: &'static str,
 ) -> Response

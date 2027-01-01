@@ -7,7 +7,7 @@ use crate::mcp::engine::{parse_message, McpDispatch, McpEngine};
 use crate::mcp::protocol::{JsonRpcResponse, McpError};
 use crate::mcp::registry::registry;
 use crate::mcp::session::{sessions, McpSession};
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use serde_json::{json, Value};
 use std::sync::Arc;
 
@@ -59,7 +59,7 @@ fn reject(outcome_value: &McpAuthOutcome) -> Response {
 /// HTTP+SSE transport work, so it is queued as a guaranteed-first frame rather
 /// than broadcast (a broadcast could race the writer's subscription and be lost
 /// before the client ever learns its session id).
-pub async fn handle_sse(ctx: RequestContext) -> Response {
+pub async fn handle_sse(ctx: AppContext) -> Response {
     let auth = auth::authenticate(&ctx);
     if !auth.is_allowed() {
         if let McpAuthOutcome::Rejected { reason, .. } = &auth {
@@ -106,7 +106,7 @@ pub async fn handle_sse(ctx: RequestContext) -> Response {
 /// session's SSE stream, which is what the HTTP+SSE transport requires. When no
 /// session id is supplied and stateless mode is on, the response is returned
 /// inline instead, so simple clients need no stream at all.
-pub async fn handle_message(ctx: RequestContext) -> Response {
+pub async fn handle_message(ctx: AppContext) -> Response {
     let auth = auth::authenticate(&ctx);
     if !auth.is_allowed() {
         return reject(&auth);
@@ -147,7 +147,7 @@ pub async fn handle_message(ctx: RequestContext) -> Response {
     }
 }
 
-async fn serve_with_session(ctx: RequestContext, session: Arc<McpSession>) -> Response {
+async fn serve_with_session(ctx: AppContext, session: Arc<McpSession>) -> Response {
     let message = match parse_message(ctx.raw_body.as_bytes()) {
         Ok(message) => message,
         Err(error) => {
@@ -181,7 +181,7 @@ async fn serve_with_session(ctx: RequestContext, session: Arc<McpSession>) -> Re
 }
 
 /// Serve a request with no session, returning the JSON-RPC response inline.
-async fn serve_stateless(ctx: RequestContext) -> Response {
+async fn serve_stateless(ctx: AppContext) -> Response {
     let message = match parse_message(ctx.raw_body.as_bytes()) {
         Ok(message) => message,
         Err(error) => {
@@ -219,7 +219,7 @@ fn accepted() -> Response {
 /// Honours `Accept: text/event-stream` by replying with a single-event stream,
 /// and otherwise answers with a plain JSON body. A new session is minted when
 /// the client does not present one, and returned in the `Mcp-Session-Id` header.
-pub async fn handle_streamable(ctx: RequestContext) -> Response {
+pub async fn handle_streamable(ctx: AppContext) -> Response {
     let auth = auth::authenticate(&ctx);
     if !auth.is_allowed() {
         return reject(&auth);
@@ -292,7 +292,7 @@ pub async fn handle_streamable(ctx: RequestContext) -> Response {
 }
 
 /// `DELETE /mcp` — explicitly terminate a session.
-pub async fn handle_terminate(ctx: RequestContext) -> Response {
+pub async fn handle_terminate(ctx: AppContext) -> Response {
     let auth = auth::authenticate(&ctx);
     if !auth.is_allowed() {
         return reject(&auth);
@@ -318,7 +318,7 @@ pub async fn handle_terminate(ctx: RequestContext) -> Response {
 ///
 /// Not part of the MCP wire protocol; it exists so operators (and the admin
 /// config generator) can verify a deployment without speaking JSON-RPC.
-pub async fn handle_server_info(_ctx: RequestContext) -> Response {
+pub async fn handle_server_info(_ctx: AppContext) -> Response {
     let registry = registry();
 
     let counts = json!({

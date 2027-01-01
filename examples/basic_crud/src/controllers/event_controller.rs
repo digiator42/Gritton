@@ -1,7 +1,7 @@
 use gritton::deps::async_trait;
 use gritton::http::Response;
 use gritton::{
-    controller, core::event_bus::GritEventHandler, event, routing::RequestContext, GritEvent,
+    controller, core::event_bus::GritEventHandler, event, routing::AppContext, GritEvent,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -39,7 +39,7 @@ pub struct EventController;
 #[controller("/api/event")]
 impl EventController {
     #[get("/register")]
-    pub async fn register_user(ctx: RequestContext) -> Response {
+    pub async fn register_user(ctx: AppContext) -> Response {
         // 1. Execute primary user registration logic (e.g., save to DB)
         let user_id = "usr_99812".to_string();
         let email = "user@example.com".to_string();

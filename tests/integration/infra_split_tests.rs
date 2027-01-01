@@ -1,5 +1,5 @@
-//! Phase-1 `Infra` split: handlers may take `Infra` (owned or `Arc`),
-//! `RequestContext`, or both; `ctx.<infra-field>` keeps working via Deref.
+//! Phase-1 `InfraContext` split: handlers may take `InfraContext` (owned or `Arc`),
+//! `AppContext`, or both; `ctx.<infra-field>` keeps working via Deref.
 
 use gritton::deps::serde_json::json;
 use gritton::deps::tokio::runtime::Runtime;
@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 #[get("/infra-only")]
-async fn infra_only(infra: Infra) -> Response {
+async fn infra_only(infra: InfraContext) -> Response {
     Response::json(
         HttpStatus::Ok,
         &json!({
@@ -22,7 +22,7 @@ async fn infra_only(infra: Infra) -> Response {
 }
 
 #[get("/ctx-and-infra")]
-async fn ctx_and_infra(ctx: RequestContext, infra: Infra) -> Response {
+async fn ctx_and_infra(ctx: AppContext, infra: InfraContext) -> Response {
     Response::json(
         HttpStatus::Ok,
         &json!({
@@ -33,7 +33,7 @@ async fn ctx_and_infra(ctx: RequestContext, infra: Infra) -> Response {
 }
 
 #[get("/arc-infra")]
-async fn arc_infra(infra: Arc<Infra>) -> &'static str {
+async fn arc_infra(infra: Arc<InfraContext>) -> &'static str {
     if infra.db.is_some() {
         "db"
     } else {
@@ -45,7 +45,7 @@ async fn arc_infra(infra: Arc<Infra>) -> &'static str {
 /// have its callee shadowed by the generated binding (found by the
 /// downstream smoke test against the published macros crate).
 #[get("/infra-shadow")]
-async fn infra(infra: Infra) -> Response {
+async fn infra(infra: InfraContext) -> Response {
     Response::json(
         HttpStatus::Ok,
         &json!({ "db_mounted": infra.db.is_some() }),
@@ -57,7 +57,7 @@ pub struct InfraController;
 #[controller("/ctrl")]
 impl InfraController {
     #[get("/only")]
-    async fn only(infra: Infra) -> Response {
+    async fn only(infra: InfraContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({ "components": infra.wire_components.len() }),
@@ -73,7 +73,7 @@ fn call_route(path: &str) -> String {
     };
     let resp = Runtime::new()
         .unwrap()
-        .block_on(handler.call(RequestContext::new()));
+        .block_on(handler.call(AppContext::new()));
     let (body, _) = resp.resolve();
     String::from_utf8_lossy(&body).into_owned()
 }
@@ -111,7 +111,7 @@ fn controller_method_can_take_infra() {
 
 #[test]
 fn infra_fields_still_resolve_through_deref() {
-    let mut ctx = RequestContext::new();
+    let mut ctx = AppContext::new();
     assert!(ctx.db.is_none());
     assert!(ctx.wire_resolve::<String>().is_none());
 
@@ -129,7 +129,7 @@ fn infra_fields_still_resolve_through_deref() {
 
 #[test]
 fn infra_mut_clones_on_write_when_shared() {
-    let a = RequestContext::new();
+    let a = AppContext::new();
     let mut b = a.clone();
     assert!(Arc::ptr_eq(&a.infra, &b.infra));
 

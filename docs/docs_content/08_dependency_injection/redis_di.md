@@ -98,7 +98,7 @@ pub struct CacheController {
 #[controller("/api/cache")]
 impl CacheController {
     #[get("/status")]
-    pub async fn check_cache(&self, _ctx: RequestContext) -> Response {
+    pub async fn check_cache(&self, _ctx: AppContext) -> Response {
         match self.redis.get("system_status").await {
             Ok(Some(status)) => Response::ok(format!("System Status from Cache: {status}")),
             Ok(None) => Response::ok("Cache empty"),
@@ -114,7 +114,7 @@ does that).
 
 #### B. Inside a Dynamic Functional Controller (`#[controller]`)
 
-Route macros resolve any typed argument other than `RequestContext` from the
+Route macros resolve any typed argument other than `AppContext` from the
 container:
 
 ```rust
@@ -127,7 +127,7 @@ use crate::services::RedisService;
 impl StoreController {
     #[post("/save")]
     pub async fn save_item(
-        _ctx: RequestContext,
+        _ctx: AppContext,
         redis: Arc<RedisService>, // dynamically injected argument
     ) -> Response {
         if let Err(e) = redis.set("last_stored_item", "item_data_123", Some(60)).await {

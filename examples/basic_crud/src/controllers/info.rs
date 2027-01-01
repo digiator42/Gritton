@@ -34,7 +34,7 @@ impl ApiController {
     // ROUTE: /info
     // ============================================================
     #[get("/info")]
-    pub async fn system_info(ctx: RequestContext, redis: Arc<RedisService>) -> Response {
+    pub async fn system_info(ctx: AppContext, redis: Arc<RedisService>) -> Response {
         let db = ctx.db.as_deref().unwrap().clone();
 
         let user_repo = UserRepository { db: db.clone() };
@@ -116,7 +116,7 @@ impl ApiController {
     // Sorting, pagination, new filters, and belongs_to on single-record queries
     // ============================================================
     #[get("/info/orm-updates")]
-    pub async fn test_orm_updates(ctx: RequestContext) -> Response {
+    pub async fn test_orm_updates(ctx: AppContext) -> Response {
         let db = ctx.db.as_deref().unwrap().clone();
         let user_repo = UserRepository { db: db.clone() };
         let post_repo = PostRepository { db: db.clone() };
@@ -187,7 +187,7 @@ impl ApiController {
     // Test SeaORM native queries
     // ============================================================
     #[get("/info/sea-orm")]
-    pub async fn test_sea_orm_queries(ctx: RequestContext) -> Response {
+    pub async fn test_sea_orm_queries(ctx: AppContext) -> Response {
         let db = ctx.db.as_deref().unwrap().clone();
 
         // Test 1: Find user with posts (SeaORM native)
@@ -237,7 +237,7 @@ impl ApiController {
     // Test GritRepository basic queries
     // ============================================================
     #[get("/info/grit-repo")]
-    pub async fn test_grit_repository(ctx: RequestContext) -> Response {
+    pub async fn test_grit_repository(ctx: AppContext) -> Response {
         let db = ctx.db.as_deref().unwrap().clone();
         let user_repo = UserRepository { db: db.clone() };
 
@@ -297,7 +297,7 @@ impl ApiController {
     // Test PostRepository specific queries
     // ============================================================
     #[get("/info/posts")]
-    pub async fn test_post_repository(ctx: RequestContext) -> Response {
+    pub async fn test_post_repository(ctx: AppContext) -> Response {
         let db = ctx.db.as_deref().unwrap().clone();
         let post_repo = PostRepository { db: db.clone() };
 
@@ -340,7 +340,7 @@ impl ApiController {
     // Test CommentRepository queries
     // ============================================================
     #[get("/info/comments")]
-    pub async fn test_comment_repository(ctx: RequestContext) -> Response {
+    pub async fn test_comment_repository(ctx: AppContext) -> Response {
         let db = ctx.db.as_deref().unwrap().clone();
         let comment_repo = CommentRepository { db: db.clone() };
 
@@ -384,7 +384,7 @@ impl ApiController {
     // Test nested relations (with_nested)
     // ============================================================
     #[get("/info/nested")]
-    pub async fn test_nested_relations(ctx: RequestContext) -> Response {
+    pub async fn test_nested_relations(ctx: AppContext) -> Response {
         let db = ctx.db.as_deref().unwrap().clone();
         let user_repo = UserRepository { db: db.clone() };
 
@@ -416,7 +416,7 @@ impl ApiController {
     // Performance comparison between SeaORM and GritRepository
     // ============================================================
     #[get("/info/performance")]
-    pub async fn test_performance(ctx: RequestContext) -> Response {
+    pub async fn test_performance(ctx: AppContext) -> Response {
         use std::time::Instant;
 
         let db = ctx.db.as_deref().unwrap().clone();
@@ -469,7 +469,7 @@ impl ApiController {
     // Test error handling
     // ============================================================
     #[get("/info/failures")]
-    pub async fn test_error_handling(ctx: RequestContext) -> Response {
+    pub async fn test_error_handling(ctx: AppContext) -> Response {
         let db = ctx.db.as_deref().unwrap().clone();
         let user_repo = UserRepository { db: db.clone() };
         let post_repo = PostRepository { db: db.clone() };
@@ -513,7 +513,7 @@ impl ApiController {
     // Run all tests in one response (for quick verification)
     // ============================================================
     #[get("/info/all")]
-    pub async fn test_all(ctx: RequestContext) -> Response {
+    pub async fn test_all(ctx: AppContext) -> Response {
         use std::time::Instant;
         let start = Instant::now();
 
@@ -552,7 +552,7 @@ impl ApiController {
     // Test social media relations with deep nesting
     // ============================================================
     #[get("/followers")]
-    pub async fn test_social_relations(ctx: RequestContext) -> Response {
+    pub async fn test_social_relations(ctx: AppContext) -> Response {
         let db = match ctx.db.as_deref().clone() {
             Some(d) => d,
             None => return Response::bad_request("Database connection missing"),
@@ -578,7 +578,7 @@ impl ApiController {
 
     // Use the body parameter in the route macro
     #[post("/swagger-body", body = SwaggerTestData)]
-    pub async fn test_swagger_body(ctx: RequestContext, redis: Arc<RedisService>) -> Response {
+    pub async fn test_swagger_body(ctx: AppContext, redis: Arc<RedisService>) -> Response {
         let _serialized = ctx.json::<SwaggerTestData>().await.expect("msg");
         // Parse the JSON body
         let data: Value = match ctx.json_body().await {
@@ -590,7 +590,7 @@ impl ApiController {
     }
 
     #[post("/swagger")]
-    pub async fn test_swagger(ctx: RequestContext) -> Response {
+    pub async fn test_swagger(ctx: AppContext) -> Response {
         let db = ctx.db.as_deref().unwrap().clone();
 
         let user_repo = UserRepository { db: db.clone() };

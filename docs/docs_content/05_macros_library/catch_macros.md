@@ -8,12 +8,12 @@ The `#[catch]` macro allows you to define custom error handlers for specific HTT
 use gritton::prelude::*;
 
 #[catch(status = 404)]
-async fn not_found_handler(ctx: RequestContext) -> Response {
+async fn not_found_handler(ctx: AppContext) -> Response {
     Response::not_found("Page not found")
 }
 
 #[catch(status = 500)]
-async fn server_error_handler(ctx: RequestContext) -> Response {
+async fn server_error_handler(ctx: AppContext) -> Response {
     Response::internal_error("Something went wrong")
 }
 ```
@@ -22,14 +22,14 @@ async fn server_error_handler(ctx: RequestContext) -> Response {
 
 Catch handlers must:
 - Be async functions
-- Take `ctx: RequestContext` as a parameter
+- Take `ctx: AppContext` as a parameter
 - Return `Response`
 
 ## Custom Error Pages
 
 ```rust
 #[catch(status = 404)]
-async fn custom_404(ctx: RequestContext) -> Response {
+async fn custom_404(ctx: AppContext) -> Response {
     Response::not_found(html! {
         div class="error-page" {
             h1 { "404 - Page Not Found" }
@@ -44,7 +44,7 @@ async fn custom_404(ctx: RequestContext) -> Response {
 
 ```rust
 #[catch(status = 401)]
-async fn unauthorized_handler(ctx: RequestContext) -> Response {
+async fn unauthorized_handler(ctx: AppContext) -> Response {
     Response::json_unauthorized(&serde_json::json!({
         "error": "Authentication required",
         "code": "AUTH_REQUIRED"
@@ -58,17 +58,17 @@ You can define catch handlers for different status codes:
 
 ```rust
 #[catch(status = 400)]
-async fn bad_request_handler(ctx: RequestContext) -> Response {
+async fn bad_request_handler(ctx: AppContext) -> Response {
     Response::bad_request("Invalid request")
 }
 
 #[catch(status = 403)]
-async fn forbidden_handler(ctx: RequestContext) -> Response {
+async fn forbidden_handler(ctx: AppContext) -> Response {
     Response::forbidden("Access denied")
 }
 
 #[catch(status = 429)]
-async fn rate_limit_handler(ctx: RequestContext) -> Response {
+async fn rate_limit_handler(ctx: AppContext) -> Response {
     Response::too_many_requests("Too many requests")
 }
 ```

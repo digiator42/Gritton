@@ -1,5 +1,5 @@
 use crate::http::response::Response;
-use crate::security::errors::ShieldError;
+use crate::security::errors::GritError;
 use crate::security::xss::Sanitizer;
 
 pub fn error_response(msg: impl ToString) -> Response {
@@ -26,12 +26,12 @@ pub fn success_response(msg: impl ToString) -> Response {
     res
 }
 
-pub fn shield_error_response(err: ShieldError) -> Response {
+pub fn grit_error_response(err: GritError) -> Response {
     let msg = match err {
-        ShieldError::BadRequest(s) => s,
-        ShieldError::NotFound => "Resource not found".to_string(),
-        ShieldError::UnauthorizedAccess => "Unauthorized".to_string(),
-        ShieldError::Forbidden => "Forbidden".to_string(),
+        GritError::BadRequest(s) => s,
+        GritError::NotFound => "Resource not found".to_string(),
+        GritError::UnauthorizedAccess => "Unauthorized".to_string(),
+        GritError::Forbidden => "Forbidden".to_string(),
         _ => "Internal server error".to_string(),
     };
     error_response(msg)

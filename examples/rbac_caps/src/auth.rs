@@ -29,7 +29,7 @@ pub struct AuthController;
 #[controller("/auth")]
 impl AuthController {
     #[post("/login")]
-    pub async fn login(ctx: RequestContext) -> Response {
+    pub async fn login(ctx: AppContext) -> Response {
         let creds: Credentials = match ctx.json().await {
             Ok(creds) => creds,
             Err(_) => {
@@ -66,7 +66,7 @@ impl AuthController {
     }
 
     #[get("/me")]
-    pub async fn me(ctx: RequestContext) -> Response {
+    pub async fn me(ctx: AppContext) -> Response {
         let user_id = ctx
             .get_session_data("user_id")
             .unwrap_or_else(|| "unknown".to_string());

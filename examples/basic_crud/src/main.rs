@@ -33,7 +33,7 @@ pub struct DatabasePool {}
 pub struct PaymentService {}
 
 impl PaymentService {
-    pub async fn checkout(&self, ctx: RequestContext) -> Response {
+    pub async fn checkout(&self, ctx: AppContext) -> Response {
         Response::ok("Compile-time safety verified!".to_string())
     }
 }

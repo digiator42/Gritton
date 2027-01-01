@@ -185,7 +185,7 @@ pub struct InvoiceController;
 #[controller("/api/invoices")]
 impl InvoiceController {
     #[post("/process")]
-    pub async fn process(ctx: RequestContext) -> Response {
+    pub async fn process(ctx: AppContext) -> Response {
         let job = ProcessInvoiceJob {
             invoice_id: "INV-99201".to_string(),
             amount: 250.75,

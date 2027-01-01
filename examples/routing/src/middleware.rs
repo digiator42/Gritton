@@ -26,7 +26,7 @@ impl Default for RequestIdMiddleware {
 
 #[async_trait]
 impl Middleware for RequestIdMiddleware {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         let n = self.counter.fetch_add(1, Ordering::Relaxed) + 1;
         ctx.headers.insert(
             "x-request-id".to_string(),
@@ -42,7 +42,7 @@ pub struct HeaderController;
 #[controller("/mw")]
 impl HeaderController {
     #[get("/echo-request-id")]
-    pub async fn echo_request_id(ctx: RequestContext) -> Response {
+    pub async fn echo_request_id(ctx: AppContext) -> Response {
         let request_id = ctx
             .header("x-request-id")
             .map(|v| v.as_str())
@@ -75,7 +75,7 @@ impl ApiKeyMiddleware {
 
 #[async_trait]
 impl Middleware for ApiKeyMiddleware {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         if !ctx.req.path.starts_with(&self.protected_prefix) {
             return MiddlewareResult::Next(None);
         }
@@ -93,7 +93,7 @@ pub struct SecureController;
 #[controller("/secure")]
 impl SecureController {
     #[get("/report")]
-    pub async fn report(ctx: RequestContext) -> Response {
+    pub async fn report(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({
@@ -108,7 +108,7 @@ pub struct AuditLogHook;
 
 #[async_trait]
 impl AfterRequestHook for AuditLogHook {
-    async fn call(&self, ctx: &RequestContext, status: u16, duration: Duration) {
+    async fn call(&self, ctx: &AppContext, status: u16, duration: Duration) {
         println!(
             "AUDIT {:?} {} -> {} in {}ms",
             ctx.req.method,
@@ -125,7 +125,7 @@ pub struct SlowRequestNotifier {
 
 #[async_trait]
 impl AfterRequestHook for SlowRequestNotifier {
-    async fn call(&self, ctx: &RequestContext, status: u16, duration: Duration) {
+    async fn call(&self, ctx: &AppContext, status: u16, duration: Duration) {
         if duration >= self.threshold {
             eprintln!(
                 "SLOW {:?} {} took {}ms and returned {}",

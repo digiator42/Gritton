@@ -5,7 +5,7 @@
 
 use gritton::http::request::{HttpMethod, Request};
 use gritton::openapi::spec::generate_openapi_spec;
-use gritton::routing::{RequestContext, Router, RoutingResult};
+use gritton::routing::{AppContext, Router, RoutingResult};
 use std::collections::HashMap;
 
 #[test]
@@ -40,7 +40,7 @@ fn swagger_routes_are_registered_on_a_fresh_router() {
         panic!("openapi.json route must resolve");
     };
 
-    let mut ctx = RequestContext::new();
+    let mut ctx = AppContext::new();
     ctx.req = Request::fill(
         HttpMethod::GET,
         "/admin/docs/openapi.json".to_string(),

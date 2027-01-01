@@ -4,7 +4,7 @@ use std::sync::atomic::Ordering;
 use crate::error;
 use crate::http::response::Response;
 use crate::middleware::{Middleware, MiddlewareResult};
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::xss::Sanitizer;
 use async_trait::async_trait;
 
@@ -28,7 +28,7 @@ impl IPBlacklistMiddleware {
 
 #[async_trait]
 impl Middleware for IPBlacklistMiddleware {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         // Leverage your secure IP resolver from earlier
         let client_ip = ctx.resolve_client_ip();
 

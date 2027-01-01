@@ -1,4 +1,4 @@
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use chrono::{DateTime, Utc};
 use maud::html;
 use maud::Markup;
@@ -85,7 +85,7 @@ lazy_static::lazy_static! {
     pub static ref START_TIME: Instant = Instant::now();
 }
 
-pub async fn gather_all_metrics(ctx: &RequestContext) -> AppMetrics {
+pub async fn gather_all_metrics(ctx: &AppContext) -> AppMetrics {
     // Initialize local system snapshot
     let mut sys = System::new_all();
     sys.refresh_all();

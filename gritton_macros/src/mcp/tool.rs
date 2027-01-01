@@ -182,15 +182,15 @@ fn build_tool(args: ToolArgs, input: ItemFn) -> syn::Result<proc_macro2::TokenSt
 /// parameter is optional — handlers declare only what they need:
 ///
 /// ```ignore
-/// async fn tool(ctx: RequestContext, args: SearchArgs) -> Result<..>  // classic
+/// async fn tool(ctx: AppContext, args: SearchArgs) -> Result<..>  // classic
 /// async fn tool(args: SearchArgs) -> Result<..>                       // args only
-/// async fn tool(infra: Infra, args: SearchArgs) -> Result<..>         // infra + args
-/// async fn tool(ctx: RequestContext, infra: Infra, args: SearchArgs)  // all three
-/// async fn tool(ctx: RequestContext, args: SearchArgs, db: Arc<Db>)   // trailing DI
+/// async fn tool(infra: InfraContext, args: SearchArgs) -> Result<..>         // infra + args
+/// async fn tool(ctx: AppContext, infra: InfraContext, args: SearchArgs)  // all three
+/// async fn tool(ctx: AppContext, args: SearchArgs, db: Arc<Db>)   // trailing DI
 /// async fn tool() -> Result<..>                                       // no params
 /// ```
 ///
-/// The first parameter that is neither `RequestContext` nor `Infra` is the
+/// The first parameter that is neither `AppContext` nor `InfraContext` is the
 /// JSON argument payload; any further such parameters are trailing DI
 /// injected from the global container, as before.
 struct ToolSignature {
@@ -210,7 +210,7 @@ struct ToolSignature {
 
 enum ParamKind {
     Ctx,
-    Infra,
+    InfraContext,
     Args,
     Di(usize),
 }
@@ -253,11 +253,11 @@ impl ToolSignature {
 
         for arg in &inputs {
             let binding = binding_ident(arg)?;
-            if is_request_context(arg) {
+            if is_app_context(arg) {
                 if ctx.is_some() {
                     return Err(Error::new_spanned(
                         arg,
-                        "#[mcp_tool] handlers take at most one `RequestContext` parameter",
+                        "#[mcp_tool] handlers take at most one `AppContext` parameter",
                     ));
                 }
                 ctx = Some((binding, takes_context_reference(arg)));
@@ -266,11 +266,11 @@ impl ToolSignature {
                 if infra.is_some() {
                     return Err(Error::new_spanned(
                         arg,
-                        "#[mcp_tool] handlers take at most one `Infra` parameter",
+                        "#[mcp_tool] handlers take at most one `InfraContext` parameter",
                     ));
                 }
                 infra = Some((binding, kind));
-                order.push(ParamKind::Infra);
+                order.push(ParamKind::InfraContext);
             } else if args.is_none() {
                 let args_type = typed(arg)?.clone();
                 let args_mode = if is_json_value(&args_type) {
@@ -382,7 +382,7 @@ impl ToolSignature {
                     let name = &self.ctx.as_ref().expect("classified ctx").0;
                     call_args.push(quote! { #name });
                 }
-                ParamKind::Infra => {
+                ParamKind::InfraContext => {
                     let name = &self.infra.as_ref().expect("classified infra").0;
                     call_args.push(quote! { #name });
                 }
@@ -453,26 +453,26 @@ fn typed(arg: &FnArg) -> syn::Result<&Type> {
     }
 }
 
-fn is_request_context(arg: &FnArg) -> bool {
+fn is_app_context(arg: &FnArg) -> bool {
     let ty = match typed(arg) {
         Ok(ty) => ty,
         Err(_) => return false,
     };
 
     let rendered = quote!(#ty).to_string();
-    rendered.ends_with("RequestContext")
+    rendered.ends_with("AppContext")
 }
 
-/// Classifies an `Infra` parameter: owned, `Arc<Infra>`, or `&Infra`
-/// (by-value `Infra` is cloned out of the context's shared `Arc<Infra>`).
+/// Classifies an `InfraContext` parameter: owned, `Arc<InfraContext>`, or `&InfraContext`
+/// (by-value `InfraContext` is cloned out of the context's shared `Arc<InfraContext>`).
 fn infra_kind(arg: &FnArg) -> Option<InfraKind> {
     let ty = typed(arg).ok()?;
     let rendered = quote!(#ty).to_string().replace(' ', "");
-    if rendered == "Arc<Infra>" || rendered.ends_with("::Arc<Infra>") {
+    if rendered == "Arc<InfraContext>" || rendered.ends_with("::Arc<InfraContext>") {
         Some(InfraKind::Arc)
-    } else if rendered == "&Infra" || rendered.ends_with("::Infra") && rendered.starts_with('&') {
+    } else if rendered == "&InfraContext" || rendered.ends_with("::InfraContext") && rendered.starts_with('&') {
         Some(InfraKind::Ref)
-    } else if rendered == "Infra" || rendered.ends_with("::Infra") {
+    } else if rendered == "InfraContext" || rendered.ends_with("::InfraContext") {
         Some(InfraKind::Owned)
     } else {
         None

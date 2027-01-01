@@ -65,8 +65,8 @@ router = router.add_middleware(auth);
 ```rust
 #[async_trait]
 pub trait Middleware: Send + Sync {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult;
-    async fn on_response(&self, ctx: &RequestContext, res: &mut Response) {}
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult;
+    async fn on_response(&self, ctx: &AppContext, res: &mut Response) {}
 }
 ```
 
@@ -105,12 +105,12 @@ struct TimingMiddleware;
 
 #[async_trait]
 impl Middleware for TimingMiddleware {
-    async fn on_request(&self, _ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, _ctx: &mut AppContext) -> MiddlewareResult {
         // The frame the framework already set when the request arrived.
         MiddlewareResult::Next(None)
     }
 
-    async fn on_response(&self, ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, ctx: &AppContext, res: &mut Response) {
         // The verdict needs the response, so it lands in the response phase.
         res.headers.push((
             "X-Response-Time".to_string(),
@@ -123,7 +123,7 @@ struct AddHeaderMiddleware;
 
 #[async_trait]
 impl Middleware for AddHeaderMiddleware {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         // Store data to be used later (values are multi-valued headers)
         ctx.headers
             .insert("X-Custom".to_string(), vec!["value".to_string()]);
@@ -153,7 +153,7 @@ pub struct AuditLogHook;
 
 #[async_trait]
 impl AfterRequestHook for AuditLogHook {
-    async fn call(&self, ctx: &RequestContext, status: u16, duration: Duration) {
+    async fn call(&self, ctx: &AppContext, status: u16, duration: Duration) {
         // Asynchronously save to DB or audit system
         tokio::spawn({
             let path = ctx.path.clone();
@@ -175,7 +175,7 @@ pub struct SlowRequestNotifier {
 
 #[async_trait]
 impl AfterRequestHook for SlowRequestNotifier {
-    async fn call(&self, ctx: &RequestContext, status: u16, duration: Duration) {
+    async fn call(&self, ctx: &AppContext, status: u16, duration: Duration) {
         if duration >= self.threshold {
             eprintln!(
                 "⚠️ [WARN SLOW ROUTE] Path '{}' took {:?} to respond!",

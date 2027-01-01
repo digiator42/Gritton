@@ -5,12 +5,12 @@
 use gritton::futures::future::FutureExt;
 use gritton::http::request::{percent_decode, sanitize_path, HttpMethod};
 use gritton::http::response::{Cookie, Response};
-use gritton::routing::{RequestContext, Router, RoutingResult};
+use gritton::routing::{AppContext, Router, RoutingResult};
 use gritton::routing::matcher::PathPattern;
 use gritton::routing::templates::TemplateEngine;
 use gritton::security::xss::Sanitizer;
 
-fn ok_handler(_ctx: RequestContext) -> std::future::Ready<Response> {
+fn ok_handler(_ctx: AppContext) -> std::future::Ready<Response> {
     std::future::ready(Response::ok(Sanitizer::trust("ok")))
 }
 
@@ -26,7 +26,7 @@ fn trie_catch_all_matches_path_pattern_semantics() {
     let router = Router::new().route((
         "/api/**",
         HttpMethod::GET,
-        move |ctx: RequestContext| ok_handler(ctx).boxed(),
+        move |ctx: AppContext| ok_handler(ctx).boxed(),
     ));
 
     assert!(is_found(&router, &HttpMethod::GET, "/api"));
@@ -57,15 +57,15 @@ fn ctx_catch_all_helpers_read_captured_remainder() {
         .route((
             "/static/**",
             HttpMethod::GET,
-            move |ctx: RequestContext| ok_handler(ctx).boxed(),
+            move |ctx: AppContext| ok_handler(ctx).boxed(),
         ))
         .route((
             "/users/:id",
             HttpMethod::GET,
-            move |ctx: RequestContext| ok_handler(ctx).boxed(),
+            move |ctx: AppContext| ok_handler(ctx).boxed(),
         ));
 
-    let mut ctx = RequestContext::new();
+    let mut ctx = AppContext::new();
     match router.match_route(&HttpMethod::GET, "/static/css/app.css") {
         RoutingResult::Found(_, _, params) => ctx.params = params,
         _ => panic!("expected catch-all match"),
@@ -73,7 +73,7 @@ fn ctx_catch_all_helpers_read_captured_remainder() {
     assert_eq!(ctx.catch_all(), Some("css/app.css"));
     assert_eq!(ctx.catch_all_segments(), ["css", "app.css"]);
 
-    let mut ctx = RequestContext::new();
+    let mut ctx = AppContext::new();
     match router.match_route(&HttpMethod::GET, "/static") {
         RoutingResult::Found(_, _, params) => ctx.params = params,
         _ => panic!("expected zero-segment catch-all match"),
@@ -82,7 +82,7 @@ fn ctx_catch_all_helpers_read_captured_remainder() {
     assert!(ctx.catch_all_segments().is_empty());
 
     // Non-catch-all routes report no remainder.
-    let mut ctx = RequestContext::new();
+    let mut ctx = AppContext::new();
     match router.match_route(&HttpMethod::GET, "/users/42") {
         RoutingResult::Found(_, _, params) => ctx.params = params,
         _ => panic!("expected param match"),
@@ -97,7 +97,7 @@ fn trie_colon_star_alias_and_named_param() {
     let router = Router::new().route((
         "/docs/:*",
         HttpMethod::GET,
-        move |ctx: RequestContext| ok_handler(ctx).boxed(),
+        move |ctx: AppContext| ok_handler(ctx).boxed(),
     ));
     assert!(is_found(&router, &HttpMethod::GET, "/docs/a/b/c"));
     assert!(PathPattern::new("/docs/:*").matches("/docs/a/b/c"));
@@ -106,7 +106,7 @@ fn trie_colon_star_alias_and_named_param() {
     let router = Router::new().route((
         "/static/:file",
         HttpMethod::GET,
-        move |ctx: RequestContext| ok_handler(ctx).boxed(),
+        move |ctx: AppContext| ok_handler(ctx).boxed(),
     ));
     match router.match_route(&HttpMethod::GET, "/static/logo.png") {
         RoutingResult::Found(_, _, params) => {
@@ -127,7 +127,7 @@ fn trie_rejects_named_star_param() {
     let _router = Router::new().route((
         "/static/:*path",
         HttpMethod::GET,
-        move |ctx: RequestContext| ok_handler(ctx).boxed(),
+        move |ctx: AppContext| ok_handler(ctx).boxed(),
     ));
 }
 
@@ -149,7 +149,7 @@ fn trie_wildcard_matches_exactly_one_segment() {
     let router = Router::new().route((
         "/files/*",
         HttpMethod::GET,
-        move |ctx: RequestContext| ok_handler(ctx).boxed(),
+        move |ctx: AppContext| ok_handler(ctx).boxed(),
     ));
     assert!(is_found(&router, &HttpMethod::GET, "/files/logo.png"));
     assert!(!is_found(&router, &HttpMethod::GET, "/files/a/b"));
@@ -164,12 +164,12 @@ fn trie_backtracks_from_dead_literal_branch_to_param() {
         .route((
             "/a/b/c",
             HttpMethod::GET,
-            move |ctx: RequestContext| ok_handler(ctx).boxed(),
+            move |ctx: AppContext| ok_handler(ctx).boxed(),
         ))
         .route((
             "/:tenant/dashboard",
             HttpMethod::GET,
-            move |ctx: RequestContext| ok_handler(ctx).boxed(),
+            move |ctx: AppContext| ok_handler(ctx).boxed(),
         ));
 
     match router.match_route(&HttpMethod::GET, "/a/dashboard") {
@@ -187,7 +187,7 @@ fn trie_method_not_allowed_is_preserved() {
     let router = Router::new().route((
         "/only-post",
         HttpMethod::POST,
-        move |ctx: RequestContext| ok_handler(ctx).boxed(),
+        move |ctx: AppContext| ok_handler(ctx).boxed(),
     ));
     assert!(matches!(
         router.match_route(&HttpMethod::GET, "/only-post"),

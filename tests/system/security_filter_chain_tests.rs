@@ -9,7 +9,7 @@ use gritton::futures::future::FutureExt;
 use gritton::http::request::HttpMethod;
 use gritton::http::response::Response;
 use gritton::middleware::{Middleware, MiddlewareResult};
-use gritton::routing::{RequestContext, Router};
+use gritton::routing::{AppContext, Router};
 use gritton::routing::matcher::RequestMatcher;
 use gritton::security::filter_chain::{
     AccessDeniedHandler, AccessRule, AuthenticationEntryPoint, FilterResult, SecurityFilter,
@@ -24,7 +24,7 @@ use crate::common::websocket::{WsHttpResponse, WsTestServer};
 use std::sync::{Arc, Mutex};
 
 fn ok_route(router: Router, path: &str) -> Router {
-    router.route((path, HttpMethod::GET, move |_ctx: RequestContext| {
+    router.route((path, HttpMethod::GET, move |_ctx: AppContext| {
         async move { Response::ok(Sanitizer::trust("ok")) }.boxed()
     }))
 }
@@ -160,14 +160,14 @@ async fn role_rules_distinguish_authentication_from_authorization() {
         .route((
             "/api/admin/panel",
             HttpMethod::GET,
-            move |_ctx: RequestContext| {
+            move |_ctx: AppContext| {
                 async move { Response::ok(Sanitizer::trust("admin")) }.boxed()
             },
         ))
         .route((
             "/api/user/profile",
             HttpMethod::GET,
-            move |_ctx: RequestContext| {
+            move |_ctx: AppContext| {
                 async move { Response::ok(Sanitizer::trust("user")) }.boxed()
             },
         ))
@@ -280,7 +280,7 @@ async fn session_login_and_csrf_guard_work_together() {
         .route((
             "/auth/login",
             HttpMethod::POST,
-            move |ctx: RequestContext| {
+            move |ctx: AppContext| {
                 async move {
                     ctx.login_user_id("ada");
                     ctx.set_session_data("role", "Admin");
@@ -292,14 +292,14 @@ async fn session_login_and_csrf_guard_work_together() {
         .route((
             "/auth/token",
             HttpMethod::GET,
-            move |ctx: RequestContext| {
+            move |ctx: AppContext| {
                 async move { Response::ok(Sanitizer::trust(&ctx.get_csrf_token())) }.boxed()
             },
         ))
         .route((
             "/account/update",
             HttpMethod::POST,
-            move |_ctx: RequestContext| {
+            move |_ctx: AppContext| {
                 async move { Response::ok(Sanitizer::trust("updated")) }.boxed()
             },
         ))
@@ -355,7 +355,7 @@ impl SecurityFilter for Recorder {
         self.label
     }
 
-    async fn on_request(&self, _ctx: &mut RequestContext) -> FilterResult {
+    async fn on_request(&self, _ctx: &mut AppContext) -> FilterResult {
         self.events
             .lock()
             .unwrap()
@@ -368,7 +368,7 @@ impl SecurityFilter for Recorder {
         }
     }
 
-    async fn on_response(&self, _ctx: &RequestContext, res: &mut Response) {
+    async fn on_response(&self, _ctx: &AppContext, res: &mut Response) {
         self.events
             .lock()
             .unwrap()
@@ -384,12 +384,12 @@ struct RecorderMiddleware {
 
 #[async_trait]
 impl Middleware for RecorderMiddleware {
-    async fn on_request(&self, _ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, _ctx: &mut AppContext) -> MiddlewareResult {
         self.events.lock().unwrap().push("exec:mw".to_string());
         MiddlewareResult::Next(None)
     }
 
-    async fn on_response(&self, _ctx: &RequestContext, _res: &mut Response) {
+    async fn on_response(&self, _ctx: &AppContext, _res: &mut Response) {
         self.events.lock().unwrap().push("resp:mw".to_string());
     }
 }
@@ -400,7 +400,7 @@ async fn security_response_phase_unwinds_before_middleware() {
     let handler_events = events.clone();
 
     let router = Router::new()
-        .route(("/orders", HttpMethod::GET, move |_ctx: RequestContext| {
+        .route(("/orders", HttpMethod::GET, move |_ctx: AppContext| {
             let events = handler_events.clone();
             async move {
                 events.lock().unwrap().push("handler".to_string());
@@ -489,7 +489,7 @@ async fn first_matching_chain_wins() {
         .route((
             "/secure/dashboard",
             HttpMethod::GET,
-            move |_ctx: RequestContext| {
+            move |_ctx: AppContext| {
                 async move { Response::ok(Sanitizer::trust("secure")) }.boxed()
             },
         ))

@@ -16,7 +16,7 @@ pub struct CsrfController;
 #[controller("/auth")]
 impl CsrfController {
     #[get("/login")]
-    pub async fn login_form(ctx: RequestContext) -> Response {
+    pub async fn login_form(ctx: AppContext) -> Response {
         let token = ctx.get_csrf_token();
         Response::ok(format!(
             r#"<!DOCTYPE html>
@@ -36,7 +36,7 @@ impl CsrfController {
     }
 
     #[get("/csrf-token")]
-    pub async fn csrf_token(ctx: RequestContext) -> Response {
+    pub async fn csrf_token(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({ "csrf_token": ctx.get_csrf_token() }),
@@ -45,7 +45,7 @@ impl CsrfController {
 
     // Public route, so no CSRF token: a login cannot require a token the visitor lacks.
     #[post("/session")]
-    pub async fn create_session(ctx: RequestContext) -> Response {
+    pub async fn create_session(ctx: AppContext) -> Response {
         let username = ctx.form.get_plain_str("username").unwrap_or("");
         let password = ctx.form.get_plain_str("password").unwrap_or("");
         let user_id = match authenticate(username, password) {
@@ -68,7 +68,7 @@ impl CsrfController {
     }
 
     #[get("/me")]
-    pub async fn whoami(ctx: RequestContext) -> Response {
+    pub async fn whoami(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({
@@ -80,7 +80,7 @@ impl CsrfController {
 
     // Protected and state-changing: a session without a matching token gets 403.
     #[post("/preferences")]
-    pub async fn set_preference(ctx: RequestContext) -> Response {
+    pub async fn set_preference(ctx: AppContext) -> Response {
         let theme = ctx.form.get_plain_str("theme").unwrap_or("light");
         let cookie = Cookie::new("theme", theme)
             .set_secure(gritton::core::env::cookies_secure())
@@ -96,7 +96,7 @@ impl CsrfController {
     }
 
     #[get("/preferences")]
-    pub async fn read_preference(ctx: RequestContext) -> Response {
+    pub async fn read_preference(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({
@@ -107,7 +107,7 @@ impl CsrfController {
     }
 
     #[post("/logout")]
-    pub async fn logout(ctx: RequestContext) -> Response {
+    pub async fn logout(ctx: AppContext) -> Response {
         // Evicts the session server-side (the old sid stops resolving) and
         // stages the deletion cookie — not just a client-side cookie clear.
         ctx.logout();

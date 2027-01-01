@@ -7,7 +7,7 @@ pub struct AbuseController;
 #[controller("/abuse")]
 impl AbuseController {
     #[get("/ping")]
-    pub async fn ping(ctx: RequestContext) -> Response {
+    pub async fn ping(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({
@@ -19,7 +19,7 @@ impl AbuseController {
     }
 
     #[get("/expensive")]
-    pub async fn expensive(ctx: RequestContext) -> Response {
+    pub async fn expensive(ctx: AppContext) -> Response {
         let mut acc = 0u64;
         for n in 0..2_000_000u64 {
             acc = acc.wrapping_add(n);
@@ -35,7 +35,7 @@ impl AbuseController {
     // configured, `resolved_ip` stays the socket peer. Both middleware
     // layers share `resolve_client_ip()`.
     #[get("/whoami")]
-    pub async fn whoami(ctx: RequestContext) -> Response {
+    pub async fn whoami(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({

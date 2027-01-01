@@ -2,22 +2,22 @@ Gritton provides RBAC through session user IDs and middleware.
 
 ## Session-Based RBAC
 
-Gritton provides convenient built-in role checking methods directly on `RequestContext` for clean and secure authorization.
+Gritton provides convenient built-in role checking methods directly on `AppContext` for clean and secure authorization.
 
 > ### First you need to store user roles in the session after login:
 >
-> 💡 ShieldResult<T> is `Result<T, ShieldError>`
+> 💡 GritResult<T> is `Result<T, GritError>`
 
 ```rust
-use gritton::routing::ShieldResult;
-use gritton::security::errors::ShieldError;
+use gritton::routing::GritResult;
+use gritton::security::errors::GritError;
 
 #[post("/login")]
-async fn login(ctx: RequestContext) -> ShieldResult<Response> {
+async fn login(ctx: AppContext) -> GritResult<Response> {
     let body = ctx
         .json_body()
         .await
-        .ok_or_else(|| ShieldError::BadRequest("invalid JSON".into()))?;
+        .ok_or_else(|| GritError::BadRequest("invalid JSON".into()))?;
     let user_id = body.get("user_id").and_then(|v| v.as_str()).unwrap_or("");
 
     ctx.login_user_id(user_id);
@@ -35,7 +35,7 @@ must use. `ctx.json::<T>().await?` is also available, but `T` must derive
 
 ```rust
 // Check auth
-pub async fn dashboard(ctx: RequestContext) -> Response {
+pub async fn dashboard(ctx: AppContext) -> Response {
     // Expects `user_id` in session or jwt claims
     if !ctx.is_user_authenticated() {
         return Response::unauthorized("Please log in to access this page.");
@@ -49,7 +49,7 @@ pub async fn dashboard(ctx: RequestContext) -> Response {
 Rust
 
 ```rust
-pub async fn admin_panel(ctx: RequestContext) -> Response {
+pub async fn admin_panel(ctx: AppContext) -> Response {
     // Simple check
     if !ctx.has_role("Admin") {
         return Response::forbidden("Admin access required");
@@ -60,7 +60,7 @@ pub async fn admin_panel(ctx: RequestContext) -> Response {
 }
 
 // Simpler
-pub async fn operator_panel(ctx: RequestContext) -> ShieldResult<Response> {
+pub async fn operator_panel(ctx: AppContext) -> GritResult<Response> {
     // Strict guard: Admin passes through inheritance, Auditor does not.
     ctx.require_role("Operator")?;
 
@@ -116,10 +116,10 @@ How It Works
 ### Now use built-in functions inside your handlers
 
 ```rust
-pub async fn manage_users(ctx: RequestContext) -> ShieldResult<Response> {
+pub async fn manage_users(ctx: AppContext) -> GritResult<Response> {
     // Check with inheritance tree
     if !ctx.has_role("Manager") {
-        return Err(ShieldError::Forbidden);
+        return Err(GritError::Forbidden);
     }
 
     // Strict version with ? (Recommended)
@@ -129,7 +129,7 @@ pub async fn manage_users(ctx: RequestContext) -> ShieldResult<Response> {
     Ok(Response::ok("managed"))
 }
 
-pub async fn edit_post(ctx: RequestContext) -> ShieldResult<Response> {
+pub async fn edit_post(ctx: AppContext) -> GritResult<Response> {
     // This will return true for: Editor, Manager, Admin
     ctx.require_role("Editor")?;
 
@@ -149,7 +149,7 @@ struct RoleMiddleware {
 
 #[async_trait]
 impl Middleware for RoleMiddleware {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
 
         if let Some(role) = ctx.get_session_data("role") {
             if role == &self.required_role {
@@ -191,7 +191,7 @@ let token = jwt_handler.sign(&claims)?;
 
 // Access role in handler
 #[get("/admin")]
-async fn admin_panel(ctx: RequestContext) -> Response {
+async fn admin_panel(ctx: AppContext) -> Response {
     let role = ctx.claims.as_ref().map(|c| c.role.as_str()).unwrap_or("");
     if role != "admin" {
         return Response::new(403, Sanitizer::trust("Forbidden"));
@@ -206,7 +206,7 @@ You can protect routes directly at the handler definition using the `role` param
 
 ```rust
 #[post("/dashboard", role = "Admin")]
-pub async fn admin_panel(ctx: RequestContext) -> Response {
+pub async fn admin_panel(ctx: AppContext) -> Response {
     // handler
     Response::ok("Hello Admin")
 }
@@ -233,7 +233,7 @@ logs in as five roles and measures the whole matrix - role attribute, inline
 cargo run --manifest-path examples/rbac_caps/Cargo.toml
 ```
 
-`RequestContext` also exposes `has_fixed_role`, which is *not* the tree: it
+`AppContext` also exposes `has_fixed_role`, which is *not* the tree: it
 applies a hardcoded `Admin > Operator > Auditor` ladder and is not used by the
 route guards. Prefer `has_role` with an explicit `add_role_inheritance` tree, as
 the example's `main.rs` does. Literal role `"SuperAdmin"` passes every `has_role`

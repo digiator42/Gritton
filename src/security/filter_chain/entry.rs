@@ -1,10 +1,10 @@
 use crate::http::response::Response;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::xss::Sanitizer;
 use std::sync::Arc;
 
-type EntryPointFn = Arc<dyn Fn(&RequestContext) -> Response + Send + Sync>;
-type DeniedFn = Arc<dyn Fn(&RequestContext) -> Response + Send + Sync>;
+type EntryPointFn = Arc<dyn Fn(&AppContext) -> Response + Send + Sync>;
+type DeniedFn = Arc<dyn Fn(&AppContext) -> Response + Send + Sync>;
 
 /// Responds when authorization determines that no usable identity is present.
 ///
@@ -33,12 +33,12 @@ impl AuthenticationEntryPoint {
 
     pub fn custom<F>(handler: F) -> Self
     where
-        F: Fn(&RequestContext) -> Response + Send + Sync + 'static,
+        F: Fn(&AppContext) -> Response + Send + Sync + 'static,
     {
         Self::Custom(Arc::new(handler))
     }
 
-    pub fn respond(&self, ctx: &RequestContext) -> Response {
+    pub fn respond(&self, ctx: &AppContext) -> Response {
         match self {
             AuthenticationEntryPoint::Unauthorized => {
                 Response::json_unauthorized_msg("Authentication required")
@@ -81,12 +81,12 @@ impl AccessDeniedHandler {
 
     pub fn custom<F>(handler: F) -> Self
     where
-        F: Fn(&RequestContext) -> Response + Send + Sync + 'static,
+        F: Fn(&AppContext) -> Response + Send + Sync + 'static,
     {
         Self::Custom(Arc::new(handler))
     }
 
-    pub fn respond(&self, ctx: &RequestContext) -> Response {
+    pub fn respond(&self, ctx: &AppContext) -> Response {
         match self {
             AccessDeniedHandler::Forbidden => Response::json_forbidden_msg("Access denied"),
             AccessDeniedHandler::ForbiddenHtml => Response::new(

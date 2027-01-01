@@ -14,7 +14,7 @@ you need to check:
 ```rust
 
 #[get("/api/users")]
-pub async fn list_users(ctx: RequestContext) -> Response {
+pub async fn list_users(ctx: AppContext) -> Response {
     // Simple route
     Response::ok("List of users")
 }
@@ -25,7 +25,7 @@ pub async fn list_users(ctx: RequestContext) -> Response {
 ```rust
 
 #[get("/api/users/:id")]
-pub async fn get_user(ctx: RequestContext) -> Response {
+pub async fn get_user(ctx: AppContext) -> Response {
     // You must add * to get the dynamic param id
     let id = ctx.params.get("*id").unwrap().as_str();
     // Fetch user by id
@@ -37,7 +37,7 @@ pub async fn get_user(ctx: RequestContext) -> Response {
 
 ```rust
 #[get("/api/users")]
-pub async fn list_users(ctx: RequestContext) -> Response {
+pub async fn list_users(ctx: AppContext) -> Response {
     let page = ctx.query.get("page").unwrap_or("1");
     let limit = ctx.query.get("limit").unwrap_or("10");
 
@@ -51,7 +51,7 @@ pub async fn list_users(ctx: RequestContext) -> Response {
 
 #[get("/api/users")]
 pub async fn list_users(
-    ctx: RequestContext,
+    ctx: AppContext,
     user_service: Arc<UserService>,  // Auto-injected from DI container
     db: Arc<DatabasePool>,            // Auto-injected
 ) -> Response {
@@ -65,7 +65,7 @@ pub async fn list_users(
 ```rust
 
 #[get("/api/admin/users", role = "Admin")]
-pub async fn admin_list_users(ctx: RequestContext) -> Response {
+pub async fn admin_list_users(ctx: AppContext) -> Response {
     // Only accessible to users with "Admin" role
     Response::ok("Admin user list")
 }
@@ -79,7 +79,7 @@ pub async fn admin_list_users(ctx: RequestContext) -> Response {
 ```rust
 
 #[post("/api/users")]
-pub async fn create_user(ctx: RequestContext) -> Response {
+pub async fn create_user(ctx: AppContext) -> Response {
     // Manual JSON deserialization
     let data: serde_json::Value = ctx.json_body().await?;
     Response::json(201, &data)
@@ -103,7 +103,7 @@ pub struct CreateUserRequest {
 
 #[post("/api/users", body = CreateUserRequest)]
 pub async fn create_user(
-    ctx: RequestContext,
+    ctx: AppContext,
     user_service: Arc<UserService>,
 ) -> Response {
     // Auto-deserialized from JSON
@@ -120,7 +120,7 @@ pub async fn create_user(
 
 #[post("/api/orders", body = CreateOrderRequest)]
 pub async fn create_order(
-    ctx: RequestContext,
+    ctx: AppContext,
     order_service: Arc<OrderService>,
     payment_service: Arc<PaymentService>,
     notification_service: Arc<NotificationService>,
@@ -142,7 +142,7 @@ pub async fn create_order(
 
 #[post("/api/admin/users", role = "Admin", body = CreateUserRequest)]
 pub async fn admin_create_user(
-    ctx: RequestContext,
+    ctx: AppContext,
     admin_service: Arc<AdminService>,
 ) -> Response {
     // Only Admins can create users via this endpoint
@@ -159,7 +159,7 @@ pub async fn admin_create_user(
 ```rust
 
 #[put("/api/users/:id")]
-pub async fn update_user(ctx: RequestContext) -> Response {
+pub async fn update_user(ctx: AppContext) -> Response {
     let id = ctx.params.get("id").unwrap().as_str();
     let data: serde_json::Value = ctx.json().await?;
 
@@ -175,7 +175,7 @@ pub async fn update_user(ctx: RequestContext) -> Response {
 ```rust
 
 #[patch("/api/users/:id")]
-pub async fn partial_update_user(ctx: RequestContext) -> Response {
+pub async fn partial_update_user(ctx: AppContext) -> Response {
     let id = ctx.params.get("id").unwrap().as_str();
     let data: serde_json::Value = ctx.json().await?;
 
@@ -191,7 +191,7 @@ pub async fn partial_update_user(ctx: RequestContext) -> Response {
 ```rust
 
 #[delete("/api/users/:id")]
-pub async fn delete_user(ctx: RequestContext) -> Response {
+pub async fn delete_user(ctx: AppContext) -> Response {
     let id = ctx.params.get("*id").unwrap().as_str();
     Response::ok(format!("Deleted user {}", id))
 }
@@ -209,18 +209,18 @@ Groups multiple routes under a common base path with automatic DI.
 #[controller("/api/users")]
 impl UserController {
     #[get("/")]
-    pub async fn list(&self, ctx: RequestContext) -> Response {
+    pub async fn list(&self, ctx: AppContext) -> Response {
         Response::ok("List all users")
     }
 
     #[get("/:id")]
-    pub async fn get(&self, ctx: RequestContext) -> Response {
+    pub async fn get(&self, ctx: AppContext) -> Response {
         let id = ctx.params.get("id").unwrap().as_str();
         Response::ok(format!("Get user {}", id))
     }
 
     #[post("/", body = CreateUserRequest)]
-    pub async fn create(&self, ctx: RequestContext) -> Response {
+    pub async fn create(&self, ctx: AppContext) -> Response {
         let data: CreateUserRequest = ctx.json().await?;
         Response::json(201, &data)
     }
@@ -239,7 +239,7 @@ pub struct UserController {
 #[controller("/api/users")]
 impl UserController {
     #[get("/")]
-    pub async fn list(&self, ctx: RequestContext) -> Response {
+    pub async fn list(&self, ctx: AppContext) -> Response {
         // user_service and audit_service are auto-injected
         let users = self.user_service.list_all().await?;
         self.audit_service.log_action("list_users").await?;
@@ -249,7 +249,7 @@ impl UserController {
     #[post("/", body = CreateUserRequest)]
     pub async fn create(
         &self,
-        ctx: RequestContext,
+        ctx: AppContext,
         email_service: Arc<EmailService>, // Additional DI!
     ) -> Response {
         let data: CreateUserRequest = ctx.json().await?;
@@ -278,7 +278,7 @@ Adds custom actions to the GritAdmin panel.
     icon = "📢",
     color = "text-emerald-400"
 )]
-async fn publish_posts(ctx: RequestContext) -> Response {
+async fn publish_posts(ctx: AppContext) -> Response {
     let Some(db) = ctx.db.clone() else {
         return Response::internal_error("Database not mounted");
     };

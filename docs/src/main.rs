@@ -9,7 +9,7 @@ mod pages {
 mod root;
 
 #[get("/static/**")]
-async fn static_assets(ctx: RequestContext) -> Response {
+async fn static_assets(ctx: AppContext) -> Response {
     let path = ctx.catch_all().unwrap_or("");
 
     Response::static_file(&format!("static/{}", path).as_str())

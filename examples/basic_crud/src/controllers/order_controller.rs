@@ -5,7 +5,7 @@ use crate::services::transaction::UserRegisteredEvent;
 use crate::services::transaction::UserService;
 use gritton::database::GritRepository;
 use gritton::http::response::JsonPayload;
-use gritton::routing::ShieldResult;
+use gritton::routing::GritResult;
 use gritton::{component, prelude::*};
 use gritton::{controller, GritComponent, GritSanitizer};
 use serde::Deserialize;
@@ -76,7 +76,7 @@ pub struct InvoiceController {
 #[controller("/api/orders")]
 impl InvoiceController {
     #[get("/checkout-sanitized")]
-    pub async fn checkout_sanitized(ctx: RequestContext) -> ShieldResult<Response> {
+    pub async fn checkout_sanitized(ctx: AppContext) -> GritResult<Response> {
         // Automatically deserializes & sanitizes email + note in-place
         let payload = ctx.json::<CreateOrderPayload>().await?;
 
@@ -87,7 +87,7 @@ impl InvoiceController {
     }
 
     #[get("/checkout")]
-    pub async fn checkout(&self, ctx: RequestContext) -> Response {
+    pub async fn checkout(&self, ctx: AppContext) -> Response {
         self.db.execute("SELECT 1").await;
         ctx.event_bus.publish(UserRegisteredEvent {
             user_id: 20,
@@ -97,7 +97,7 @@ impl InvoiceController {
     }
 
     #[get("/checkout22")]
-    pub async fn checkout2(ctx: RequestContext, usvc: Arc<UserService>) -> Response {
+    pub async fn checkout2(ctx: AppContext, usvc: Arc<UserService>) -> Response {
         use sea_orm::IntoActiveModel;
         // let user = usvc.user_repo.find_by_id(5).await.ok().unwrap().unwrap();
         // let active_user = user.core.into_active_model();
@@ -106,28 +106,28 @@ impl InvoiceController {
     }
     #[get("/checkout2", role = "Admin")]
     pub async fn checkout3(
-        ctx: RequestContext,
+        ctx: AppContext,
         payment: Arc<PrintService>, // <-- Automatically Injected!
     ) -> Response {
         Response::ok(JsonPayload(json!({ "status": "processed" })))
     }
     #[get("/checkout2", role = "Admin")]
     pub async fn checkout4(
-        ctx: RequestContext,
+        ctx: AppContext,
         payment: Arc<PrintService>, // <-- Automatically Injected!
     ) -> Response {
         Response::ok(JsonPayload(json!({ "status": "processed" })))
     }
     #[get("/checkout2", role = "Admin")]
     pub async fn checkout5(
-        ctx: RequestContext,
+        ctx: AppContext,
         payment: Arc<PrintService>, // <-- Automatically Injected!
     ) -> Response {
         Response::ok(JsonPayload(json!({ "status": "processed" })))
     }
     #[get("/checkout2", role = "Admin")]
     pub async fn checkout6(
-        ctx: RequestContext,
+        ctx: AppContext,
         payment: Arc<PrintService>, // <-- Automatically Injected!
     ) -> Response {
         Response::ok(JsonPayload(json!({ "status": "processed" })))

@@ -232,7 +232,7 @@ proxy buffering, keep-alive).
 use gritton::http::SseStream;
 
 #[get("/events")]
-async fn events(_ctx: RequestContext) -> Response {
+async fn events(_ctx: AppContext) -> Response {
     let stream = SseStream::new();          // 15s keep-alive pings
     if let Ok(n) = stream.send_json("tick", &serde_json::json!({"seq": 1})) {
         debug!("{n} listeners");

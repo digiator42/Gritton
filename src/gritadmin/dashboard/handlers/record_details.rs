@@ -10,7 +10,7 @@ use sea_orm::QueryFilter;
 use sea_orm::QueryOrder;
 
 /// Render a single record's full details (all columns) in a modal or dedicated page.
-pub async fn handle_detail<R>(ctx: RequestContext, repo: R, table_slug: &'static str) -> Response
+pub async fn handle_detail<R>(ctx: AppContext, repo: R, table_slug: &'static str) -> Response
 where
     R: GritRepository + Send + Sync + 'static,
     <R as GritRepository>::Model: Sync + Send,

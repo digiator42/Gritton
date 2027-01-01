@@ -1,7 +1,7 @@
 use crate::components::{InvoiceService, PaymentService, AppConfig};
 use gritton::http::response::HttpStatus;
 use gritton::prelude::*;
-use gritton::routing::ShieldResult;
+use gritton::routing::GritResult;
 use gritton::GritComponent;
 use serde_json::json;
 use std::sync::Arc;
@@ -17,9 +17,9 @@ impl BillingController {
     #[post("/charge")]
     pub async fn charge(
         &self,
-        ctx: RequestContext,
+        ctx: AppContext,
         payments: Arc<PaymentService>,
-    ) -> ShieldResult<Response> {
+    ) -> GritResult<Response> {
         let body: serde_json::Value = ctx
             .json_body()
             .await
@@ -41,7 +41,7 @@ impl BillingController {
 
     #[get("/invoice/:customer")]
     pub async fn invoice(
-        ctx: RequestContext,
+        ctx: AppContext,
         invoices: Arc<InvoiceService>,
     ) -> Response {
         let customer = ctx.param("customer").unwrap_or("anonymous");

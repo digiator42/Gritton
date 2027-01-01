@@ -4,7 +4,7 @@ use crate::http::response::IntoResponseBody;
 use crate::prelude::*;
 
 /// Execute a custom action on selected records (type-erased)
-pub async fn handle_custom_action(ctx: RequestContext) -> Response {
+pub async fn handle_custom_action(ctx: AppContext) -> Response {
     // Get the full path from the request
     let path = ctx.req.uri.clone();
 

@@ -61,7 +61,7 @@ pub struct CreateUser {
 }
 
 #[post("/users", body = CreateUser)]
-pub async fn create_user(ctx: RequestContext) -> Response { /* ... */ }
+pub async fn create_user(ctx: AppContext) -> Response { /* ... */ }
 ```
 
 `Option<T>` fields appear in `properties` but not in `required`. Type mapping is

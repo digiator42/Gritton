@@ -175,7 +175,7 @@ pub struct CreateUser {
 }
 
 #[post("/users", body = CreateUser)]
-async fn create_user(ctx: RequestContext) -> Response {
+async fn create_user(ctx: AppContext) -> Response {
     Response::ok("created")
 }
 ```
@@ -245,7 +245,7 @@ Turn any function into an AI agent tool with `#[mcp_tool]`, `#[mcp_resource]` an
 
 ```rust
 use gritton::mcp_tool;
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 use serde_json::Value;
 
 #[mcp_tool(
@@ -253,7 +253,7 @@ use serde_json::Value;
     service = "UserService",
     schema = r#"{"type":"object","properties":{"user_id":{"type":"string"}},"required":["user_id"]}"#
 )]
-async fn lookup_user(_ctx: &RequestContext, args: Value) -> Result<Value, String> {
+async fn lookup_user(_ctx: &AppContext, args: Value) -> Result<Value, String> {
     Ok(args)
 }
 ```

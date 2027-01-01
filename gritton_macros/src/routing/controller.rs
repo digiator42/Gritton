@@ -98,7 +98,7 @@ fn compile_time_resolution(
     (quote! { #check #binding }, invocation)
 }
 
-/// `Infra` / `Arc<Infra>` handler parameters are satisfied from the
+/// `InfraContext` / `Arc<InfraContext>` handler parameters are satisfied from the
 /// request context's shared infrastructure directly — no DI-container
 /// lookup (and no `DependencyEdge`). The binding statement is emitted
 /// before the handler call, so `(ctx, infra)` works even though `ctx`
@@ -108,9 +108,9 @@ fn infra_resolution(arg_name: &Ident, arg_type: &Type) -> Option<(TokenStream, T
     // Mangled binding name: a handler literally named e.g. `infra` must not
     // have its callee shadowed by the generated `let infra = …` binding.
     let binding = Ident::new(&format!("__Gritton_infra_{arg_name}"), arg_name.span());
-    let stmt = if ty_str == "Arc<Infra>" || ty_str.ends_with("::Arc<Infra>") {
+    let stmt = if ty_str == "Arc<InfraContext>" || ty_str.ends_with("::Arc<InfraContext>") {
         quote! { let #binding = ctx.infra.clone(); }
-    } else if ty_str == "Infra" || ty_str.ends_with("::Infra") {
+    } else if ty_str == "InfraContext" || ty_str.ends_with("::InfraContext") {
         quote! { let #binding = (*ctx.infra).clone(); }
     } else {
         return None;
@@ -234,7 +234,7 @@ pub fn expand_http_method(
         input_fn.attrs.remove(index);
     }
 
-    // ─── DETECT IF FIRST PARAMETER IS RequestContext ───
+    // ─── DETECT IF FIRST PARAMETER IS AppContext ───
     let mut dependency_resolutions = vec![];
     let mut invocation_args = vec![];
     let mut dependency_inner_types: Vec<Type> = vec![];
@@ -247,7 +247,7 @@ pub fn expand_http_method(
             if let syn::FnArg::Typed(pat_type) = arg {
                 if let Type::Path(type_path) = &*pat_type.ty {
                     if let Some(segment) = type_path.path.segments.last() {
-                        return Some(segment.ident == "RequestContext");
+                        return Some(segment.ident == "AppContext");
                     }
                 }
             }
@@ -332,7 +332,7 @@ pub fn expand_http_method(
     Ok(quote! {
         #input_fn
 
-        #vis fn #wrapper_name(ctx: gritton::routing::RequestContext) -> gritton::futures::future::BoxFuture<'static, gritton::http::response::Response> {
+        #vis fn #wrapper_name(ctx: gritton::routing::AppContext) -> gritton::futures::future::BoxFuture<'static, gritton::http::response::Response> {
             use gritton::routing::IntoResponse;
             use gritton::futures::future::FutureExt;
 
@@ -521,7 +521,7 @@ pub fn expand_controller(attr: TokenStream, item: TokenStream) -> Result<TokenSt
                         let arg_type = &pat_type.ty;
                         let type_str = quote! { #arg_type }.to_string();
 
-                        if type_str.contains("RequestContext") {
+                        if type_str.contains("AppContext") {
                             dispatch_args.push(quote! { ctx });
                             continue;
                         }
@@ -608,7 +608,7 @@ pub fn expand_controller(attr: TokenStream, item: TokenStream) -> Result<TokenSt
                 };
 
                 inventory_submissions.push(quote! {
-                    fn #wrapper_name(ctx: ::gritton::routing::RequestContext)
+                    fn #wrapper_name(ctx: ::gritton::routing::AppContext)
                         -> ::gritton::futures::future::BoxFuture<'static, ::gritton::http::response::Response>
                     {
                         use ::gritton::routing::IntoResponse;

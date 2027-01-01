@@ -1,6 +1,6 @@
 use crate::mcp::protocol::McpError;
 use crate::mcp::tool::McpBoxedFuture;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -8,7 +8,7 @@ use async_trait::async_trait;
 
 /// The erased async signature for a resource reader.
 pub type McpResourceFn =
-    fn(RequestContext) -> McpBoxedFuture<Result<McpResourceContents, McpError>>;
+    fn(AppContext) -> McpBoxedFuture<Result<McpResourceContents, McpError>>;
 
 /// The body of a single resource read.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -48,7 +48,7 @@ pub trait McpResource: Send + Sync {
     }
 
     /// Produce the current contents of the stream.
-    async fn read(&self, ctx: &RequestContext) -> Result<String, McpError>;
+    async fn read(&self, ctx: &AppContext) -> Result<String, McpError>;
 }
 
 /// A compile-time resource registration submitted by `#[mcp_resource]`.

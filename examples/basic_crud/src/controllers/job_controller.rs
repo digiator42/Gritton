@@ -1,7 +1,7 @@
 use gritton::deps::async_trait;
 use gritton::http::Response;
 use gritton::GritJobExt;
-use gritton::{controller, job, routing::RequestContext, GritJob};
+use gritton::{controller, job, routing::AppContext, GritJob};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::Duration;
@@ -58,7 +58,7 @@ pub struct ReportController;
 #[controller("/api/reports")]
 impl ReportController {
     #[get("/export")]
-    pub async fn export_report(ctx: RequestContext) -> Response {
+    pub async fn export_report(ctx: AppContext) -> Response {
         let job = GenerateReportJob {
             user_id: "usr_42".to_string(),
             format: "pdf".to_string(),

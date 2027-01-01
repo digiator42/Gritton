@@ -1,6 +1,6 @@
 use crate::mcp::protocol::McpError;
 use crate::mcp::schema::McpToolSchema;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use serde_json::Value;
 use std::future::Future;
 use std::pin::Pin;
@@ -15,7 +15,7 @@ pub type McpBoxedFuture<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 /// `inventory::submit!` requires a fully `const`-constructible value, and an
 /// `async fn` item coerces to a function pointer in that position, while a
 /// boxed closure or an `Arc<dyn McpTool>` does not.
-pub type McpToolFn = fn(RequestContext, Value) -> McpBoxedFuture<Result<Value, McpError>>;
+pub type McpToolFn = fn(AppContext, Value) -> McpBoxedFuture<Result<Value, McpError>>;
 
 /// The core abstraction for anything an AI assistant can invoke.
 ///
@@ -35,7 +35,7 @@ pub trait McpTool: Send + Sync {
     /// [`schema().input_schema`](crate::mcp::schema::McpToolSchema::input_schema)
     /// and checked the caller's RBAC role by the time this is reached, so an
     /// implementation can trust its arguments.
-    async fn execute(&self, args: Value, ctx: &RequestContext) -> Result<Value, String>;
+    async fn execute(&self, args: Value, ctx: &AppContext) -> Result<Value, String>;
 }
 
 /// A compile-time tool registration submitted by `#[mcp_tool]`.

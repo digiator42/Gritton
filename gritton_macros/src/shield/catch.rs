@@ -58,7 +58,7 @@ pub fn expand_catch(attr: TokenStream, item: TokenStream) -> TokenStream {
         if let syn::FnArg::Typed(pat_type) = arg {
             if let syn::Type::Path(type_path) = &*pat_type.ty {
                 if let Some(segment) = type_path.path.segments.last() {
-                    return segment.ident == "RequestContext";
+                    return segment.ident == "AppContext";
                 }
             }
         }
@@ -68,7 +68,7 @@ pub fn expand_catch(attr: TokenStream, item: TokenStream) -> TokenStream {
     if !has_ctx {
         return syn::Error::new_spanned(
             &input_fn.sig,
-            "`#[catch]` handlers must take `ctx: RequestContext` as a parameter",
+            "`#[catch]` handlers must take `ctx: AppContext` as a parameter",
         )
         .to_compile_error()
         .into();
@@ -100,7 +100,7 @@ pub fn expand_catch(attr: TokenStream, item: TokenStream) -> TokenStream {
 
     let expanded = quote! {
         #(#fn_attrs)*
-        #fn_vis fn #fn_name(ctx: ::gritton::routing::RequestContext) -> ::gritton::futures::future::BoxFuture<'static, ::gritton::http::response::Response> {
+        #fn_vis fn #fn_name(ctx: ::gritton::routing::AppContext) -> ::gritton::futures::future::BoxFuture<'static, ::gritton::http::response::Response> {
             use ::gritton::futures::future::FutureExt;
 
             async move {

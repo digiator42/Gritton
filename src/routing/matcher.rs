@@ -1,5 +1,5 @@
 use crate::http::request::HttpMethod;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use std::sync::Arc;
 
 /// One parsed segment of an Ant-style path pattern.
@@ -136,7 +136,7 @@ impl MethodMatcher {
     }
 }
 
-type RequestPredicate = Arc<dyn Fn(&RequestContext) -> bool + Send + Sync>;
+type RequestPredicate = Arc<dyn Fn(&AppContext) -> bool + Send + Sync>;
 
 /// Decides whether a security chain, a filter, or an authorization rule applies
 /// to a request.
@@ -219,13 +219,13 @@ impl RequestMatcher {
     /// Add an arbitrary predicate; it runs after every other constraint.
     pub fn when<F>(mut self, predicate: F) -> Self
     where
-        F: Fn(&RequestContext) -> bool + Send + Sync + 'static,
+        F: Fn(&AppContext) -> bool + Send + Sync + 'static,
     {
         self.predicate = Some(Arc::new(predicate));
         self
     }
 
-    pub fn matches(&self, ctx: &RequestContext) -> bool {
+    pub fn matches(&self, ctx: &AppContext) -> bool {
         if let Some(path) = &self.path {
             if !path.matches(&ctx.req.path) {
                 return false;

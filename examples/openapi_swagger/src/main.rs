@@ -16,7 +16,7 @@ pub struct UserController;
 #[controller("/api/v1")]
 impl UserController {
     #[get("/users")]
-    pub async fn list_users(_ctx: RequestContext) -> Response {
+    pub async fn list_users(_ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &serde_json::json!([
@@ -27,7 +27,7 @@ impl UserController {
     }
 
     #[get("/users/:id")]
-    pub async fn get_user(ctx: RequestContext) -> Response {
+    pub async fn get_user(ctx: AppContext) -> Response {
         let id = ctx.param("id").unwrap_or("0");
         // The segment is untrusted: parse it instead of echoing it raw.
         let id: i64 = match id.parse() {
@@ -46,7 +46,7 @@ impl UserController {
     }
 
     #[post("/users", body = CreateUser)]
-    pub async fn create_user(ctx: RequestContext) -> Response {
+    pub async fn create_user(ctx: AppContext) -> Response {
         let payload: CreateUser = match ctx.json().await {
             Ok(user) => user,
             // Let the framework handler honour any registered catch handler.
@@ -61,7 +61,7 @@ impl UserController {
     }
 
     #[delete("/users/:id")]
-    pub async fn delete_user(ctx: RequestContext) -> Response {
+    pub async fn delete_user(ctx: AppContext) -> Response {
         let id = ctx.param("id").unwrap_or("0");
         Response::ok(format!("deleted {id}"))
     }

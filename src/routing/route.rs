@@ -28,7 +28,7 @@ inventory::collect!(AutoRoute);
 /// Param name under which a trailing catch-all (`/**` / `:*`) route exposes
 /// the unmatched remainder (segments after the prefix, joined with `/`;
 /// `""` when the catch-all matched zero segments). Read it via
-/// `RequestContext::catch_all()` instead of reaching into `params`.
+/// `AppContext::catch_all()` instead of reaching into `params`.
 pub const CATCH_ALL_PARAM: &str = "*";
 
 // A unified tracking entry for execution RBAC and security parameters

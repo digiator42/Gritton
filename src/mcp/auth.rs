@@ -1,5 +1,5 @@
 use crate::core::env::get_env;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::jwt::JwtHandler;
 use serde::Serialize;
 
@@ -98,7 +98,7 @@ pub fn require_authentication() -> bool {
 /// A *malformed or unverifiable* bearer token is always a hard rejection. It is
 /// never treated as "anonymous" — otherwise a client holding a stale token would
 /// silently downgrade instead of being told to refresh it.
-pub fn authenticate(ctx: &RequestContext) -> McpAuthOutcome {
+pub fn authenticate(ctx: &AppContext) -> McpAuthOutcome {
     if let Some(header) = ctx.header("authorization") {
         if !header.as_str().trim().is_empty() {
             return match verify_authorization(header.as_str().trim(), &signing_secret()) {

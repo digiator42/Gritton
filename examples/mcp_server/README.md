@@ -11,7 +11,7 @@ curl -s localhost:8080/mcp -H 'content-type: application/json' \
 ```
 
 - `src/tools.rs`: `#[mcp_tool(name, service, description, schema, required_role)]` with typed or raw-JSON arguments; `enabled = false` hides and disables a tool.
-- `src/resources.rs`: `#[mcp_resource(uri, name, description, mime_type)]` for read-only context; the handler takes zero or one `RequestContext`.
+- `src/resources.rs`: `#[mcp_resource(uri, name, description, mime_type)]` for read-only context; the handler takes zero or one `AppContext`.
 - `src/prompts.rs`: `#[mcp_prompt(name, description, arguments, descriptions)]`; `!` marks required arguments, `?` optional, and the handler takes the whole payload.
 - A handler's `Err(...)` becomes a tool result with `isError: true`; reserve JSON-RPC errors for failures where retrying cannot help.
 - Discovery is RBAC-filtered: anonymous callers only see `server_status`. Set `JWT_SECRET` and send a bearer token to see the rest; `MCP_REQUIRE_AUTH=true` rejects anonymous callers entirely.

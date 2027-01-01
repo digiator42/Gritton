@@ -14,7 +14,7 @@ use sea_orm::EntityTrait;
 use sea_orm::QueryOrder;
 
 /// Generic search query processor handling dynamic query filters with inline drop capabilities.
-pub async fn handle_search<R>(ctx: RequestContext, repo: R, table_slug: &'static str) -> Response
+pub async fn handle_search<R>(ctx: AppContext, repo: R, table_slug: &'static str) -> Response
 where
     R: GritRepository + Send + Sync + 'static,
     <R as GritRepository>::Model: Sync + Send,
@@ -46,7 +46,7 @@ where
 }
 
 /// Global command palette search engine covering dynamic tables, settings, and falling back to deep record matching.
-pub async fn handle_search_palette(ctx: RequestContext) -> Response {
+pub async fn handle_search_palette(ctx: AppContext) -> Response {
     let query = ctx
         .query
         .get("q")
@@ -197,7 +197,7 @@ pub async fn handle_search_palette(ctx: RequestContext) -> Response {
 
 /// Unified asynchronous query execution engine matching web interface requests
 pub async fn handle_custom_search_viewer<R>(
-    ctx: RequestContext,
+    ctx: AppContext,
     repo: R,
     table_slug: &'static str,
 ) -> Response

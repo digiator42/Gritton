@@ -114,7 +114,7 @@ pub struct PlainFieldContainer {
 
 #[test]
 fn test_wire_container_components_and_marker() {
-    use gritton::routing::{RequestContext, Router};
+    use gritton::routing::{AppContext, Router};
 
     fn assert_wire_injectable<T: gritton::core::ioc::GritWireInjectable>() {}
     assert_wire_injectable::<MockTestService>();
@@ -127,7 +127,7 @@ fn test_wire_container_components_and_marker() {
     assert!(router.container.is_some());
     assert!(router.wire_components.len() == 1);
 
-    let mut ctx = RequestContext::new();
+    let mut ctx = AppContext::new();
     ctx.infra_mut().container = router.container.clone();
     ctx.infra_mut().wire_components = router.wire_components.clone();
 
@@ -187,14 +187,14 @@ pub struct CtxWiredController {
 
 #[test]
 fn test_wire_from_ctx_uses_router_then_context() {
-    use gritton::routing::{RequestContext, Router};
+    use gritton::routing::{AppContext, Router};
 
     let container = Arc::new(GlobalTestContainer {
         db: Arc::new(MockDatabase { url: "router".into() }),
     });
     let router = Router::with_container(container);
 
-    let mut ctx = RequestContext::new();
+    let mut ctx = AppContext::new();
     ctx.infra_mut().container = router.container.clone();
     ctx.infra_mut().wire_components = router.wire_components.clone();
 

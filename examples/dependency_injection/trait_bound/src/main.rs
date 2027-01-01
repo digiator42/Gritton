@@ -92,7 +92,7 @@ pub struct OrderController {
 #[controller("/api", container = AppContainer)]
 impl OrderController {
     #[get("/orders/:id")]
-    async fn get_order(&self, ctx: RequestContext) -> Response {
+    async fn get_order(&self, ctx: AppContext) -> Response {
         let id = ctx
             .param("id")
             .and_then(|s| s.parse::<u64>().ok())

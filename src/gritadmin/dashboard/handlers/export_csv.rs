@@ -7,7 +7,7 @@ use sea_orm::QueryFilter;
 use std::collections::HashMap;
 
 /// Export current filtered dataset as CSV.
-pub async fn handle_export<R>(ctx: RequestContext, repo: R, table_slug: &'static str) -> Response
+pub async fn handle_export<R>(ctx: AppContext, repo: R, table_slug: &'static str) -> Response
 where
     R: GritRepository + Send + Sync + 'static,
     <R as GritRepository>::Model: Sync + Send,

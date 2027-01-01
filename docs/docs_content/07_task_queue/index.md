@@ -65,7 +65,7 @@ impl WelcomeEmailHandler {
 #[controller("/api/users")]
 impl UserController {
     #[post("/register")]
-    pub async fn register(ctx: RequestContext) -> Response {
+    pub async fn register(ctx: AppContext) -> Response {
         // Fire-and-forget on the bus (synchronous, ignores send errors):
         ctx.event_bus.publish(UserRegisteredEvent {
             user_id: "42".into(),
@@ -131,7 +131,7 @@ enqueue_directly}` (`use gritton::GritJobExt;`).
 use std::time::Duration;
 
 #[post("/upload")]
-pub async fn upload_avatar(ctx: RequestContext) -> Response {
+pub async fn upload_avatar(ctx: AppContext) -> Response {
     let job = CompressImageJob {
         image_url: "https://storage.s3.com/avatar.png".into(),
         target_resolution: "250x250".into(),

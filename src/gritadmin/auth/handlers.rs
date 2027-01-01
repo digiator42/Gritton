@@ -3,7 +3,7 @@ use crate::http::response::SameSite;
 use crate::http::response::{Cookie, HttpStatus};
 use crate::middleware::auth::get_session_store;
 use crate::middleware::{Middleware, MiddlewareResult};
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::session::{Session, SessionStore};
 use crate::{debug, prelude::*, warn};
 use async_trait::async_trait;
@@ -11,7 +11,7 @@ use serde_json::json;
 use std::sync::{Arc, Mutex};
 
 /// Renders the secure administrative login viewport
-pub async fn render_login_page(ctx: RequestContext) -> Response {
+pub async fn render_login_page(ctx: AppContext) -> Response {
     // If the administrator is already authenticated, bypass login and redirect straight to the dashboard
     if verify_and_get_admin_id(&ctx).is_some() {
         return Response::redirect(303, "/admin/dashboard");
@@ -88,7 +88,7 @@ pub async fn render_login_page(ctx: RequestContext) -> Response {
 }
 
 /// Processes API authorization attempts securely
-pub async fn handle_login_auth(ctx: RequestContext) -> Response {
+pub async fn handle_login_auth(ctx: AppContext) -> Response {
     // Unpack incoming JSON payload
     let auth_data = match ctx.json_body().await {
         Some(data) => data,
@@ -156,7 +156,7 @@ pub async fn handle_login_auth(ctx: RequestContext) -> Response {
 }
 
 /// Processes API administration logouts securely by tearing down tracking session records
-pub async fn handle_logout(ctx: RequestContext) -> Response {
+pub async fn handle_logout(ctx: AppContext) -> Response {
     // If an active tracking cookie exists, clean it out of the shared global memory pool
     if let Some(sid) = ctx.get_signed_cookie("GASESSION_ID") {
         let store = get_session_store();
@@ -174,7 +174,7 @@ pub async fn handle_logout(ctx: RequestContext) -> Response {
 }
 
 /// Queries the master session pool directly using the administrative cookie jar key
-pub fn verify_and_get_admin_id(ctx: &RequestContext) -> Option<String> {
+pub fn verify_and_get_admin_id(ctx: &AppContext) -> Option<String> {
     // Read the unique admin tracking cookie directly from the context jar
     if let Some(admin_sid) = ctx.get_signed_cookie("GASESSION_ID") {
         debug!(
@@ -224,7 +224,7 @@ impl AdminAuthMiddleware {
 
 #[async_trait]
 impl Middleware for AdminAuthMiddleware {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         // Narrow scope to admin routes
         if !ctx.req.path.starts_with("/admin") {
             return MiddlewareResult::Next(None);

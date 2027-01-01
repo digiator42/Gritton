@@ -1,7 +1,7 @@
 use crate::http::request::HttpMethod;
 use crate::http::response::Response;
 use crate::middleware::{Middleware, MiddlewareResult};
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::xss::UntrustedString;
 use async_trait::async_trait;
 
@@ -20,7 +20,7 @@ impl CorsMiddleware {
 
 #[async_trait]
 impl Middleware for CorsMiddleware {
-    async fn on_request(&self, ctx: &mut RequestContext) -> MiddlewareResult {
+    async fn on_request(&self, ctx: &mut AppContext) -> MiddlewareResult {
         // Extract the origin the browser is currently calling from
         // headers may store multiple values; take the first origin if present
         let inbound_origin = ctx

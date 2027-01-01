@@ -1,6 +1,6 @@
 use crate::http::response::Response;
 use crate::routing::matcher::RequestMatcher;
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::filter_chain::{
     AccessDecision, AccessDeniedHandler, AccessRule, AuthenticationEntryPoint,
     AuthenticationFilter, AuthorizationRule, CsrfFilter, FilterResult, SecurityFilter,
@@ -86,11 +86,11 @@ impl SecurityFilterChain {
         self.name = name.into();
     }
 
-    pub fn matches(&self, ctx: &RequestContext) -> bool {
+    pub fn matches(&self, ctx: &AppContext) -> bool {
         self.matcher.matches(ctx)
     }
 
-    fn access_decision(&self, ctx: &RequestContext) -> AccessDecision {
+    fn access_decision(&self, ctx: &AppContext) -> AccessDecision {
         let matched_rule = self
             .rules
             .iter()
@@ -113,7 +113,7 @@ impl SecurityFilterChain {
         }
     }
 
-    pub(crate) async fn run(&self, ctx: &mut RequestContext) -> ChainOutcome {
+    pub(crate) async fn run(&self, ctx: &mut AppContext) -> ChainOutcome {
         let mut executed = 0;
 
         for filter in &self.filters {
@@ -157,7 +157,7 @@ impl SecurityFilterChain {
 
     pub(crate) async fn run_on_response(
         &self,
-        ctx: &RequestContext,
+        ctx: &AppContext,
         res: &mut Response,
         executed: usize,
     ) {

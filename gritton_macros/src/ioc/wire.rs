@@ -78,7 +78,7 @@ pub fn expand_grit_wire(input: DeriveInput) -> Result<TokenStream> {
 
     Ok(quote! {
         impl ::gritton::core::ioc::GritWireInjectable for #name {
-            fn wire_from_ctx(ctx: &::gritton::routing::RequestContext) -> std::sync::Arc<Self> {
+            fn wire_from_ctx(ctx: &::gritton::routing::AppContext) -> std::sync::Arc<Self> {
                 #(#ctx_resolutions_bindings)*
                 std::sync::Arc::new(Self {
                     #(#ctx_resolutions),*
@@ -102,7 +102,7 @@ pub fn expand_grit_wire(input: DeriveInput) -> Result<TokenStream> {
 
             /// Wires dependencies from the router's container, falling back to
             /// the dynamic runtime `CONTEXT` for anything not registered there.
-            pub fn wire_from_ctx(ctx: &::gritton::routing::RequestContext) -> std::sync::Arc<Self> {
+            pub fn wire_from_ctx(ctx: &::gritton::routing::AppContext) -> std::sync::Arc<Self> {
                 <Self as ::gritton::core::ioc::GritWireInjectable>::wire_from_ctx(ctx)
             }
         }

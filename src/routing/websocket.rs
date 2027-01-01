@@ -1,7 +1,7 @@
 //! WebSocket transport: route resolution, per-connection plumbing, and the
 //! handler trait that application code implements.
 
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::security::xss::{UntrustedBytes, UntrustedString};
 use futures_util::stream::SplitSink;
 use futures_util::{SinkExt, StreamExt};
@@ -27,7 +27,7 @@ pub type BoxedWsFuture = Pin<Box<dyn Future<Output = ()> + Send>>;
 /// A registered route's handler. Boxed so routes can capture state; plain `fn`
 /// items and non-capturing closures coerce into it.
 pub type WsHandlerFn =
-    Arc<dyn Fn(WebSocketStream<TcpStream>, RequestContext) -> BoxedWsFuture + Send + Sync>;
+    Arc<dyn Fn(WebSocketStream<TcpStream>, AppContext) -> BoxedWsFuture + Send + Sync>;
 
 /// Frames buffered per connection before the read loop starts applying TCP
 /// backpressure to the peer.
@@ -90,7 +90,7 @@ fn read_registry() -> RwLockReadGuard<'static, BTreeMap<String, WsRoute>> {
 /// the same path.
 pub fn register_ws_route<F>(path: &str, handler: F)
 where
-    F: Fn(WebSocketStream<TcpStream>, RequestContext) -> BoxedWsFuture + Send + Sync + 'static,
+    F: Fn(WebSocketStream<TcpStream>, AppContext) -> BoxedWsFuture + Send + Sync + 'static,
 {
     register_ws_route_with_subprotocols(path, &[], handler);
 }
@@ -99,7 +99,7 @@ where
 /// `subprotocols` (server preference order) when the client offers one of them.
 pub fn register_ws_route_with_subprotocols<F>(path: &str, subprotocols: &[&str], handler: F)
 where
-    F: Fn(WebSocketStream<TcpStream>, RequestContext) -> BoxedWsFuture + Send + Sync + 'static,
+    F: Fn(WebSocketStream<TcpStream>, AppContext) -> BoxedWsFuture + Send + Sync + 'static,
 {
     write_registry().insert(
         path.to_string(),
@@ -179,20 +179,20 @@ fn static_segments(registered: &str) -> usize {
 pub trait WebSocketHandler: Send + Sync + 'static {
     type Message: Serialize + DeserializeOwned + Send + 'static;
 
-    fn on_connect(&self, _ctx: &RequestContext, _ws: &WsSink) -> BoxedWsFuture {
+    fn on_connect(&self, _ctx: &AppContext, _ws: &WsSink) -> BoxedWsFuture {
         Box::pin(async {})
     }
 
     /// Runs sequentially per connection, so messages are handled in the order
     /// they arrived. The read loop stays responsive regardless: frames queue
     /// independently and only fill up once the handler falls behind.
-    fn on_message(&self, msg: Self::Message, ctx: &RequestContext, ws: WsSink) -> BoxedWsFuture;
+    fn on_message(&self, msg: Self::Message, ctx: &AppContext, ws: WsSink) -> BoxedWsFuture;
 
-    fn on_close(&self, _ctx: &RequestContext, _ws: &WsSink) -> BoxedWsFuture {
+    fn on_close(&self, _ctx: &AppContext, _ws: &WsSink) -> BoxedWsFuture {
         Box::pin(async {})
     }
 
-    fn on_error(&self, _err: WsError, _ctx: &RequestContext, _ws: &WsSink) -> BoxedWsFuture {
+    fn on_error(&self, _err: WsError, _ctx: &AppContext, _ws: &WsSink) -> BoxedWsFuture {
         Box::pin(async {})
     }
 }
@@ -202,19 +202,19 @@ pub trait WebSocketHandler: Send + Sync + 'static {
 impl<H: WebSocketHandler + ?Sized> WebSocketHandler for Arc<H> {
     type Message = H::Message;
 
-    fn on_connect(&self, ctx: &RequestContext, ws: &WsSink) -> BoxedWsFuture {
+    fn on_connect(&self, ctx: &AppContext, ws: &WsSink) -> BoxedWsFuture {
         (**self).on_connect(ctx, ws)
     }
 
-    fn on_message(&self, msg: Self::Message, ctx: &RequestContext, ws: WsSink) -> BoxedWsFuture {
+    fn on_message(&self, msg: Self::Message, ctx: &AppContext, ws: WsSink) -> BoxedWsFuture {
         (**self).on_message(msg, ctx, ws)
     }
 
-    fn on_close(&self, ctx: &RequestContext, ws: &WsSink) -> BoxedWsFuture {
+    fn on_close(&self, ctx: &AppContext, ws: &WsSink) -> BoxedWsFuture {
         (**self).on_close(ctx, ws)
     }
 
-    fn on_error(&self, err: WsError, ctx: &RequestContext, ws: &WsSink) -> BoxedWsFuture {
+    fn on_error(&self, err: WsError, ctx: &AppContext, ws: &WsSink) -> BoxedWsFuture {
         (**self).on_error(err, ctx, ws)
     }
 }
@@ -227,13 +227,13 @@ impl<H: WebSocketHandler + ?Sized> WebSocketHandler for Arc<H> {
 /// metavariable — so each hook has to start from a fixed default it can
 /// overwrite.
 #[doc(hidden)]
-pub fn ws_noop(_ctx: &RequestContext, _ws: &WsSink) -> BoxedWsFuture {
+pub fn ws_noop(_ctx: &AppContext, _ws: &WsSink) -> BoxedWsFuture {
     Box::pin(async {})
 }
 
 /// The default `on_error` body, used by `ws_handler!`.
 #[doc(hidden)]
-pub fn ws_noop_err(_err: &WsError, _ctx: &RequestContext, _ws: &WsSink) -> BoxedWsFuture {
+pub fn ws_noop_err(_err: &WsError, _ctx: &AppContext, _ws: &WsSink) -> BoxedWsFuture {
     Box::pin(async {})
 }
 
@@ -244,7 +244,7 @@ pub fn ws_noop_err(_err: &WsError, _ctx: &RequestContext, _ws: &WsSink) -> Boxed
 /// the message for the rest of the method, and a by-value default would consume
 /// the sink the hook needs.
 #[doc(hidden)]
-pub fn ws_noop_message<T: Send>(_msg: &T, _ctx: &RequestContext, _ws: &WsSink) -> BoxedWsFuture {
+pub fn ws_noop_message<T: Send>(_msg: &T, _ctx: &AppContext, _ws: &WsSink) -> BoxedWsFuture {
     Box::pin(async {})
 }
 
@@ -388,20 +388,20 @@ pub enum WsError {
 
 pub struct WsConnection<H: WebSocketHandler> {
     handler: Arc<H>,
-    ctx: Arc<RequestContext>,
+    ctx: Arc<AppContext>,
     sink: WsSink,
     data_rx: Option<tokio::sync::mpsc::Receiver<WsOutgoing>>,
     ctrl_rx: Option<tokio::sync::mpsc::Receiver<WsOutgoing>>,
 }
 
 impl<H: WebSocketHandler> WsConnection<H> {
-    pub fn new(handler: H, ctx: RequestContext) -> (Self, WsSink) {
+    pub fn new(handler: H, ctx: AppContext) -> (Self, WsSink) {
         Self::new_shared(Arc::new(handler), ctx)
     }
 
     /// Same as [`Self::new`] but takes an already-shared handler, so one handler
     /// instance can serve any number of connections.
-    pub fn new_shared(handler: Arc<H>, ctx: RequestContext) -> (Self, WsSink) {
+    pub fn new_shared(handler: Arc<H>, ctx: AppContext) -> (Self, WsSink) {
         let (data_tx, data_rx) = tokio::sync::mpsc::channel(OUTGOING_QUEUE_CAPACITY);
         let (ctrl_tx, ctrl_rx) = tokio::sync::mpsc::channel(CONTROL_QUEUE_CAPACITY);
         let sink = WsSink::new(data_tx, ctrl_tx);
@@ -572,7 +572,7 @@ fn is_sendable_close_code(code: u16) -> bool {
 
 async fn dispatch<H: WebSocketHandler>(
     handler: &H,
-    ctx: &RequestContext,
+    ctx: &AppContext,
     sink: &WsSink,
     incoming: WsIncoming,
 ) {
@@ -650,7 +650,7 @@ pub fn extract_ws_params(path: &str, registered_path: &str) -> HashMap<String, U
     params
 }
 
-impl RequestContext {
+impl AppContext {
     /// A path parameter captured by the WebSocket route, e.g. the `room` in
     /// `/ws/room/:room`.
     pub fn ws_param(&self, key: &str) -> Option<&UntrustedString> {

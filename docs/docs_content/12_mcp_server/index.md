@@ -28,7 +28,7 @@ is the schema the client sees.
 
 ```rust
 use gritton::mcp_tool;
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -43,7 +43,7 @@ struct LookupArgs {
     schema = r#"{"type":"object","properties":{"user_id":{"type":"string"}},"required":["user_id"]}"#
 )]
 async fn lookup_user(
-    ctx: &RequestContext,
+    ctx: &AppContext,
     args: LookupArgs,
 ) -> Result<Value, String> {
     // `ctx` carries the authenticated subject, role and audit context.
@@ -55,7 +55,7 @@ The handler signature is enforced at compile time:
 
 | Parameter | Accepted types |
 | --- | --- |
-| Context (first) | `RequestContext` or `&RequestContext` |
+| Context (first) | `AppContext` or `&AppContext` |
 | Arguments (second) | `serde_json::Value` or any `Deserialize` type |
 
 The order is not a convention. A mis-ordered signature, or a wrong context type, fails the build
@@ -64,7 +64,7 @@ instead of silently misbehaving at runtime.
 ```rust
 // Raw arguments: useful when the payload is forwarded as-is.
 #[mcp_tool(name = "proxy", service = "Proxy", schema = r#"{"type":"object"}"#)]
-async fn proxy(ctx: &RequestContext, args: Value) -> Result<Value, String> {
+async fn proxy(ctx: &AppContext, args: Value) -> Result<Value, String> {
     Ok(args)
 }
 ```
@@ -80,10 +80,10 @@ Resources return their body as a `String`. They take no arguments, or the reques
 
 ```rust
 use gritton::mcp_resource;
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 
 #[mcp_resource(uri = "gritton://config", mime_type = "application/json")]
-async fn read_config(_ctx: &RequestContext) -> Result<String, String> {
+async fn read_config(_ctx: &AppContext) -> Result<String, String> {
     Ok(r#"{"mode":"production"}"#.to_string())
 }
 ```

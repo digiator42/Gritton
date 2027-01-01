@@ -7,7 +7,7 @@ pub struct BillingController;
 impl BillingController {
     #[get("/refund")]
     #[cap(ManageBilling)] // Super simple signature! Verified at compile-time against the registry.
-    pub async fn process_refund(ctx: RequestContext) -> Response {
+    pub async fn process_refund(ctx: AppContext) -> Response {
         ctx.set_session_data("user_id", "Admin");
         ctx.set_session_data("role", "Operator");
         Response::ok("Refund successful")

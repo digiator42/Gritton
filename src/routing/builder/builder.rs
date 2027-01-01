@@ -2,7 +2,7 @@
 use crate::core::event_bus::{EventRegistration, GritEvent, GritEventHandler};
 use crate::core::logger::{self, log_request_summary, LogLevel};
 use crate::middleware::{AfterRequestHook, Middleware};
-use crate::routing::RequestContext;
+use crate::routing::AppContext;
 use crate::routing::Router;
 #[cfg(feature = "orm")]
 use sea_orm::DatabaseConnection;
@@ -45,7 +45,7 @@ impl Router {
     /// A framework-level diagnostic utility that prints highly optimized operational logs.
     pub async fn log_lifecycle(
         &self,
-        ctx: &RequestContext,
+        ctx: &AppContext,
         status: u16,
         duration: std::time::Duration,
     ) {
@@ -81,7 +81,7 @@ impl Router {
 
     // Registers a job queue storage engine and automatically boots the background worker pool.
     // pub fn with_job_queue(mut self, storage: Arc<dyn JobStorage>, max_workers: usize) -> Self {
-    //     // 1. Store storage reference for RequestContext injection
+    //     // 1. Store storage reference for AppContext injection
     //     self.job_queue = storage.clone();
 
     //     // 2. Automatically instantiate and spawn worker engine in background Tokio task

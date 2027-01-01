@@ -15,7 +15,7 @@ use gritton::deps::futures_util::{SinkExt, StreamExt};
 use gritton::deps::serde::{Deserialize, Serialize};
 use gritton::deps::tokio_tungstenite::tungstenite::Message;
 use gritton::deps::tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 use gritton::routing::websocket::{
     BoxedWsFuture, WsConnection, WsError, WsOutgoing, WsSink, WebSocketHandler,
     register_ws_route, register_ws_route_with_subprotocols,
@@ -54,12 +54,12 @@ struct EchoHandler {
 impl WebSocketHandler for EchoHandler {
     type Message = Chat;
 
-    fn on_connect(&self, _ctx: &RequestContext, ws: &WsSink) -> BoxedWsFuture {
+    fn on_connect(&self, _ctx: &AppContext, ws: &WsSink) -> BoxedWsFuture {
         let _ = self.events.send(Event::Connected(ws.id()));
         Box::pin(async {})
     }
 
-    fn on_message(&self, msg: Chat, _ctx: &RequestContext, ws: WsSink) -> BoxedWsFuture {
+    fn on_message(&self, msg: Chat, _ctx: &AppContext, ws: WsSink) -> BoxedWsFuture {
         let reply = Chat {
             user: "server".into(),
             text: format!("echo: {}", msg.text),
@@ -70,12 +70,12 @@ impl WebSocketHandler for EchoHandler {
         })
     }
 
-    fn on_close(&self, _ctx: &RequestContext, ws: &WsSink) -> BoxedWsFuture {
+    fn on_close(&self, _ctx: &AppContext, ws: &WsSink) -> BoxedWsFuture {
         let _ = self.events.send(Event::Closed(ws.id()));
         Box::pin(async {})
     }
 
-    fn on_error(&self, err: WsError, _ctx: &RequestContext, _ws: &WsSink) -> BoxedWsFuture {
+    fn on_error(&self, err: WsError, _ctx: &AppContext, _ws: &WsSink) -> BoxedWsFuture {
         let _ = self.events.send(Event::Error(err.to_string()));
         Box::pin(async {})
     }
@@ -88,7 +88,7 @@ struct PlainEcho;
 impl WebSocketHandler for PlainEcho {
     type Message = Chat;
 
-    fn on_message(&self, msg: Chat, _ctx: &RequestContext, ws: WsSink) -> BoxedWsFuture {
+    fn on_message(&self, msg: Chat, _ctx: &AppContext, ws: WsSink) -> BoxedWsFuture {
         let reply = Chat {
             user: "server".into(),
             text: format!("echo: {}", msg.text),
@@ -112,7 +112,7 @@ async fn spawn_server() -> (SocketAddr, UnboundedReceiver<Event>) {
             .await
             .unwrap();
         let (conn, _sink) =
-            WsConnection::new(EchoHandler { events: events_tx }, RequestContext::new());
+            WsConnection::new(EchoHandler { events: events_tx }, AppContext::new());
         conn.run(ws_stream).await;
     });
 
@@ -415,14 +415,14 @@ async fn ws_path_params_reach_the_handler_context() {
     impl WebSocketHandler for ParamEcho {
         type Message = Chat;
 
-        fn on_connect(&self, ctx: &RequestContext, ws: &WsSink) -> BoxedWsFuture {
+        fn on_connect(&self, ctx: &AppContext, ws: &WsSink) -> BoxedWsFuture {
             let room = ctx.ws_param("room").map(|v| v.to_string()).unwrap_or_else(|| "<none>".into());
             SEEN.store(room.len(), Ordering::SeqCst);
             let _ = ws;
             Box::pin(async {})
         }
 
-        fn on_message(&self, msg: Chat, ctx: &RequestContext, ws: WsSink) -> BoxedWsFuture {
+        fn on_message(&self, msg: Chat, ctx: &AppContext, ws: WsSink) -> BoxedWsFuture {
             let room = ctx.ws_param("room").map(|v| v.to_string()).unwrap_or_else(|| "<none>".into());
             let reply = Chat {
                 user: "server".into(),
@@ -502,7 +502,7 @@ async fn an_invalid_close_code_is_rejected_before_it_reaches_the_socket() {
 
     // 1005 is "no status received" and must never be transmitted; 999 is
     // unassigned. Both have to be refused rather than silently rewritten.
-    let (conn, sink) = WsConnection::new(PlainEcho, RequestContext::new());
+    let (conn, sink) = WsConnection::new(PlainEcho, AppContext::new());
     assert!(matches!(
         sink.close_with(1005, "nope"),
         Err(WsError::InvalidCloseCode(1005))
@@ -528,7 +528,7 @@ async fn a_shared_handler_behind_an_arc_serves_many_connections() {
     impl WebSocketHandler for CountingEcho {
         type Message = Chat;
 
-        fn on_message(&self, msg: Chat, _ctx: &RequestContext, ws: WsSink) -> BoxedWsFuture {
+        fn on_message(&self, msg: Chat, _ctx: &AppContext, ws: WsSink) -> BoxedWsFuture {
             HITS.fetch_add(1, Ordering::SeqCst);
             let reply = Chat {
                 user: "server".into(),
@@ -597,7 +597,7 @@ struct OrderedEcho;
 impl WebSocketHandler for OrderedEcho {
     type Message = Chat;
 
-    fn on_message(&self, msg: Chat, _ctx: &RequestContext, ws: WsSink) -> BoxedWsFuture {
+    fn on_message(&self, msg: Chat, _ctx: &AppContext, ws: WsSink) -> BoxedWsFuture {
         // A slow handler: if dispatch ran concurrently the replies would race.
         Box::pin(async move {
             tokio::time::sleep(Duration::from_millis(15)).await;
@@ -615,11 +615,11 @@ impl WebSocketHandler for OrderedEcho {
 gritton::ws_handler!(
     MacroHandler,
     message = Chat,
-    on_connect = |_ctx: &RequestContext, ws: &WsSink| {
+    on_connect = |_ctx: &AppContext, ws: &WsSink| {
         let _ = ws;
         Box::pin(async {})
     },
-    on_message = |msg: Chat, _ctx: &RequestContext, ws: WsSink| {
+    on_message = |msg: Chat, _ctx: &AppContext, ws: WsSink| {
         let reply = Chat {
             user: "macro".into(),
             text: msg.text,
@@ -628,11 +628,11 @@ gritton::ws_handler!(
             let _ = ws.send(&reply);
         })
     },
-    on_close = |_ctx: &RequestContext, ws: &WsSink| {
+    on_close = |_ctx: &AppContext, ws: &WsSink| {
         let _ = ws;
         Box::pin(async {})
     },
-    on_error = |err: WsError, _ctx: &RequestContext, ws: &WsSink| {
+    on_error = |err: WsError, _ctx: &AppContext, ws: &WsSink| {
         // `ws` must be in scope: the macro gained this parameter so an error
         // handler can close or address the connection that failed.
         let _ = (err, ws);

@@ -2,7 +2,7 @@ use gritton::http::response::HttpStatus;
 use gritton::prelude::*;
 
 #[get("/")]
-async fn index_handler(_ctx: RequestContext) -> Response {
+async fn index_handler(_ctx: AppContext) -> Response {
     let html = r#"<!DOCTYPE html>
 <html>
   <head>

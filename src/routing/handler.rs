@@ -1,13 +1,13 @@
-use super::context::RequestContext;
+use super::context::AppContext;
 use crate::http::{response::Response, IntoResponseBody};
-use crate::security::errors::ShieldError;
+use crate::security::errors::GritError;
 use crate::security::xss::Sanitizer;
 use futures::future::{BoxFuture, FutureExt};
 
 pub type BoxedResponse = BoxFuture<'static, Response>;
-pub type Handler = fn(RequestContext) -> BoxedResponse;
+pub type Handler = fn(AppContext) -> BoxedResponse;
 /// Short representation for handlers that can fail safely with an explicit framework error
-pub type ShieldResult<T> = Result<T, ShieldError>;
+pub type GritResult<T> = Result<T, GritError>;
 
 pub trait IntoResponse {
     fn into_response(self) -> Response;
@@ -35,8 +35,8 @@ impl IntoResponse for String {
     }
 }
 
-// A ShieldResult turns into a Response by catching errors and invoking a fallback
-impl IntoResponse for ShieldResult<Response> {
+// A GritResult turns into a Response by catching errors and invoking a fallback
+impl IntoResponse for GritResult<Response> {
     fn into_response(self) -> Response {
         match self {
             Ok(res) => res,
@@ -48,12 +48,12 @@ impl IntoResponse for ShieldResult<Response> {
 
                 // Determine status code and message based on the actual error type
                 let (status, msg_string): (u16, String) = match err {
-                    ShieldError::UnauthorizedAccess => {
+                    GritError::UnauthorizedAccess => {
                         (401, "<h1>401 Unauthorized</h1>".to_string())
                     }
-                    ShieldError::Forbidden => (403, "<h1>403 Forbidden</h1>".to_string()),
-                    ShieldError::NotFound => (404, "<h1>404 Not Found</h1>".to_string()),
-                    ShieldError::BadRequest(err) => {
+                    GritError::Forbidden => (403, "<h1>403 Forbidden</h1>".to_string()),
+                    GritError::NotFound => (404, "<h1>404 Not Found</h1>".to_string()),
+                    GritError::BadRequest(err) => {
                         (400, format!("<h1>400 Bad Request</h1><br/>{}", err))
                     }
                     _ => (500, "<h1>500 Internal Security Error</h1>".to_string()),
@@ -66,7 +66,7 @@ impl IntoResponse for ShieldResult<Response> {
     }
 }
 
-impl IntoResponseBody for ShieldError {
+impl IntoResponseBody for GritError {
     fn convert(self) -> (crate::http::ResponseBody, String) {
         let status = self.status_code();
         let body = format!("Error {}: {}", status, self);
@@ -77,7 +77,7 @@ impl IntoResponseBody for ShieldError {
     }
 }
 
-impl IntoResponse for ShieldError {
+impl IntoResponse for GritError {
     fn into_response(self) -> Response {
         let status = self.status_code();
         let (_, message) = self.convert();
@@ -86,12 +86,12 @@ impl IntoResponse for ShieldError {
 }
 
 pub trait IntoHandler: Send + Sync + 'static {
-    fn call(&self, ctx: RequestContext) -> BoxedResponse;
+    fn call(&self, ctx: AppContext) -> BoxedResponse;
 }
 
 // Add this blanket implementation to allow pre-boxed trait objects
 impl IntoHandler for Box<dyn IntoHandler> {
-    fn call(&self, ctx: RequestContext) -> BoxedResponse {
+    fn call(&self, ctx: AppContext) -> BoxedResponse {
         // Delegate straight down to the inner trait object inside the box!
         self.as_ref().call(ctx)
     }
@@ -99,11 +99,11 @@ impl IntoHandler for Box<dyn IntoHandler> {
 
 impl<F, Fut, R> IntoHandler for F
 where
-    F: Fn(RequestContext) -> Fut + Send + Sync + 'static,
+    F: Fn(AppContext) -> Fut + Send + Sync + 'static,
     Fut: std::future::Future<Output = R> + Send + 'static,
     R: IntoResponse + 'static,
 {
-    fn call(&self, ctx: RequestContext) -> BoxedResponse {
+    fn call(&self, ctx: AppContext) -> BoxedResponse {
         let fut = (self)(ctx);
 
         async move {
@@ -115,9 +115,9 @@ where
 }
 
 impl IntoHandler
-    for std::sync::Arc<dyn Fn(RequestContext) -> BoxedResponse + Send + Sync + 'static>
+    for std::sync::Arc<dyn Fn(AppContext) -> BoxedResponse + Send + Sync + 'static>
 {
-    fn call(&self, ctx: RequestContext) -> BoxedResponse {
+    fn call(&self, ctx: AppContext) -> BoxedResponse {
         (self)(ctx)
     }
 }

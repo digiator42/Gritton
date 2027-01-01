@@ -25,19 +25,19 @@ pub struct ChatMessage {
 ```rust
 use gritton::prelude::*;
 use gritton::routing::websocket::{WebSocketHandler, WsSink, WsError, BoxedWsFuture};
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 
 struct EchoHandler;
 
 impl WebSocketHandler for EchoHandler {
     type Message = ChatMessage;
 
-    fn on_connect(&self, ctx: &RequestContext) -> BoxedWsFuture {
+    fn on_connect(&self, ctx: &AppContext) -> BoxedWsFuture {
         info!("[WS] New connection from: {}", ctx.peer_addr);
         Box::pin(async move {})
     }
 
-    fn on_message(&self, msg: ChatMessage, ctx: &RequestContext, ws: WsSink) -> BoxedWsFuture {
+    fn on_message(&self, msg: ChatMessage, ctx: &AppContext, ws: WsSink) -> BoxedWsFuture {
         let peer = ctx.peer_addr;
         Box::pin(async move {
             info!("[WS] Message from {}: {}", peer, msg.text);
@@ -52,12 +52,12 @@ impl WebSocketHandler for EchoHandler {
         })
     }
 
-    fn on_close(&self, ctx: &RequestContext) -> BoxedWsFuture {
+    fn on_close(&self, ctx: &AppContext) -> BoxedWsFuture {
         info!("[WS] Connection closed: {}", ctx.peer_addr);
         Box::pin(async move {})
     }
 
-    fn on_error(&self, err: WsError, ctx: &RequestContext) -> BoxedWsFuture {
+    fn on_error(&self, err: WsError, ctx: &AppContext) -> BoxedWsFuture {
         error!("[WS] Error for {}: {}", ctx.peer_addr, err);
         Box::pin(async move {})
     }
@@ -89,7 +89,7 @@ struct RoomHandler;
 impl WebSocketHandler for RoomHandler {
     type Message = ChatMessage;
 
-    fn on_connect(&self, ctx: &RequestContext) -> BoxedWsFuture {
+    fn on_connect(&self, ctx: &AppContext) -> BoxedWsFuture {
         // Extract the :room parameter
         let room = ctx.ws_param("room").map(|s| s.to_string()).unwrap_or_else(|| "default".into());
         info!("[WS] Joined room: {}", room);
@@ -106,20 +106,20 @@ pub trait WebSocketHandler: Send + Sync + 'static {
     type Message: Serialize + DeserializeOwned + Send + 'static;
 
     // Called when client connects
-    fn on_connect(&self, _ctx: &RequestContext) -> BoxedWsFuture {
+    fn on_connect(&self, _ctx: &AppContext) -> BoxedWsFuture {
         Box::pin(async {})
     }
 
     // Called for each incoming message (auto-deserialized from JSON)
-    fn on_message(&self, msg: Self::Message, ctx: &RequestContext, ws: WsSink) -> BoxedWsFuture;
+    fn on_message(&self, msg: Self::Message, ctx: &AppContext, ws: WsSink) -> BoxedWsFuture;
 
     // Called when client disconnects
-    fn on_close(&self, _ctx: &RequestContext) -> BoxedWsFuture {
+    fn on_close(&self, _ctx: &AppContext) -> BoxedWsFuture {
         Box::pin(async {})
     }
 
     // Called on protocol or serialization errors
-    fn on_error(&self, _err: WsError, _ctx: &RequestContext) -> BoxedWsFuture {
+    fn on_error(&self, _err: WsError, _ctx: &AppContext) -> BoxedWsFuture {
         Box::pin(async {})
     }
 }

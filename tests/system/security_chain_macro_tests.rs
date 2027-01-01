@@ -42,7 +42,7 @@ fn declared_overlap_deny() -> SecurityFilterChain {
 }
 
 fn ok(router: Router, path: &str) -> Router {
-    router.route((path, HttpMethod::GET, |_ctx: RequestContext| async {
+    router.route((path, HttpMethod::GET, |_ctx: AppContext| async {
         Response::ok(Sanitizer::trust("ok"))
     }))
 }

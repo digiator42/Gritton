@@ -5,13 +5,13 @@ Define routes with single segment parameters:
 
 ```rust
 #[get("/users/:id")]
-async fn get_user(ctx: RequestContext) -> String {
+async fn get_user(ctx: AppContext) -> String {
     let user_id = ctx.params.get("id").unwrap().as_str();
     format!("User ID: {}", user_id)
 }
 
 #[get("/posts/:slug")]
-async fn get_post(ctx: RequestContext) -> String {
+async fn get_post(ctx: AppContext) -> String {
     let slug = ctx.params.get("slug").unwrap().as_str();
     format!("Post: {}", slug)
 }
@@ -23,7 +23,7 @@ Access parameters via `ctx.params` HashMap.
 
 ```rust
 #[get("/users/:user_id/posts/:post_id")]
-async fn get_user_post(ctx: RequestContext) -> String {
+async fn get_user_post(ctx: AppContext) -> String {
     let user_id = ctx.params.get("user_id").unwrap().as_str();
     let post_id = ctx.params.get("post_id").unwrap().as_str();
     format!("User {} Post {}", user_id, post_id)
@@ -38,7 +38,7 @@ for the individual segments):
 
 ```rust
 #[get("/docs/**")]
-async fn documentation(ctx: RequestContext) -> String {
+async fn documentation(ctx: AppContext) -> String {
     let path = ctx.catch_all().unwrap_or("");
     format!("Documentation path: {}", path)
 }
@@ -78,10 +78,10 @@ let router = Router::new()
 
 ```rust
 #[get("/users/:id")]
-async fn get_user(ctx: RequestContext) -> Result<Response, ShieldError> {
+async fn get_user(ctx: AppContext) -> Result<Response, GritError> {
     let id_str = ctx.params.get("id").unwrap().as_str();
     let user_id: i32 = id_str.parse()
-        .map_err(|_| ShieldError::FormParsingError("Invalid user ID".into()))?;
+        .map_err(|_| GritError::FormParsingError("Invalid user ID".into()))?;
     
     // Use user_id
     Ok(Response::json(200, &user))
@@ -94,7 +94,7 @@ For optional parameters, define separate routes or use wildcards:
 
 ```rust
 #[get("/search")]
-async fn search(ctx: RequestContext) -> String {
+async fn search(ctx: AppContext) -> String {
     let query = ctx.query.get("q").map(|v| v.as_str()).unwrap_or("");
     format!("Searching for: {}", query)
 }

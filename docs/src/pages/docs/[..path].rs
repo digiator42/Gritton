@@ -15,7 +15,7 @@ lazy_static! {
     static ref CLEAN_SLUG_REGEX: Regex = Regex::new(r"^\d+_|_$").unwrap();
 }
 
-pub async fn handler(ctx: RequestContext) -> Response {
+pub async fn handler(ctx: AppContext) -> Response {
     // Extract wildcard route parameters safely
     let doc_subpath = match ctx.params.get("*path") {
         Some(untrusted_val) => untrusted_val.as_str(),

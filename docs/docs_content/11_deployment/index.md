@@ -35,7 +35,7 @@ Implement a health check:
 
 ```rust
 #[get("/health")]
-async fn health(ctx: RequestContext) -> Response {
+async fn health(ctx: AppContext) -> Response {
     Response::new(200, Sanitizer::trust("OK"))
 }
 ```
@@ -47,7 +47,7 @@ Track using telemetry:
 ```rust
 // Export metrics via Prometheus endpoint
 #[get("/metrics")]
-async fn metrics(ctx: RequestContext) -> Response {
+async fn metrics(ctx: AppContext) -> Response {
     let metrics = format!(
         "active_connections {}\ntotal_blocked_ips {}\nrate_limited_reqs {}",
         ctx.telemetry.active_connections.load(Ordering::SeqCst),

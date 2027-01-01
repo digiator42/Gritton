@@ -137,7 +137,7 @@ pub struct UntrustedJson(serde_json::Value);
 
 impl UntrustedJson {
     /// Creates an UntrustedJson from a raw parsed value. The kernel does this
-    /// in `RequestContext::json_body`.
+    /// in `AppContext::json_body`.
     pub fn new(value: serde_json::Value) -> Self {
         UntrustedJson(value)
     }

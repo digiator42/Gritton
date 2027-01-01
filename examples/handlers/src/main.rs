@@ -5,7 +5,7 @@
 //!
 //! Covered here:
 //! - plain HTTP handlers: `()`, `(ctx)`, `(infra)`, `(ctx, infra)`,
-//!   `(Arc<Infra>)`, `(db: Arc<ShowcaseDb>)` via DI, and `/static/**`
+//!   `(Arc<InfraContext>)`, `(db: Arc<ShowcaseDb>)` via DI, and `/static/**`
 //! - `#[controller]` methods with the same parameter combinations
 //! - `#[catch]` error handlers (404 / 405)
 //! - `#[mcp_tool]` handlers: `(args)`, `(infra, args)`, `(ctx, infra, args)`,
@@ -21,7 +21,7 @@ use gritton::mcp_prompt;
 use gritton::mcp_resource;
 use gritton::mcp_tool;
 use gritton::prelude::*;
-use gritton::routing::RequestContext;
+use gritton::routing::AppContext;
 use gritton::routing::websocket::{WsConnection, WsSink};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -81,7 +81,7 @@ pub async fn no_args() -> &'static str {
 
 /// Context only.
 #[get("/ctx-only")]
-pub async fn ctx_only(ctx: RequestContext) -> Response {
+pub async fn ctx_only(ctx: AppContext) -> Response {
     Response::json(
         HttpStatus::Ok,
         &json!({
@@ -95,7 +95,7 @@ pub async fn ctx_only(ctx: RequestContext) -> Response {
 
 /// Infrastructure only — no request data needed.
 #[get("/infra-only")]
-pub async fn infra_only(infra: Infra) -> Response {
+pub async fn infra_only(infra: InfraContext) -> Response {
     Response::json(
         HttpStatus::Ok,
         &json!({
@@ -107,7 +107,7 @@ pub async fn infra_only(infra: Infra) -> Response {
 
 /// Context and infrastructure together.
 #[get("/ctx-and-infra")]
-pub async fn ctx_and_infra(ctx: RequestContext, infra: Infra) -> Response {
+pub async fn ctx_and_infra(ctx: AppContext, infra: InfraContext) -> Response {
     Response::json(
         HttpStatus::Ok,
         &json!({
@@ -117,9 +117,9 @@ pub async fn ctx_and_infra(ctx: RequestContext, infra: Infra) -> Response {
     )
 }
 
-/// Shared `Arc<Infra>` instead of an owned clone.
+/// Shared `Arc<InfraContext>` instead of an owned clone.
 #[get("/arc-infra")]
-pub async fn arc_infra(infra: Arc<Infra>) -> Response {
+pub async fn arc_infra(infra: Arc<InfraContext>) -> Response {
     Response::json(
         HttpStatus::Ok,
         &json!({ "db_mounted": infra.db.is_some() }),
@@ -135,7 +135,7 @@ pub async fn di_db(db: Arc<ShowcaseDb>) -> Response {
 
 /// Catch-all static serving: the remainder arrives via `ctx.catch_all()`.
 #[get("/static/**")]
-pub async fn static_catch_all(ctx: RequestContext) -> Response {
+pub async fn static_catch_all(ctx: AppContext) -> Response {
     match ctx.catch_all() {
         Some(rest) if !rest.is_empty() => {
             Response::static_file(&format!("static/{rest}"))
@@ -160,7 +160,7 @@ pub struct ShowcaseController;
 #[controller("/ctrl")]
 impl ShowcaseController {
     #[get("/ctx")]
-    pub async fn ctx_only(ctx: RequestContext) -> Response {
+    pub async fn ctx_only(ctx: AppContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({ "handler": "controller ctx", "path": ctx.req.path }),
@@ -168,7 +168,7 @@ impl ShowcaseController {
     }
 
     #[get("/infra")]
-    pub async fn infra_only(infra: Infra) -> Response {
+    pub async fn infra_only(infra: InfraContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({
@@ -179,7 +179,7 @@ impl ShowcaseController {
     }
 
     #[get("/both")]
-    pub async fn both(ctx: RequestContext, infra: Infra) -> Response {
+    pub async fn both(ctx: AppContext, infra: InfraContext) -> Response {
         Response::json(
             HttpStatus::Ok,
             &json!({
@@ -203,7 +203,7 @@ impl ShowcaseController {
 // ===========================================================================
 
 #[catch(status = 404)]
-pub async fn not_found(ctx: RequestContext) -> Response {
+pub async fn not_found(ctx: AppContext) -> Response {
     Response::json(
         HttpStatus::NotFound,
         &json!({
@@ -216,7 +216,7 @@ pub async fn not_found(ctx: RequestContext) -> Response {
 }
 
 #[catch(status = 405)]
-pub async fn method_not_allowed(ctx: RequestContext) -> Response {
+pub async fn method_not_allowed(ctx: AppContext) -> Response {
     Response::json(
         HttpStatus::MethodNotAllowed,
         &json!({
@@ -262,7 +262,7 @@ pub async fn echo_args_only(args: EchoArgs) -> Result<Value, String> {
 /// (infra, args) — infrastructure without the request context.
 #[mcp_tool(
     name = "infra_echo",
-    description = "Echo with owned Infra",
+    description = "Echo with owned InfraContext",
     schema = r#"{
         "type": "object",
         "properties": { "message": { "type": "string" } },
@@ -270,17 +270,17 @@ pub async fn echo_args_only(args: EchoArgs) -> Result<Value, String> {
     }"#,
     service = "Showcase"
 )]
-pub async fn infra_echo(infra: Infra, args: EchoArgs) -> Result<Value, String> {
+pub async fn infra_echo(infra: InfraContext, args: EchoArgs) -> Result<Value, String> {
     Ok(json!({
         "db_mounted": infra.db.is_some(),
         "echoed": args.message,
     }))
 }
 
-/// (Arc<Infra>, args) — the shared handle instead of an owned clone.
+/// (Arc<InfraContext>, args) — the shared handle instead of an owned clone.
 #[mcp_tool(
     name = "arc_infra_echo",
-    description = "Echo with Arc<Infra>",
+    description = "Echo with Arc<InfraContext>",
     schema = r#"{
         "type": "object",
         "properties": { "message": { "type": "string" } },
@@ -288,7 +288,7 @@ pub async fn infra_echo(infra: Infra, args: EchoArgs) -> Result<Value, String> {
     }"#,
     service = "Showcase"
 )]
-pub async fn arc_infra_echo(infra: Arc<Infra>, args: EchoArgs) -> Result<Value, String> {
+pub async fn arc_infra_echo(infra: Arc<InfraContext>, args: EchoArgs) -> Result<Value, String> {
     Ok(json!({
         "db_mounted": infra.db.is_some(),
         "echoed": args.message,
@@ -307,8 +307,8 @@ pub async fn arc_infra_echo(infra: Arc<Infra>, args: EchoArgs) -> Result<Value, 
     service = "Showcase"
 )]
 pub async fn ctx_infra_echo(
-    ctx: RequestContext,
-    infra: Infra,
+    ctx: AppContext,
+    infra: InfraContext,
     args: Value,
 ) -> Result<Value, String> {
     Ok(json!({
@@ -342,7 +342,7 @@ pub async fn db_echo(args: EchoArgs, db: Arc<ShowcaseDb>) -> Result<Value, Strin
     schema = r#"{ "type": "object", "properties": {} }"#,
     service = "Showcase"
 )]
-pub async fn status(ctx: &RequestContext, _args: Value) -> Result<Value, String> {
+pub async fn status(ctx: &AppContext, _args: Value) -> Result<Value, String> {
     Ok(json!({
         "framework": "Gritton",
         "caller": ctx.claims.as_ref().map(|c| c.sub.clone()),
@@ -399,7 +399,7 @@ pub async fn greet(args: Value) -> Result<Vec<PromptMessage>, String> {
 ws_handler!(
     EchoWs,
     message = String,
-    on_message = |msg: String, _ctx: &RequestContext, ws: WsSink| {
+    on_message = |msg: String, _ctx: &AppContext, ws: WsSink| {
         Box::pin(async move {
             let _ = ws.send_text(format!("echo: {msg}"));
         })
