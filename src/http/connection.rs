@@ -195,6 +195,8 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
                 headers: req.headers.clone(),
                 peer_addr,
                 trusted_proxies: router.trusted_proxies.clone(),
+                session_cookie_name: "GSESSION_ID".to_string(),
+                session_store: None,
                 claims: None,
                 query: req.query.clone(),
                 session: None,

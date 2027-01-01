@@ -181,6 +181,9 @@ impl SecurityFilter for AuthenticationFilter {
     }
 
     async fn on_request(&self, ctx: &mut RequestContext) -> FilterResult {
+        // Record session ownership for rotation/logout on the context.
+        ctx.session_store = Some(self.store.clone());
+        ctx.session_cookie_name = self.session_cookie.clone();
         match &self.mode {
             AuthMode::Session => {
                 self.load_session(ctx);

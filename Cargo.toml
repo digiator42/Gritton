@@ -19,8 +19,8 @@ include = ["src/**"]
 # (axum-style). Enable only what your app uses - each feature compiles its
 # module, macros and runtime spawns in, and nothing else.
 default = []
-# Full admin panel (implies swagger + events + orm; pbkdf2/subtle auth deps)
-admin = ["swagger", "events", "orm", "dep:pbkdf2", "dep:subtle"]
+# Full admin panel (implies swagger + events + orm)
+admin = ["swagger", "events", "orm"]
 # OpenAPI spec generation + Swagger UI at /admin/docs (alias: openapi)
 swagger = []
 openapi = ["swagger"]
@@ -48,8 +48,8 @@ colored = "2.1"
 regex = "1"
 hmac = "0.12.0"
 sha2 = "0.10.6"
-pbkdf2 = { version = "0.12", features = ["hmac"], optional = true }
-subtle = { version = "2", optional = true }
+pbkdf2 = { version = "0.12", features = ["hmac"] }
+subtle = "2"
 base64 = "0.21.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

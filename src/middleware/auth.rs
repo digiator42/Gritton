@@ -115,6 +115,11 @@ impl Middleware for AuthMiddleware {
             ctx.req.path, is_public_route
         );
 
+        // Record session ownership so rotation/logout on the context target
+        // this store and cookie name (see `RequestContext::rotate_session`).
+        ctx.session_store = Some(self.store.clone());
+        ctx.session_cookie_name = "GSESSION_ID".to_string();
+
         // If it's a public route (like /auth/login, /auth/register, or static assets),
         // bypass CSRF and strict auth redirect gates completely!
         if is_public_route {

@@ -166,6 +166,11 @@ patterns — keep them narrow and explicit.
 `handler.verify(token)` to read claims. Secret comes from the environment,
 never a literal in code.
 
+**Passwords:** hash with
+`gritton::security::password::{hash_password, verify_password}` and store
+only the encoded `pbkdf2-sha256$…` hash — never plaintext or hand-rolled
+comparisons.
+
 **RBAC capabilities — single source of truth:**
 
 ```rust

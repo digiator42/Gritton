@@ -1,16 +1,9 @@
 use std::sync::OnceLock;
 
 use colored::Colorize;
-use pbkdf2::pbkdf2_hmac;
-use sha2::Sha256;
-use subtle::ConstantTimeEq;
-
-const HASH_SCHEME: &str = "pbkdf2-sha256";
-const SALT_LEN: usize = 16;
-const HASH_LEN: usize = 32;
 
 /// OWASP-recommended iteration count for PBKDF2-HMAC-SHA256.
-pub const DEFAULT_PBKDF2_ROUNDS: u32 = 210_000;
+pub use crate::security::password::DEFAULT_PBKDF2_ROUNDS;
 
 pub struct AdminCredentials {
     pub username: String,
@@ -18,12 +11,6 @@ pub struct AdminCredentials {
     pub password: String,
     /// `pbkdf2-sha256$<rounds>$<salt_hex>$<hash_hex>` — required in production.
     pub password_hash: Option<String>,
-}
-
-struct ParsedHash {
-    rounds: u32,
-    salt: Vec<u8>,
-    expected: Vec<u8>,
 }
 
 /// True when `APP_ENV=production`.
@@ -36,62 +23,21 @@ pub fn is_production() -> bool {
 /// Use this in a scratch binary, or generate the same format with Python:
 /// `hashlib.pbkdf2_hmac("sha256", password, salt, 210000)`.
 pub fn hash_admin_password(password: &str) -> String {
-    hash_admin_password_with_rounds(password, DEFAULT_PBKDF2_ROUNDS)
+    crate::security::password::hash_password(password)
 }
 
 /// [`hash_admin_password`] with an explicit iteration count (useful in tests).
 pub fn hash_admin_password_with_rounds(password: &str, rounds: u32) -> String {
-    let salt = *uuid::Uuid::new_v4().as_bytes();
-    let mut derived = [0u8; HASH_LEN];
-    pbkdf2_hmac::<Sha256>(password.as_bytes(), &salt, rounds, &mut derived);
-    format!(
-        "{HASH_SCHEME}${rounds}${}${}",
-        hex::encode(salt),
-        hex::encode(derived)
-    )
+    crate::security::password::hash_password_with_rounds(password, rounds)
 }
 
-fn parse_hash(encoded: &str) -> Option<ParsedHash> {
-    let mut parts = encoded.split('$');
-    let (scheme, rounds, salt, hash, extra) = (
-        parts.next()?,
-        parts.next()?,
-        parts.next()?,
-        parts.next()?,
-        parts.next(),
-    );
-    if extra.is_some() || scheme != HASH_SCHEME {
-        return None;
-    }
-    let rounds: u32 = rounds.parse().ok()?;
-    if rounds == 0 {
-        return None;
-    }
-    let salt = hex::decode(salt).ok()?;
-    let expected = hex::decode(hash).ok()?;
-    if salt.len() != SALT_LEN || expected.len() != HASH_LEN {
-        return None;
-    }
-    Some(ParsedHash {
-        rounds,
-        salt,
-        expected,
-    })
+fn parse_hash(encoded: &str) -> Option<crate::security::password::ParsedHash> {
+    crate::security::password::parse_hash(encoded)
 }
 
 /// Constant-time verification of a submitted password against an encoded hash.
 pub fn verify_password_hash(password: &str, encoded: &str) -> bool {
-    let Some(parsed) = parse_hash(encoded) else {
-        return false;
-    };
-    let mut derived = [0u8; HASH_LEN];
-    pbkdf2_hmac::<Sha256>(
-        password.as_bytes(),
-        &parsed.salt,
-        parsed.rounds,
-        &mut derived,
-    );
-    bool::from(derived.ct_eq(parsed.expected.as_slice()))
+    crate::security::password::verify_password(password, encoded)
 }
 
 /// Single entry point for the login handler.
@@ -199,6 +145,8 @@ pub fn get_admin_credentials() -> &'static AdminCredentials {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pbkdf2::pbkdf2_hmac;
+    use sha2::Sha256;
 
     #[test]
     fn pbkdf2_matches_known_vector() {

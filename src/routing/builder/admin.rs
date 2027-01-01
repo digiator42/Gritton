@@ -443,6 +443,36 @@ impl Router {
         self.middlewares.push(Box::new(AdminAuthMiddleware::new()));
     }
 
+    /// Whether this request may see the Swagger/OpenAPI surface.
+    ///
+    /// Development: anyone (the docs are a dev tool). Production: only a
+    /// caller presenting a valid admin session cookie (`GASESSION_ID`
+    /// resolving to a session with `admin_user_id`), mirroring
+    /// `AdminAuthMiddleware`. With the `admin` feature that middleware
+    /// already guards every `/admin/**` route including these; this check
+    /// is what protects `swagger`-only builds, which have no admin
+    /// middleware at all.
+    #[cfg(feature = "swagger")]
+    fn swagger_authorized(ctx: &crate::routing::RequestContext, production: bool) -> bool {
+        if !production {
+            return true;
+        }
+        let Some(sid) = ctx.get_signed_cookie("GASESSION_ID") else {
+            return false;
+        };
+        let Some(entry) = crate::middleware::auth::get_session_store()
+            .sessions
+            .get(&sid)
+        else {
+            return false;
+        };
+        entry
+            .value()
+            .lock()
+            .map(|s| s.data.contains_key("admin_user_id"))
+            .unwrap_or(false)
+    }
+
     #[cfg(feature = "swagger")]
     pub(crate) fn register_swagger_routes(&mut self) {
         use crate::http::request::HttpMethod;
@@ -451,8 +481,13 @@ impl Router {
         use crate::security::xss::Sanitizer;
         use std::sync::Arc;
 
-        let swagger_handler: AdminHandlerFn = Arc::new(|_ctx| {
+        let swagger_handler: AdminHandlerFn = Arc::new(|ctx| {
             Box::pin(async move {
+                let production =
+                    crate::core::env::get_env("APP_ENV", "development") == "production";
+                if !Self::swagger_authorized(&ctx, production) {
+                    return Response::json_not_found_msg("Not Found");
+                }
                 let html = render_swagger_ui().into_string();
                 Response::ok(Sanitizer::trust(&html))
             })
@@ -460,10 +495,15 @@ impl Router {
         self.add_route(HttpMethod::GET, "/admin/docs", swagger_handler, None);
         log_route!("/admin/docs", 25, "GET");
 
-        let openapi_handler: AdminHandlerFn = Arc::new(|_ctx| {
+        let openapi_handler: AdminHandlerFn = Arc::new(|ctx| {
             Box::pin(async move {
                 use crate::http::response::HttpStatus;
 
+                let production =
+                    crate::core::env::get_env("APP_ENV", "development") == "production";
+                if !Self::swagger_authorized(&ctx, production) {
+                    return Response::json_not_found_msg("Not Found");
+                }
                 let spec = generate_openapi_spec();
                 Response::json(HttpStatus::Ok, &spec)
             })
@@ -475,5 +515,18 @@ impl Router {
             None,
         );
         log_route!("/admin/docs/openapi.json", 25, "GET");
+    }
+}
+
+#[cfg(all(test, feature = "swagger"))]
+mod swagger_gate_tests {
+    use super::Router;
+    use crate::routing::RequestContext;
+
+    #[test]
+    fn swagger_is_public_in_development_but_gated_in_production() {
+        let ctx = RequestContext::new();
+        assert!(Router::swagger_authorized(&ctx, false));
+        assert!(!Router::swagger_authorized(&ctx, true));
     }
 }

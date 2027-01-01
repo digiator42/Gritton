@@ -49,6 +49,75 @@ fn test_auth_middleware_csrf_defaults() {
     assert!(!jwt.enable_csrf, "JWT mode has no ambient credential to protect");
 }
 
+/// P1.7: login rotates the session id (fixation defense) and regenerates
+/// the CSRF token; logout evicts the session and drops the identity.
+#[test]
+fn test_login_rotates_session_id_and_logout_evicts() {
+    use gritton::middleware::auth::get_session_store;
+    use gritton::routing::RequestContext;
+
+    let store = get_session_store().clone();
+    let (arc, _) = store.get_or_create(None);
+    let old_id = arc.lock().unwrap().id.clone();
+
+    let mut ctx = RequestContext::new();
+    ctx.session = Some(arc.clone());
+    ctx.session_store = Some(store.clone());
+
+    ctx.login_user_id("user-42");
+
+    let new_id = arc.lock().unwrap().id.clone();
+    assert_ne!(new_id, old_id, "login must rotate the session id");
+    assert!(store.sessions.get(&old_id).is_none(), "old sid must not resolve");
+    assert!(store.sessions.get(&new_id).is_some());
+    assert_eq!(arc.lock().unwrap().user_id.as_deref(), Some("user-42"));
+    assert!(
+        arc.lock().unwrap().data.contains_key("csrf_token"),
+        "login must leave a fresh CSRF token"
+    );
+    {
+        let jar = ctx.cookies.lock().unwrap();
+        let cookie = jar
+            .outgoing
+            .get("GSESSION_ID")
+            .expect("rotated sid must be staged as a signed cookie");
+        assert!(cookie.value.starts_with(&new_id), "cookie: {}", cookie.value);
+    }
+
+    ctx.logout();
+    assert!(store.sessions.get(&new_id).is_none(), "logout must evict");
+    assert!(arc.lock().unwrap().user_id.is_none());
+}
+
+/// P1.9: production 5xx error pages are generic; details shown in dev only.
+#[test]
+fn test_production_5xx_error_page_hides_technical_details() {
+    use gritton::routing::RequestContext;
+    use gritton::security::errors::{default_framework_error_handler, ShieldError};
+
+    let secret = "SQLError: relation secret_table missing at /srv/appdb";
+    let render = |secret: &str| {
+        let fut = default_framework_error_handler(
+            RequestContext::new(),
+            ShieldError::database_failure(secret.to_string()),
+        );
+        let res = gritton::deps::tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(fut);
+        let (bytes, _) = res.resolve();
+        String::from_utf8(bytes).unwrap()
+    };
+
+    std::env::set_var("APP_ENV", "production");
+    let prod_body = render(secret);
+    std::env::remove_var("APP_ENV");
+    assert!(!prod_body.contains("secret_table"), "production leaked details");
+    assert!(prod_body.contains("unexpected error occurred"), "{prod_body}");
+
+    let dev_body = render(secret);
+    assert!(dev_body.contains("secret_table"), "dev should keep details");
+}
+
 #[test]
 fn test_scape_unsafe_payload() {
     let unsafe_payload = UntrustedString::new("<script>alert(1)</script>".to_string());

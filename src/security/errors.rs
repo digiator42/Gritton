@@ -215,6 +215,15 @@ async fn render_html_error(_: RequestContext, err: ShieldError, status_code: u16
         },
     };
 
+    // Production 5xx pages stay generic: panic/DB/internal messages can
+    // carry SQL, filesystem paths and driver detail. 4xx reasons are
+    // client-caused (e.g. a JSON parse error) and remain visible.
+    let technical_details = if is_production && status_code >= 500 {
+        "An unexpected error occurred. Please try again later.".to_string()
+    } else {
+        technical_details
+    };
+
     let backtrace_html = if !is_production && is_trace_enabled && backtrace.is_some() {
         let bt = backtrace.unwrap();
         let bt_string = format!("{:#?}", bt);

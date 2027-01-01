@@ -2,6 +2,7 @@ pub mod cookies;
 pub mod errors;
 pub mod filter_chain;
 pub mod jwt;
+pub mod password;
 pub mod rate_limit;
 pub mod rbac;
 pub mod sanitizer;

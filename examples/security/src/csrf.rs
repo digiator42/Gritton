@@ -83,7 +83,7 @@ impl CsrfController {
     pub async fn set_preference(ctx: RequestContext) -> Response {
         let theme = ctx.form.get_plain_str("theme").unwrap_or("light");
         let cookie = Cookie::new("theme", theme)
-            .set_secure(get_env("APP_ENV", "development") == "production")
+            .set_secure(gritton::core::env::cookies_secure())
             .set_same_site(SameSite::Lax);
         ctx.set_signed_cookie(cookie);
         Response::json(
@@ -108,7 +108,9 @@ impl CsrfController {
 
     #[post("/logout")]
     pub async fn logout(ctx: RequestContext) -> Response {
-        ctx.remove_cookie("GSESSION_ID");
+        // Evicts the session server-side (the old sid stops resolving) and
+        // stages the deletion cookie — not just a client-side cookie clear.
+        ctx.logout();
         Response::json(HttpStatus::Ok, &json!({ "logged_out": true }))
     }
 }

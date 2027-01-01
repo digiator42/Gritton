@@ -1,6 +1,6 @@
 use crate::http::form::FormData;
 use crate::http::request::Request;
-use crate::http::response::Cookie;
+use crate::http::response::{Cookie, SameSite};
 use crate::routing::infra::Infra;
 use crate::routing::ShieldResult;
 use crate::security::cookies::CookieJar;
@@ -28,6 +28,15 @@ pub struct RequestContext {
     /// (`X-Forwarded-For`); copied from the router per request. Empty means
     /// no peer is trusted — see `resolve_client_ip`.
     pub trusted_proxies: Vec<(IpAddr, u8)>,
+    /// Name of the cookie carrying `session.id` for this request's auth
+    /// layer (`GSESSION_ID` by default; set by the auth middleware/filter
+    /// that minted or loaded the session). Rotation/logout re-issue or
+    /// clear the cookie under this name.
+    pub session_cookie_name: String,
+    /// Store that owns `session`, when an auth layer has identified one.
+    /// Rotation/removal go through this store; falls back to the shared
+    /// global store when unset.
+    pub session_store: Option<Arc<SessionStore>>,
     pub headers: HashMap<String, Vec<UntrustedString>>, // Multi-value headers (client-sent values are tainted; see Request)
     pub claims: Option<Claims>,
     pub query: HashMap<String, Vec<UntrustedString>>, // Multi-value query params
@@ -104,6 +113,8 @@ impl RequestContext {
             params: HashMap::new(),
             peer_addr: SocketAddr::new(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1)), 8080),
             trusted_proxies: Vec::new(),
+            session_cookie_name: "GSESSION_ID".to_string(),
+            session_store: None,
             headers: HashMap::new(),
             claims: None,
             query: HashMap::new(),
@@ -372,7 +383,68 @@ impl RequestContext {
         None
     }
 
-    /// Explicitly tag the session as authenticated to a specific User Entity ID
+    /// The store that owns this request's session: the one an auth layer
+    /// recorded on the context, or the shared global store as fallback.
+    fn session_store_ref(&self) -> Arc<SessionStore> {
+        self.session_store
+            .clone()
+            .unwrap_or_else(|| crate::middleware::auth::get_session_store().clone())
+    }
+
+    /// Rotates the session id (session-fixation defense): the old id is
+    /// evicted from the store, the same session object continues under a
+    /// fresh id, and the replacement is sent as a signed cookie under
+    /// `session_cookie_name`. Call after any privilege change (login,
+    /// role elevation). Returns the new session id, or `None` when this
+    /// request has no session.
+    pub fn rotate_session(&self) -> Option<String> {
+        let session_arc = self.session.as_ref()?;
+        let store = self.session_store_ref();
+
+        let old_id = {
+            let guard = session_arc.lock().ok()?;
+            guard.id.clone()
+        };
+        let new_id = uuid::Uuid::new_v4().to_string();
+        store.sessions.remove(&old_id);
+        {
+            let mut guard = session_arc.lock().ok()?;
+            guard.id = new_id.clone();
+        }
+        store.sessions.insert(new_id.clone(), session_arc.clone());
+
+        let cookie = Cookie::new(&self.session_cookie_name, &new_id)
+            .set_secure(crate::core::env::cookies_secure())
+            .set_same_site(SameSite::Lax);
+        self.set_signed_cookie(cookie);
+        debug!("[AUTH] Session rotated: {} -> {}", old_id, new_id);
+        Some(new_id)
+    }
+
+    /// Ends the login for this request: evicts the session from its store,
+    /// drops the authenticated identity and CSRF token from the session
+    /// object, and stages a tombstone cookie. Prefer this over hand-rolled
+    /// `/logout` cleanup in handlers.
+    pub fn logout(&self) {
+        if let Some(session_arc) = &self.session {
+            let store = self.session_store_ref();
+            if let Ok(mut guard) = session_arc.lock() {
+                let old_id = guard.id.clone();
+                guard.user_id = None;
+                guard.data.remove("user_id");
+                guard.data.remove("csrf_token");
+                store.sessions.remove(&old_id);
+                debug!("[AUTH] Logged out; session {} evicted", old_id);
+            }
+        }
+        self.remove_cookie(&self.session_cookie_name);
+    }
+
+    /// Explicitly tag the session as authenticated to a specific User Entity ID.
+    ///
+    /// On success the session id is rotated (fixation defense: any id a
+    /// client/attacker planted before login stops resolving) and the CSRF
+    /// token is regenerated, so pre-login form tokens do not survive.
     pub fn login_user_id(&self, user_id: &str) {
         debug!("[AUTH] Attempting to login user: {}", user_id);
         debug!("[DEBUG] ctx.session is: {:?}", self.session.is_some());
@@ -394,6 +466,16 @@ impl RequestContext {
                     }
                     Err(e) => {
                         error!("[AUTH ERROR] Failed to lock session during login: {}", e);
+                        return;
+                    }
+                }
+
+                // Fixation defense: privilege change => fresh sid + CSRF token.
+                if self.rotate_session().is_some() {
+                    if let Ok(mut session) = session_arc.lock() {
+                        session
+                            .data
+                            .insert("csrf_token".to_string(), uuid::Uuid::new_v4().to_string());
                     }
                 }
             }
