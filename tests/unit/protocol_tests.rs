@@ -623,6 +623,44 @@ fn test_trusted_proxies_builder_parsing() {
     assert_eq!(router.trusted_proxies.len(), 3);
 }
 
+/// Percent decoding is crate-backed (`urlencoding`) with the historical
+/// semantics preserved: form decoding turns `+` into a space, path
+/// decoding keeps it literal; malformed escapes pass through; invalid
+/// UTF-8 results fall back to the untouched input.
+#[test]
+fn test_percent_decode_form_and_path_semantics() {
+    use gritton::http::request::{percent_decode, percent_decode_path};
+
+    // Form/query semantics.
+    assert_eq!(percent_decode("a+b"), "a b");
+    assert_eq!(percent_decode("%41%42"), "AB");
+    assert_eq!(percent_decode("a%20b"), "a b");
+    assert_eq!(percent_decode("100%25"), "100%");
+    assert_eq!(percent_decode("%zz%41"), "%zzA");
+    assert_eq!(percent_decode("%FF"), "%FF");
+    assert_eq!(percent_decode("plain"), "plain");
+
+    // Path semantics: '+' is a literal plus.
+    assert_eq!(percent_decode_path("a+b"), "a+b");
+    assert_eq!(percent_decode_path("%41+%42"), "A+B");
+    assert_eq!(percent_decode_path("%C3%A9"), "é");
+    assert_eq!(percent_decode_path("%FF"), "%FF");
+    assert_eq!(percent_decode_path("plain"), "plain");
+}
+
+/// `get_query_param_decoded` decodes through the crate: multi-byte UTF-8
+/// survives intact (the old byte-as-char loop produced mojibake).
+#[test]
+fn test_get_query_param_decoded_utf8() {
+    let mut ctx = gritton::routing::RequestContext::new();
+    ctx.query.insert(
+        "q".to_string(),
+        vec![UntrustedString::new("%C3%A9+%2B".to_string())],
+    );
+    assert_eq!(ctx.get_query_param_decoded("q").as_deref(), Some("é++"));
+    assert_eq!(ctx.get_query_param_decoded("missing"), None);
+}
+
 #[test]
 fn test_rejects_huge_content_length() {
     // Regression: h_end + 4 + content_length overflowed usize in parse().

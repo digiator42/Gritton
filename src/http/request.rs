@@ -61,34 +61,42 @@ pub struct Request {
     pub query: HashMap<String, Vec<UntrustedString>>,
 }
 
-/// Returns immediately without allocation if input contains no '%' or '+'.
+/// Form/query percent-decoding, backed by the `urlencoding` crate.
+///
+/// Semantics preserved from the previous hand-rolled decoder:
+/// * `+` decodes to a space (application/x-www-form-urlencoded rule —
+///   the crate itself preserves `+`, so it is pre-translated to `%20`);
+/// * malformed `%` escapes pass through literally, valid ones still decode;
+/// * a result that is not valid UTF-8 falls back to the original input;
+/// * no allocation when the input contains neither `%` nor `+`.
+///
+/// For path segments use [`percent_decode_path`] instead: there `+` is a
+/// literal plus, not a space.
 pub fn percent_decode(input: &str) -> String {
     if !input.contains('%') && !input.contains('+') {
         return input.to_string();
     }
-    let mut out = Vec::with_capacity(input.len());
-    let bytes = input.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'+' {
-            out.push(b' ');
-            i += 1;
-        } else if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(h) =
-                u8::from_str_radix(std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or(""), 16)
-            {
-                out.push(h);
-                i += 3;
-            } else {
-                out.push(bytes[i]);
-                i += 1;
-            }
-        } else {
-            out.push(bytes[i]);
-            i += 1;
-        }
+    let prepared: std::borrow::Cow<'_, str> = if input.contains('+') {
+        std::borrow::Cow::Owned(input.replace('+', "%20"))
+    } else {
+        std::borrow::Cow::Borrowed(input)
+    };
+    ::urlencoding::decode(&prepared)
+        .map(|cow| cow.into_owned())
+        .unwrap_or_else(|_| input.to_string())
+}
+
+/// Path percent-decoding (RFC 3986): `%XX` sequences decode, `+` stays a
+/// literal plus. Same malformed-escape and invalid-UTF-8 fallbacks as
+/// [`percent_decode`]. Used for the request path and RFC 2231 filenames,
+/// where `+` has no special meaning.
+pub fn percent_decode_path(input: &str) -> String {
+    if !input.contains('%') {
+        return input.to_string();
     }
-    String::from_utf8(out).unwrap_or_else(|_| input.to_string())
+    ::urlencoding::decode(input)
+        .map(|cow| cow.into_owned())
+        .unwrap_or_else(|_| input.to_string())
 }
 
 pub fn sanitize_path(path: &str) -> String {
@@ -367,9 +375,9 @@ impl Request {
                     query_params.entry(key).or_default().push(val);
                 }
             }
-            crate::http::request::percent_decode(base_path)
+            crate::http::request::percent_decode_path(base_path)
         } else {
-            crate::http::request::percent_decode(full_path)
+            crate::http::request::percent_decode_path(full_path)
         };
 
         // Path Canonicalization (1D)
@@ -477,7 +485,7 @@ impl Request {
                                     if let Some(f_idx) = line.find("filename*=") {
                                         let rem = &line[f_idx + 10..];
                                         if let Some(val) = rem.split("''").nth(1) {
-                                            filename = Some(crate::http::request::percent_decode(
+                                            filename = Some(crate::http::request::percent_decode_path(
                                                 val.trim_matches('"'),
                                             ));
                                         }

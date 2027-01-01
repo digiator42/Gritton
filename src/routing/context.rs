@@ -720,35 +720,14 @@ impl RequestContext {
     }
 
     /// Safely extracts and decodes a query parameter value by key.
-    /// Converts hex escape sequences (like %20) back into clean UTF-8 text.
+    /// Converts percent-encoded sequences (like %20) back into clean
+    /// UTF-8 text via the `urlencoding` crate (`Sanitizer::url_decode`):
+    /// multi-byte sequences decode as proper UTF-8 (the previous
+    /// hand-rolled byte-as-char loop mojibake'd them) and malformed
+    /// `%` escapes pass through literally instead of being dropped.
     pub fn get_query_param_decoded(&self, key: &str) -> Option<String> {
         let raw_val = self.query.get(key)?.first()?.as_str();
-
-        let mut decoded = String::new();
-        let mut chars = raw_val.chars();
-
-        while let Some(ch) = chars.next() {
-            if ch == '%' {
-                // Read the next two characters representing hex digits
-                let mut hex = String::new();
-                if let Some(h1) = chars.next() {
-                    hex.push(h1);
-                }
-                if let Some(h2) = chars.next() {
-                    hex.push(h2);
-                }
-
-                if let Ok(byte) = u8::from_str_radix(&hex, 16) {
-                    decoded.push(byte as char);
-                }
-            } else if ch == '+' {
-                decoded.push(' '); // Form encoding variant fallback
-            } else {
-                decoded.push(ch);
-            }
-        }
-
-        Some(decoded)
+        Some(crate::security::xss::Sanitizer::url_decode(raw_val))
     }
 }
 
