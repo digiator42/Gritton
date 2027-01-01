@@ -86,8 +86,12 @@ pub struct CheckoutRequest {
 }
 ```
 
-Rules: `trim`, `html_escape`, `lowercase`, `uppercase`, `url_decode`,
-`nested` (recurses into `Option<T>`/`Vec<T>`/nested structs).
+Rules: `trim`, `html_escape`, `html_decode`, `lowercase`, `uppercase`,
+`url_decode`, `url_encode`, `nested` (recurses into
+`Option<T>`/`Vec<T>`/nested structs). All escaping finally delegates to
+the `html-escape` crate (`Sanitizer::encode*`); prefer its context-specific
+encoders (`encode_text`, `encode_double_quoted_attribute`, …) over the
+all-purpose `encode` where the context is known.
 
 Parse bodies only through the sanitizing path:
 
@@ -102,7 +106,8 @@ let payload: CheckoutRequest = match ctx.json().await {
 `ctx.json_body()` returns an `UntrustedJson` (derefs to a raw `Value`) with
 **no sanitization** — never use it as the input path for user data. With the
 `validator` feature, `ctx.validated_json::<T>()` adds structural validation
-on top.
+on top (derive it via the re-exported `gritton::Validate` — no direct
+`validator` dependency needed).
 
 ## 3. Output encoding & `Sanitizer::trust`
 

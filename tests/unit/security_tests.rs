@@ -49,6 +49,70 @@ fn test_auth_middleware_csrf_defaults() {
     assert!(!jwt.enable_csrf, "JWT mode has no ambient credential to protect");
 }
 
+/// Sanitizer now delegates to the `html-escape` crate: `encode` keeps the
+/// historical byte-identical output (encode_safe set), and the
+/// context-specific encoders escape only what their context requires.
+#[test]
+fn test_sanitizer_delegates_to_html_escape_crate() {
+    let raw = "<a href=\"x\">'&/</a>";
+
+    assert_eq!(
+        Sanitizer::encode(raw).into_string(),
+        "&lt;a href=&quot;x&quot;&gt;&#x27;&amp;&#x2F;&lt;&#x2F;a&gt;"
+    );
+    assert_eq!(
+        Sanitizer::encode_text(raw).into_string(),
+        "&lt;a href=\"x\"&gt;'&amp;/&lt;/a&gt;"
+    );
+    assert_eq!(
+        Sanitizer::encode_double_quoted_attribute(raw).into_string(),
+        "&lt;a href=&quot;x&quot;&gt;'&amp;/&lt;/a&gt;"
+    );
+    assert_eq!(
+        Sanitizer::encode_single_quoted_attribute(raw).into_string(),
+        "&lt;a href=\"x\"&gt;&#x27;&amp;/&lt;/a&gt;"
+    );
+    assert_eq!(
+        Sanitizer::html_decode("&lt;b&gt;&amp;&#x27;"),
+        "<b>&'"
+    );
+    // Roundtrip through the historical encoder.
+    let encoded = Sanitizer::encode("<b>&'");
+    assert_eq!(Sanitizer::html_decode(&encoded.into_string()), "<b>&'");
+}
+
+/// `#[derive(GritSanitizer)]` clean rules backed by the crates:
+/// html_decode / url_encode / html_escape (incl. Option fields).
+#[test]
+fn test_grit_sanitizer_crate_backed_rules() {
+    use gritton::security::sanitizer::GritSanitizable;
+
+    #[derive(gritton::GritSanitizer)]
+    struct CleanDto {
+        #[clean(html_decode)]
+        comment: String,
+        #[clean(url_encode)]
+        slug: String,
+        #[clean(html_escape)]
+        note: Option<String>,
+        #[clean(url_encode)]
+        opt: Option<String>,
+    }
+
+    let mut dto = CleanDto {
+        comment: "&lt;b&gt;hi&lt;/b&gt;".to_string(),
+        slug: "a b&c".to_string(),
+        note: Some("<x>".to_string()),
+        opt: None,
+    };
+    dto.sanitize();
+
+    assert_eq!(dto.comment, "<b>hi</b>");
+    assert_eq!(dto.slug, "a%20b%26c");
+    assert_eq!(dto.note.as_deref(), Some("&lt;x&gt;"));
+    assert_eq!(dto.opt, None);
+}
+
 /// P1.7: login rotates the session id (fixation defense) and regenerates
 /// the CSRF token; logout evicts the session and drops the identity.
 #[test]

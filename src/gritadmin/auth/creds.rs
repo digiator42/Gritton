@@ -144,7 +144,6 @@ pub fn get_admin_credentials() -> &'static AdminCredentials {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use pbkdf2::pbkdf2_hmac;
     use sha2::Sha256;
 

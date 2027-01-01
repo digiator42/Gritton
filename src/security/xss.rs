@@ -215,21 +215,48 @@ pub struct Sanitizer;
 impl Sanitizer {
     /// The "Gatekeeper" function for rendering text inside HTML templates.
     /// Protects against Cross-Site Scripting (XSS) context injections.
+    ///
+    /// Delegates to the `html-escape` crate's `encode_safe` set
+    /// (`&<>"'/` — the exact mapping this function historically hand-rolled),
+    /// so output is byte-identical to the previous implementation. For
+    /// context-specific encoding prefer the narrower methods below.
     pub fn encode(untrusted: &str) -> SafeHtml {
-        let encoded: String = untrusted
-            .chars()
-            .map(|c| match c {
-                '&' => "&amp;".to_string(),
-                '<' => "&lt;".to_string(),
-                '>' => "&gt;".to_string(),
-                '"' => "&quot;".to_string(),
-                '\'' => "&#x27;".to_string(),
-                '/' => "&#x2F;".to_string(),
-                c => c.to_string(),
-            })
-            .collect();
+        SafeHtml(::html_escape::encode_safe(untrusted).into_owned())
+    }
 
-        SafeHtml(encoded)
+    /// Encodes for an HTML text node: only `&`, `<`, `>` are escaped
+    /// (quotes and `/` pass through — they are inert in text content).
+    pub fn encode_text(untrusted: &str) -> SafeHtml {
+        SafeHtml(::html_escape::encode_text(untrusted).into_owned())
+    }
+
+    /// Encodes for a double-quoted attribute value (`&<>"`).
+    pub fn encode_double_quoted_attribute(untrusted: &str) -> SafeHtml {
+        SafeHtml(::html_escape::encode_double_quoted_attribute(untrusted).into_owned())
+    }
+
+    /// Encodes for a single-quoted attribute value (`&<>'`).
+    pub fn encode_single_quoted_attribute(untrusted: &str) -> SafeHtml {
+        SafeHtml(::html_escape::encode_single_quoted_attribute(untrusted).into_owned())
+    }
+
+    /// Encodes for either quoted attribute style (`&<>"'`).
+    pub fn encode_quoted_attribute(untrusted: &str) -> SafeHtml {
+        SafeHtml(::html_escape::encode_quoted_attribute(untrusted).into_owned())
+    }
+
+    /// Encodes for an unquoted attribute value (whitespace and other
+    /// delimiters are entity-encoded too). Prefer quoted attributes in
+    /// templates; this exists for markup that cannot quote.
+    pub fn encode_unquoted_attribute(untrusted: &str) -> SafeHtml {
+        SafeHtml(::html_escape::encode_unquoted_attribute(untrusted).into_owned())
+    }
+
+    /// Decodes HTML entities (`&lt;`, `&#x27;`, …) back to plain text via
+    /// the `html-escape` crate. Inverse of the encoders above; the result
+    /// is still untrusted text, not safe HTML.
+    pub fn html_decode(encoded_str: &str) -> String {
+        ::html_escape::decode_html_entities(encoded_str).into_owned()
     }
 
     /// Safely decodes percent-encoded query parameter input strings back into plain text.

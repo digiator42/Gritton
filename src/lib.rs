@@ -58,6 +58,13 @@ pub use gritton_macros::GritSchema;
 pub use gritton_macros::GritWire;
 pub use gritton_macros::WireContainer;
 pub use gritton_macros::{delete, get, head, options, patch, post, put};
+
+/// The `validator` crate's derive, re-exported so DTOs can write
+/// `#[derive(gritton::Validate)]` (or just `Validate` via the prelude)
+/// alongside `#[derive(GritSanitizer)]` without depending on `validator`
+/// directly. Pair with `ctx.validated_json::<T>()`.
+#[cfg(feature = "validator")]
+pub use validator::Validate;
 #[cfg(feature = "mcp")]
 pub use gritton_macros::{mcp_prompt, mcp_resource, mcp_tool};
 
@@ -137,6 +144,8 @@ pub mod prelude {
     pub use crate::GritSchema;
     pub use crate::{debug, error, info, trace, warn};
     pub use crate::{delete, get, head, options, patch, post, put};
+    #[cfg(feature = "validator")]
+    pub use crate::Validate;
 
     // External essentials the developer will always need
     pub use maud::{html, Markup, Render};

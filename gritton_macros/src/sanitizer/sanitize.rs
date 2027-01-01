@@ -92,6 +92,30 @@ pub fn expand_grit_sanitizer(input: DeriveInput) -> TokenStream {
                                 self.#field_name = ::gritton::security::xss::Sanitizer::url_decode(&self.#field_name);
                             });
                         }
+                    } else if meta.path.is_ident("html_decode") {
+                        if is_opt {
+                            sanitizers.push(quote! {
+                                if let Some(ref mut val) = self.#field_name {
+                                    *val = ::gritton::security::xss::Sanitizer::html_decode(val);
+                                }
+                            });
+                        } else {
+                            sanitizers.push(quote! {
+                                self.#field_name = ::gritton::security::xss::Sanitizer::html_decode(&self.#field_name);
+                            });
+                        }
+                    } else if meta.path.is_ident("url_encode") {
+                        if is_opt {
+                            sanitizers.push(quote! {
+                                if let Some(ref mut val) = self.#field_name {
+                                    *val = ::gritton::security::xss::Sanitizer::url_encode(val);
+                                }
+                            });
+                        } else {
+                            sanitizers.push(quote! {
+                                self.#field_name = ::gritton::security::xss::Sanitizer::url_encode(&self.#field_name);
+                            });
+                        }
                     } else if meta.path.is_ident("nested") {
                         if is_opt {
                             sanitizers.push(quote! {
