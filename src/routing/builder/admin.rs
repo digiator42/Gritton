@@ -460,14 +460,10 @@ impl Router {
         let Some(sid) = ctx.get_signed_cookie("GASESSION_ID") else {
             return false;
         };
-        let Some(entry) = crate::middleware::auth::get_session_store()
-            .sessions
-            .get(&sid)
-        else {
+        let Some(entry) = crate::middleware::auth::get_session_store().get(&sid) else {
             return false;
         };
         entry
-            .value()
             .lock()
             .map(|s| s.data.contains_key("admin_user_id"))
             .unwrap_or(false)

@@ -88,12 +88,7 @@ impl AuthenticationFilter {
     fn load_session(&self, ctx: &mut RequestContext) -> bool {
         let cookie_session = ctx.get_signed_cookie(&self.session_cookie);
 
-        let mut session = cookie_session.as_ref().and_then(|sid| {
-            self.store
-                .sessions
-                .get(sid)
-                .map(|entry| entry.value().clone())
-        });
+        let mut session = cookie_session.as_ref().and_then(|sid| self.store.get(sid));
 
         if session.is_none() && cookie_session.is_some() {
             // The cookie survived but the server-side session did not: clear it
@@ -134,9 +129,7 @@ impl AuthenticationFilter {
             last_accessed: std::time::Instant::now(),
         }));
 
-        self.store
-            .sessions
-            .insert(session_id.clone(), Arc::clone(&session));
+        self.store.insert(session_id.clone(), Arc::clone(&session));
 
         let cookie = Cookie::new(&self.session_cookie, &session_id)
             .set_secure(crate::core::env::cookies_secure())

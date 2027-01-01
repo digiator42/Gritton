@@ -136,7 +136,7 @@ pub async fn handle_login_auth(ctx: RequestContext) -> Response {
 
     // Fetch the shared global store reference and insert the session directly
     let store = get_session_store();
-    store.sessions.insert(new_sid.clone(), new_session);
+    store.insert(new_sid.clone(), new_session);
 
     // Drop a secure signed cookie into the context jar matching the middleware identifier key
     let session_cookie = Cookie::new("GASESSION_ID", &new_sid)
@@ -160,7 +160,7 @@ pub async fn handle_logout(ctx: RequestContext) -> Response {
     // If an active tracking cookie exists, clean it out of the shared global memory pool
     if let Some(sid) = ctx.get_signed_cookie("GASESSION_ID") {
         let store = get_session_store();
-        store.sessions.remove(&sid);
+        store.remove(&sid);
         debug!(
             "[ADMIN LOGOUT] ✓ Session evicted securely from memory store: {}",
             sid
@@ -184,9 +184,9 @@ pub fn verify_and_get_admin_id(ctx: &RequestContext) -> Option<String> {
 
         // Fetch the global memory master store and search it directly — no lock step
         let store = get_session_store();
-        if let Some(session_ref) = store.sessions.get(&admin_sid) {
+        if let Some(session_ref) = store.get(&admin_sid) {
             // Lock the individual session instance to inspect its inner variables
-            if let Ok(session) = session_ref.value().lock() {
+            if let Ok(session) = session_ref.lock() {
                 debug!(
                     "[STORE SEARCH] ✓ Match found in global store! Session state: id={}, user_id={:?}, data={:?}",
                     session.id, session.user_id, session.data
@@ -239,8 +239,8 @@ impl Middleware for AdminAuthMiddleware {
         let mut is_authorized_admin = false;
 
         if let Some(sid) = ctx.get_signed_cookie("GASESSION_ID") {
-            if let Some(session_ptr) = self.store.sessions.get(&sid) {
-                if let Ok(session) = session_ptr.value().lock() {
+            if let Some(session_ptr) = self.store.get(&sid) {
+                if let Ok(session) = session_ptr.lock() {
                     if session.data.contains_key("admin_user_id") {
                         is_authorized_admin = true;
                     }

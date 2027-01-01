@@ -1,6 +1,5 @@
-use dashmap::DashMap;
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 use std::thread;
 use std::time::{Duration, Instant};
 use uuid::Uuid;
@@ -20,22 +19,48 @@ impl Session {
     }
 }
 
+/// In-memory session table: a plain `RwLock<HashMap>`. Session counts in
+/// practice are modest (one entry per browser client), so a sharded
+/// concurrent map would buy nothing here — reads clone the `Arc` out
+/// under a short-lived read lock, and the brief write lock on
+/// insert/remove/rotate is not on any hot path.
 pub struct SessionStore {
-    pub sessions: Arc<DashMap<String, Arc<Mutex<Session>>>>,
+    sessions: RwLock<HashMap<String, Arc<Mutex<Session>>>>,
 }
 
 impl SessionStore {
     pub fn new() -> Self {
         Self {
-            sessions: Arc::new(DashMap::new()),
+            sessions: RwLock::new(HashMap::new()),
         }
+    }
+
+    pub fn get(&self, id: &str) -> Option<Arc<Mutex<Session>>> {
+        self.sessions
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(id)
+            .cloned()
+    }
+
+    pub fn insert(&self, id: String, session: Arc<Mutex<Session>>) {
+        self.sessions
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id, session);
+    }
+
+    pub fn remove(&self, id: &str) -> Option<Arc<Mutex<Session>>> {
+        self.sessions
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(id)
     }
 
     pub fn get_or_create(&self, id: Option<String>) -> (Arc<Mutex<Session>>, bool) {
         if let Some(sid) = id {
-            if let Some(session_ref) = self.sessions.get(&sid) {
+            if let Some(session) = self.get(&sid) {
                 // Update last_accessed so the reaper doesn't kill an active user
-                let session = session_ref.value().clone();
                 session.lock().unwrap().last_accessed = Instant::now();
                 return (session, false);
             }
@@ -49,7 +74,7 @@ impl SessionStore {
             last_accessed: Instant::now(),
         }));
 
-        self.sessions.insert(new_id, Arc::clone(&new_session));
+        self.insert(new_id, Arc::clone(&new_session));
         (new_session, true)
     }
 
@@ -61,18 +86,32 @@ impl SessionStore {
 
                 let now = Instant::now();
 
-                // DashMap's own retain() takes only a short-lived shard lock per
-                // bucket as it walks the map — it no longer holds one global lock
-                // for the whole scan, so live requests aren't blocked behind it.
-                store.sessions.retain(|id, session_ptr| {
-                    let last = session_ptr.lock().unwrap().last_accessed;
-                    if now.duration_since(last) > timeout {
-                        println!("[REAPER] Cleaning up expired session: {}", id);
-                        false // Remove from map
-                    } else {
-                        true // Keep it
+                // Snapshot under a short read lock, then evict outside it:
+                // no lock is held while taking per-session locks, and live
+                // requests are not blocked behind the scan.
+                let snapshot: Vec<(String, Arc<Mutex<Session>>)> = store
+                    .sessions
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .iter()
+                    .map(|(id, s)| (id.clone(), s.clone()))
+                    .collect();
+
+                for (id, session_ptr) in &snapshot {
+                    let expired =
+                        now.duration_since(session_ptr.lock().unwrap().last_accessed) > timeout;
+                    if expired {
+                        // Re-check identity: a rotation may have evicted and
+                        // replaced this id since the snapshot.
+                        let still_same = store
+                            .get(id)
+                            .is_some_and(|current| Arc::ptr_eq(&current, session_ptr));
+                        if still_same {
+                            store.remove(id);
+                            println!("[REAPER] Cleaning up expired session: {}", id);
+                        }
                     }
-                });
+                }
             }
         });
     }

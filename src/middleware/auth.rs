@@ -127,7 +127,7 @@ impl Middleware for AuthMiddleware {
 
             // Try to find an existing session from the browser's cookie jar
             if let Some(sid) = ctx.get_signed_cookie("GSESSION_ID") {
-                if let Some(session_ptr) = self.store.sessions.get(&sid) {
+                if let Some(session_ptr) = self.store.get(&sid) {
                     debug!("[AUTH MIDDLEWARE] ✓ Found session in store: {}", sid);
                     associated_session = Some(Arc::clone(&session_ptr));
                 } else {
@@ -152,9 +152,7 @@ impl Middleware for AuthMiddleware {
                     last_accessed: std::time::Instant::now(),
                 }));
 
-                self.store
-                    .sessions
-                    .insert(new_sid.clone(), Arc::clone(&new_session));
+                self.store.insert(new_sid.clone(), Arc::clone(&new_session));
 
                 let secure = crate::core::env::cookies_secure();
                 let session_cookie = Cookie::new("GSESSION_ID", &new_sid)
@@ -188,7 +186,7 @@ impl Middleware for AuthMiddleware {
             debug!("[AUTH KERNEL] Intercepted explicit /logout pathway trigger.");
 
             if let Some(session_id) = ctx.get_signed_cookie("GSESSION_ID") {
-                self.store.sessions.remove(&session_id);
+                self.store.remove(&session_id);
                 debug!(
                     "[AUTH KERNEL] Successfully removed session ID {} from memory pool.",
                     session_id
@@ -223,8 +221,7 @@ impl Middleware for AuthMiddleware {
             let session_id: Option<String> = ctx.get_signed_cookie("GSESSION_ID");
 
             if let Some(ref sid) = session_id {
-                if let Some(session_ref) = self.store.sessions.get(sid) {
-                    let session_ptr = session_ref.value().clone();
+                if let Some(session_ptr) = self.store.get(sid) {
                     ctx.session = Some(Arc::clone(&session_ptr));
                     active_session = Some(session_ptr);
                 } else {
@@ -241,9 +238,7 @@ impl Middleware for AuthMiddleware {
                     last_accessed: std::time::Instant::now(),
                 }));
 
-                self.store
-                    .sessions
-                    .insert(new_sid.clone(), Arc::clone(&new_session));
+                self.store.insert(new_sid.clone(), Arc::clone(&new_session));
 
                 let secure = crate::core::env::cookies_secure();
                 let session_cookie = Cookie::new("GSESSION_ID", &new_sid)

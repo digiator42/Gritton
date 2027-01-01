@@ -4,11 +4,11 @@ use crate::mcp::resource::McpResourceRegistration;
 use crate::mcp::schema::McpToolSchema;
 use crate::mcp::tool::{resolve_schema, McpTool, McpToolFn, McpToolRegistration};
 use crate::routing::RequestContext;
-use dashmap::DashMap;
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 
 /// Live, mutable state for one tool — the kill switch lives here.
 #[derive(Debug, Clone, Serialize)]
@@ -79,8 +79,11 @@ enum ToolInvoker {
 }
 
 /// The resolved, queryable catalogue of everything the MCP server exposes.
+/// Tools are registered at bootstrap/runtime and looked up per call; a
+/// `RwLock<HashMap>` covers that comfortably (the map is tiny and lookups
+/// clone one `Arc` under a brief read lock).
 pub struct McpRegistry {
-    tools: DashMap<String, Arc<ToolSlot>>,
+    tools: RwLock<HashMap<String, Arc<ToolSlot>>>,
     resources: Vec<&'static McpResourceRegistration>,
     prompts: Vec<&'static McpPromptRegistration>,
 }
@@ -101,7 +104,7 @@ impl McpRegistry {
     /// Build the registry from the compile-time inventory.
     pub fn bootstrap() -> Self {
         let mut registry = Self {
-            tools: DashMap::new(),
+            tools: RwLock::new(HashMap::new()),
             resources: Vec::new(),
             prompts: Vec::new(),
         };
@@ -129,16 +132,19 @@ impl McpRegistry {
     fn insert_static(&self, registration: &'static McpToolRegistration) {
         let schema = resolve_schema(registration);
 
-        self.tools.insert(
-            schema.name.clone(),
-            Arc::new(ToolSlot {
-                enabled: AtomicBool::new(registration.enabled_by_default),
-                schema,
-                service: registration.service.to_string(),
-                invoker: ToolInvoker::Static(registration.handler),
-                counters: ToolCounters::default(),
-            }),
-        );
+        self.tools
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(
+                schema.name.clone(),
+                Arc::new(ToolSlot {
+                    enabled: AtomicBool::new(registration.enabled_by_default),
+                    schema,
+                    service: registration.service.to_string(),
+                    invoker: ToolInvoker::Static(registration.handler),
+                    counters: ToolCounters::default(),
+                }),
+            );
     }
 
     /// Register a hand-written tool at runtime.
@@ -148,24 +154,31 @@ impl McpRegistry {
     pub fn register_tool(&self, tool: Arc<dyn McpTool>) {
         let schema = tool.schema();
 
-        self.tools.insert(
-            schema.name.clone(),
-            Arc::new(ToolSlot {
-                enabled: AtomicBool::new(schema.enabled),
-                schema,
-                service: "runtime".to_string(),
-                invoker: ToolInvoker::Dynamic(tool),
-                counters: ToolCounters::default(),
-            }),
-        );
+        self.tools
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(
+                schema.name.clone(),
+                Arc::new(ToolSlot {
+                    enabled: AtomicBool::new(schema.enabled),
+                    schema,
+                    service: "runtime".to_string(),
+                    invoker: ToolInvoker::Dynamic(tool),
+                    counters: ToolCounters::default(),
+                }),
+            );
     }
 
     pub fn tool(&self, name: &str) -> Option<Arc<ToolSlot>> {
-        self.tools.get(name).map(|slot| Arc::clone(slot.value()))
+        self.tools
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(name)
+            .cloned()
     }
 
     pub fn tool_count(&self) -> usize {
-        self.tools.len()
+        self.tools.read().unwrap_or_else(|e| e.into_inner()).len()
     }
 
     pub fn resource_count(&self) -> usize {
@@ -178,7 +191,13 @@ impl McpRegistry {
 
     /// Every tool name, sorted.
     pub fn tool_names(&self) -> Vec<String> {
-        let mut names: Vec<String> = self.tools.iter().map(|e| e.key().clone()).collect();
+        let mut names: Vec<String> = self
+            .tools
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .keys()
+            .cloned()
+            .collect();
         names.sort();
         names
     }
@@ -189,9 +208,11 @@ impl McpRegistry {
     /// cannot use wastes context window and invites a guaranteed-denied call.
     pub fn visible_tool_names(&self, ctx: &RequestContext) -> Vec<String> {
         self.tools
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
             .iter()
-            .filter(|entry| is_permitted(&entry.value().schema, ctx))
-            .map(|entry| entry.key().clone())
+            .filter(|(_, slot)| is_permitted(&slot.schema, ctx))
+            .map(|(name, _)| name.clone())
             .collect()
     }
 
@@ -199,9 +220,10 @@ impl McpRegistry {
     pub fn admin_rows(&self) -> Vec<McpToolAdminRow> {
         let mut rows: Vec<McpToolAdminRow> = self
             .tools
-            .iter()
-            .map(|entry| {
-                let slot = entry.value();
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .map(|slot| {
                 let enabled = slot.is_enabled();
 
                 McpToolAdminRow {

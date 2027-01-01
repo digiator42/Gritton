@@ -1,8 +1,8 @@
 use crate::http::sse::SseStream;
-use dashmap::DashMap;
 use serde_json::Value;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 /// Sessions idle for longer than this are reaped.
@@ -95,9 +95,11 @@ impl McpSession {
     }
 }
 
-/// The process-wide session table.
+/// The process-wide session table. A plain `RwLock<HashMap>` suffices:
+/// the table is capped (512 by default) and every operation is a brief
+/// lookup or insert, so a sharded concurrent map would buy nothing.
 pub struct McpSessionStore {
-    sessions: DashMap<String, Arc<McpSession>>,
+    sessions: RwLock<HashMap<String, Arc<McpSession>>>,
     ttl: Duration,
     max_sessions: usize,
 }
@@ -105,7 +107,7 @@ pub struct McpSessionStore {
 impl McpSessionStore {
     pub fn new(ttl: Duration, max_sessions: usize) -> Self {
         Self {
-            sessions: DashMap::new(),
+            sessions: RwLock::new(HashMap::new()),
             ttl,
             max_sessions,
         }
@@ -115,16 +117,23 @@ impl McpSessionStore {
     pub fn create(&self) -> Arc<McpSession> {
         self.prune();
 
-        while self.sessions.len() >= self.max_sessions {
-            let oldest = self
-                .sessions
-                .iter()
-                .max_by_key(|entry| entry.value().age())
-                .map(|entry| entry.key().clone());
-
+        loop {
+            let oldest = {
+                let map = self.sessions.read().unwrap_or_else(|e| e.into_inner());
+                if map.len() < self.max_sessions {
+                    None
+                } else {
+                    map.iter()
+                        .max_by_key(|(_, session)| session.age())
+                        .map(|(key, _)| key.clone())
+                }
+            };
             match oldest {
                 Some(key) => {
-                    self.sessions.remove(&key);
+                    self.sessions
+                        .write()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .remove(&key);
                 }
                 None => break,
             }
@@ -132,33 +141,48 @@ impl McpSessionStore {
 
         let session = Arc::new(McpSession::new(uuid::Uuid::new_v4().to_string()));
         self.sessions
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
             .insert(session.id.clone(), Arc::clone(&session));
         session
     }
 
     pub fn get(&self, id: &str) -> Option<Arc<McpSession>> {
-        let session = self.sessions.get(id)?.clone();
+        let session = self
+            .sessions
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(id)?
+            .clone();
         if session.age() > self.ttl {
-            self.sessions.remove(id);
+            self.remove(id);
             return None;
         }
         Some(session)
     }
 
     pub fn remove(&self, id: &str) -> Option<Arc<McpSession>> {
-        self.sessions.remove(id).map(|(_, session)| session)
+        self.sessions
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(id)
     }
 
     pub fn len(&self) -> usize {
-        self.sessions.len()
+        self.sessions.read().unwrap_or_else(|e| e.into_inner()).len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.sessions.is_empty()
+        self.sessions.read().unwrap_or_else(|e| e.into_inner()).is_empty()
     }
 
     pub fn ids(&self) -> Vec<String> {
-        self.sessions.iter().map(|e| e.key().clone()).collect()
+        self.sessions
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .keys()
+            .cloned()
+            .collect()
     }
 
     /// Drop every expired session. Returns how many were reaped.
@@ -166,16 +190,21 @@ impl McpSessionStore {
         let ttl = self.ttl;
         let expired: Vec<String> = self
             .sessions
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
             .iter()
-            .filter(|entry| entry.value().age() > ttl)
-            .map(|entry| entry.key().clone())
+            .filter(|(_, session)| session.age() > ttl)
+            .map(|(key, _)| key.clone())
             .collect();
 
+        let mut reaped = 0;
         for id in &expired {
-            self.sessions.remove(id);
+            if self.remove(id).is_some() {
+                reaped += 1;
+            }
         }
 
-        expired.len()
+        reaped
     }
 }
 

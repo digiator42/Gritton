@@ -68,8 +68,8 @@ fn test_login_rotates_session_id_and_logout_evicts() {
 
     let new_id = arc.lock().unwrap().id.clone();
     assert_ne!(new_id, old_id, "login must rotate the session id");
-    assert!(store.sessions.get(&old_id).is_none(), "old sid must not resolve");
-    assert!(store.sessions.get(&new_id).is_some());
+    assert!(store.get(&old_id).is_none(), "old sid must not resolve");
+    assert!(store.get(&new_id).is_some());
     assert_eq!(arc.lock().unwrap().user_id.as_deref(), Some("user-42"));
     assert!(
         arc.lock().unwrap().data.contains_key("csrf_token"),
@@ -85,7 +85,7 @@ fn test_login_rotates_session_id_and_logout_evicts() {
     }
 
     ctx.logout();
-    assert!(store.sessions.get(&new_id).is_none(), "logout must evict");
+    assert!(store.get(&new_id).is_none(), "logout must evict");
     assert!(arc.lock().unwrap().user_id.is_none());
 }
 

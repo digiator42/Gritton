@@ -406,12 +406,12 @@ impl RequestContext {
             guard.id.clone()
         };
         let new_id = uuid::Uuid::new_v4().to_string();
-        store.sessions.remove(&old_id);
+        store.remove(&old_id);
         {
             let mut guard = session_arc.lock().ok()?;
             guard.id = new_id.clone();
         }
-        store.sessions.insert(new_id.clone(), session_arc.clone());
+        store.insert(new_id.clone(), session_arc.clone());
 
         let cookie = Cookie::new(&self.session_cookie_name, &new_id)
             .set_secure(crate::core::env::cookies_secure())
@@ -433,7 +433,7 @@ impl RequestContext {
                 guard.user_id = None;
                 guard.data.remove("user_id");
                 guard.data.remove("csrf_token");
-                store.sessions.remove(&old_id);
+                store.remove(&old_id);
                 debug!("[AUTH] Logged out; session {} evicted", old_id);
             }
         }
