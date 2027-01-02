@@ -90,6 +90,16 @@ impl SseStream {
         self.sender.subscribe()
     }
 
+    /// Snapshots the queued handshake frames and subscribes atomically
+    /// enough for stream adapters (the hyper transport's SSE body): the
+    /// adapter emits the snapshot first, then live frames from the
+    /// receiver — the same ordering `pump` guarantees on a raw socket.
+    pub(crate) fn subscribe_with_initial(
+        &self,
+    ) -> (Vec<String>, broadcast::Receiver<String>) {
+        (self.initial.clone(), self.sender.subscribe())
+    }
+
     pub fn keep_alive(&self) -> Duration {
         self.keep_alive
     }

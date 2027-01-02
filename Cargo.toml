@@ -26,10 +26,14 @@ swagger = []
 openapi = ["swagger"]
 # MCP server: tools/resources/prompts over SSE, streamable HTTP and stdio
 mcp = []
-# Domain events: event bus, #[event] handlers, transactional outbox staging
+# Domain events: event bus, #[event_handler] handlers, transactional outbox staging
 events = []
-# Background jobs: worker engine + cron scheduler, #[job] (pulls the cron crate)
+# Background jobs: worker engine + cron scheduler, #[job_handler] (pulls the cron crate)
 jobs = ["dep:cron"]
+# hyper transport (HTTP/1.1 + HTTP/2 via hyper-util auto detection)
+hyper = ["dep:hyper", "dep:hyper-util", "dep:http-body-util", "dep:http", "dep:http-body", "dep:bytes"]
+# In-process TLS termination (rustls) on the hyper transport; implies `hyper`
+tls = ["hyper", "dep:tokio-rustls", "dep:rustls-pemfile"]
 # Declarative AOP: #[intercept] / #[transactional] (implies orm)
 aop = ["orm"]
 # ORM + query DSL: sea-orm/sea-orm-migration, GritModel/GritRelation derives
@@ -93,6 +97,14 @@ rust_decimal = "1.39.0"
 urlencoding = "2.1"
 cron = { version = "0.17.0", optional = true }
 validator = { version = "0.18", optional = true, features = ["derive"] }
+hyper = { version = "1", features = ["server", "http1", "http2"], optional = true }
+hyper-util = { version = "0.1", features = ["tokio", "server", "http1", "http2"], optional = true }
+http-body-util = { version = "0.1", optional = true }
+http-body = { version = "1", optional = true }
+bytes = { version = "1", optional = true }
+http = { version = "1", optional = true }
+tokio-rustls = { version = "0.26", features = ["ring"], optional = true }
+rustls-pemfile = { version = "2", optional = true }
 
 # --- ISTQB unit level ---
 [[test]]

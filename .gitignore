@@ -31,3 +31,5 @@ target
 /docs/book
 *.lock
 .env
+# Deferred proposal, not proceeding now
+HYPER_HTTP2_PLAN.md

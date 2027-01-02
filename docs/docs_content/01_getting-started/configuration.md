@@ -23,6 +23,8 @@ gritton = { version = "0.2", features = ["mcp", "events", "jobs", "orm", "sqlite
 | `swagger` (alias `openapi`) | OpenAPI spec generation + Swagger UI at `/admin/docs` |
 | `admin` | Full admin panel (implies `swagger`, `events`, `orm`) |
 | `validator` | Request-validation helpers backed by the `validator` crate |
+| `hyper` | hyper transport (HTTP/1.1 + HTTP/2) instead of the built-in engine; WebSocket upgrades are HTTP/1.1-only |
+| `tls` | In-process TLS termination via rustls on the hyper transport (implies `hyper`; needs `GRIT_TLS_CERT`/`GRIT_TLS_KEY`) |
 
 ## Gritton Builder Pattern
 

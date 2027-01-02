@@ -1,6 +1,8 @@
 pub mod connection;
 pub mod cookie;
 pub mod form;
+#[cfg(feature = "hyper")]
+pub mod hyper_transport;
 pub mod request;
 pub mod response;
 pub mod server;

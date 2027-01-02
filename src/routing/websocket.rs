@@ -24,10 +24,84 @@ use tokio_tungstenite::{
 /// Return type of every [`WebSocketHandler`] hook.
 pub type BoxedWsFuture = Pin<Box<dyn Future<Output = ()> + Send>>;
 
+/// The transport stream handed to WebSocket handlers, abstracted over the
+/// two engines that can carry an upgrade: the custom HTTP/1.1 engine
+/// (raw `TcpStream`) and the hyper transport's upgraded connection
+/// (feature `hyper`). Handler code works with
+/// `WebSocketStream<WsStream>` regardless of which engine served it.
+pub enum WsStream {
+    Tcp(TcpStream),
+    /// hyper's upgraded connection, adapted from hyper's IO traits to
+    /// tokio's via `TokioIo` (hyper-util).
+    #[cfg(feature = "hyper")]
+    Hyper(hyper_util::rt::TokioIo<hyper::upgrade::Upgraded>),
+}
+
+impl WsStream {
+    pub fn new_tcp(stream: TcpStream) -> Self {
+        WsStream::Tcp(stream)
+    }
+
+    #[cfg(feature = "hyper")]
+    pub fn new_hyper(upgraded: hyper::upgrade::Upgraded) -> Self {
+        WsStream::Hyper(hyper_util::rt::TokioIo::new(upgraded))
+    }
+}
+
+impl tokio::io::AsyncRead for WsStream {
+    fn poll_read(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &mut tokio::io::ReadBuf<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        match self.get_mut() {
+            WsStream::Tcp(stream) => std::pin::Pin::new(stream).poll_read(cx, buf),
+            #[cfg(feature = "hyper")]
+            WsStream::Hyper(upgraded) => std::pin::Pin::new(upgraded).poll_read(cx, buf),
+        }
+    }
+}
+
+impl tokio::io::AsyncWrite for WsStream {
+    fn poll_write(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &[u8],
+    ) -> std::task::Poll<std::io::Result<usize>> {
+        match self.get_mut() {
+            WsStream::Tcp(stream) => std::pin::Pin::new(stream).poll_write(cx, buf),
+            #[cfg(feature = "hyper")]
+            WsStream::Hyper(upgraded) => std::pin::Pin::new(upgraded).poll_write(cx, buf),
+        }
+    }
+
+    fn poll_flush(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        match self.get_mut() {
+            WsStream::Tcp(stream) => std::pin::Pin::new(stream).poll_flush(cx),
+            #[cfg(feature = "hyper")]
+            WsStream::Hyper(upgraded) => std::pin::Pin::new(upgraded).poll_flush(cx),
+        }
+    }
+
+    fn poll_shutdown(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        match self.get_mut() {
+            WsStream::Tcp(stream) => std::pin::Pin::new(stream).poll_shutdown(cx),
+            #[cfg(feature = "hyper")]
+            WsStream::Hyper(upgraded) => std::pin::Pin::new(upgraded).poll_shutdown(cx),
+        }
+    }
+}
+
 /// A registered route's handler. Boxed so routes can capture state; plain `fn`
 /// items and non-capturing closures coerce into it.
 pub type WsHandlerFn =
-    Arc<dyn Fn(WebSocketStream<TcpStream>, AppContext) -> BoxedWsFuture + Send + Sync>;
+    Arc<dyn Fn(WebSocketStream<WsStream>, AppContext) -> BoxedWsFuture + Send + Sync>;
 
 /// Frames buffered per connection before the read loop starts applying TCP
 /// backpressure to the peer.
@@ -90,7 +164,7 @@ fn read_registry() -> RwLockReadGuard<'static, BTreeMap<String, WsRoute>> {
 /// the same path.
 pub fn register_ws_route<F>(path: &str, handler: F)
 where
-    F: Fn(WebSocketStream<TcpStream>, AppContext) -> BoxedWsFuture + Send + Sync + 'static,
+    F: Fn(WebSocketStream<WsStream>, AppContext) -> BoxedWsFuture + Send + Sync + 'static,
 {
     register_ws_route_with_subprotocols(path, &[], handler);
 }
@@ -99,7 +173,7 @@ where
 /// `subprotocols` (server preference order) when the client offers one of them.
 pub fn register_ws_route_with_subprotocols<F>(path: &str, subprotocols: &[&str], handler: F)
 where
-    F: Fn(WebSocketStream<TcpStream>, AppContext) -> BoxedWsFuture + Send + Sync + 'static,
+    F: Fn(WebSocketStream<WsStream>, AppContext) -> BoxedWsFuture + Send + Sync + 'static,
 {
     write_registry().insert(
         path.to_string(),
@@ -416,7 +490,7 @@ impl<H: WebSocketHandler> WsConnection<H> {
     }
 
     /// Drives the connection to completion.
-    pub async fn run(mut self, ws_stream: WebSocketStream<TcpStream>) {
+    pub async fn run(mut self, ws_stream: WebSocketStream<WsStream>) {
         let data_rx = self.data_rx.take().unwrap();
         let ctrl_rx = self.ctrl_rx.take().unwrap();
 
@@ -509,7 +583,7 @@ impl<H: WebSocketHandler> WsConnection<H> {
 /// Serializes frames onto the socket, preferring control frames so a close or
 /// ping is never stuck behind a backlog of application data.
 async fn writer_loop(
-    mut ws_tx: SplitSink<WebSocketStream<TcpStream>, Message>,
+    mut ws_tx: SplitSink<WebSocketStream<WsStream>, Message>,
     mut data_rx: tokio::sync::mpsc::Receiver<WsOutgoing>,
     mut ctrl_rx: tokio::sync::mpsc::Receiver<WsOutgoing>,
 ) {
@@ -534,7 +608,7 @@ async fn writer_loop(
 }
 
 async fn write_frame(
-    ws_tx: &mut SplitSink<WebSocketStream<TcpStream>, Message>,
+    ws_tx: &mut SplitSink<WebSocketStream<WsStream>, Message>,
     outgoing: WsOutgoing,
 ) -> Result<(), ()> {
     let frame = match outgoing {

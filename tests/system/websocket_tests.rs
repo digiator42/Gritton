@@ -17,7 +17,7 @@ use gritton::deps::tokio_tungstenite::tungstenite::Message;
 use gritton::deps::tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 use gritton::routing::AppContext;
 use gritton::routing::websocket::{
-    BoxedWsFuture, WsConnection, WsError, WsOutgoing, WsSink, WebSocketHandler,
+    BoxedWsFuture, WsConnection, WsError, WsOutgoing, WsSink, WsStream, WebSocketHandler,
     register_ws_route, register_ws_route_with_subprotocols,
 };
 #[path = "../common/mod.rs"]
@@ -108,7 +108,7 @@ async fn spawn_server() -> (SocketAddr, UnboundedReceiver<Event>) {
 
     tokio::spawn(async move {
         let (stream, _) = listener.accept().await.unwrap();
-        let ws_stream = gritton::deps::tokio_tungstenite::accept_async(stream)
+        let ws_stream = gritton::deps::tokio_tungstenite::accept_async(WsStream::Tcp(stream))
             .await
             .unwrap();
         let (conn, _sink) =

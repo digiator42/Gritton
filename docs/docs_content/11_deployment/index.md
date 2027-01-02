@@ -29,6 +29,28 @@ This section covers deploying Gritton applications to production environments.
 ↓
 [Redis (sessions)]
 
+## In-process TLS + HTTP/2 (optional)
+
+With the `tls` feature (which implies `hyper`), Gritton terminates TLS
+itself instead of relying on a reverse proxy:
+
+```toml
+gritton = { version = "0.2", features = ["hyper", "tls"] }
+```
+
+```bash
+export GRIT_TLS_CERT=/etc/tls/fullchain.pem
+export GRIT_TLS_KEY=/etc/tls/privkey.pem   # keep this file owner-only readable
+```
+
+ALPN negotiates `h2` or `http/1.1` per connection on the same socket;
+missing or malformed certificate material is a startup failure (never a
+silent cleartext fallback). WebSocket upgrades work over HTTP/1.1 only —
+HTTP/2 connections answer `426` to upgrade attempts. If a proxy still
+terminates TLS in front, keep the two topologies distinct: list that
+proxy in `GRIT_TRUSTED_PROXIES` so `X-Forwarded-For` is honored for
+client identity (rate limiting, blacklists, audit logs).
+
 ## Health Check Endpoint
 
 Implement a health check:

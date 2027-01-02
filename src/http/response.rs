@@ -333,7 +333,7 @@ impl Response {
         }
     }
 
-    /// Writes the framework-default security headers that the handler did
+    /// Computes the framework-default security headers the handler did
     /// not already set (case-insensitive; a handler-set value always wins
     /// and is never duplicated).
     ///
@@ -345,9 +345,7 @@ impl Response {
     /// `Cross-Origin-Embedder-Policy` is deliberately not defaulted:
     /// `require-corp` would block the CDN subresources the bundled admin
     /// and Swagger pages load. Set it explicitly where the app is ready.
-    fn write_default_security_headers(&self, raw: &mut Vec<u8>, effective_content_type: &str) {
-        use std::io::Write;
-
+    fn default_security_headers(&self, effective_content_type: &str) -> Vec<(String, String)> {
         let mut defaults: Vec<(&str, String)> = vec![
             ("X-Content-Type-Options", "nosniff".to_string()),
             ("X-Frame-Options", "DENY".to_string()),
@@ -396,55 +394,47 @@ impl Response {
             defaults.push(("Expires", "Thu, 01 Jan 1970 00:00:00 GMT".to_string()));
         }
 
-        for (key, value) in defaults {
-            if self
-                .headers
-                .iter()
-                .any(|(k, _)| k.eq_ignore_ascii_case(key))
-            {
-                continue;
-            }
-            let _ = write!(raw, "{}: {}\r\n", key, value);
-        }
+        defaults
+            .into_iter()
+            .filter(|(key, _)| {
+                !self
+                    .headers
+                    .iter()
+                    .any(|(k, _)| k.eq_ignore_ascii_case(key))
+            })
+            .map(|(key, value)| (key.to_string(), value))
+            .collect()
     }
 
-    /// Serializes the response into raw bytes for the TCP stream safely
-    pub fn to_bytes(&self, body_bytes: &[u8], content_type: &str) -> Vec<u8> {
-        use std::io::Write;
-
-        // An explicit `Content-Type` header wins over the one implied by the
-        // body variant. `content_type` comes from `resolve()`, which only knows
-        // the variant -- an `Html` body is `text/html` regardless of intent, so
-        // a handler serving CSV or plain text from one has to be able to say so.
-        // Without this the header is skipped below and the declared type is
-        // silently lost.
-        let content_type = self
+    /// The full response head as header lines, in wire order: effective
+    /// `Content-Type`, `Content-Length` when given, security defaults,
+    /// handler headers, then `Set-Cookie` lines. Shared by the custom
+    /// engine serializers and the hyper transport so both emit identical
+    /// heads (including the CRLF/cookie-component safety drops).
+    pub(crate) fn head_parts(
+        &self,
+        content_type: &str,
+        content_length: Option<usize>,
+    ) -> Vec<(String, String)> {
+        // An explicit `Content-Type` header wins over the one implied by
+        // the body variant (see the note in `to_bytes`).
+        let effective = self
             .headers
             .iter()
             .find(|(key, _)| key.eq_ignore_ascii_case("content-type"))
             .map(|(_, value)| value.as_str())
             .unwrap_or(content_type);
 
-        // Write straight into the final buffer instead of building an intermediate
-        // `String` through a chain of `format!`/`push_str` calls — each `format!`
-        // was its own heap allocation, on top of `response` itself reallocating as
-        // it grew past its starting capacity.
-        let mut raw = Vec::with_capacity(256 + body_bytes.len());
+        let mut parts: Vec<(String, String)> =
+            Vec::with_capacity(8 + self.headers.len() + self.cookies.len());
+        parts.push(("Content-Type".to_string(), effective.to_string()));
+        if let Some(len) = content_length {
+            parts.push(("Content-Length".to_string(), len.to_string()));
+        }
 
-        let _ = write!(
-            raw,
-            "HTTP/1.1 {} {}\r\n",
-            self.status,
-            reason_phrase(self.status)
-        );
-        let _ = write!(raw, "Content-Type: {}\r\n", content_type);
-        let _ = write!(raw, "Content-Length: {}\r\n", body_bytes.len());
+        parts.extend(self.default_security_headers(effective));
 
-        self.write_default_security_headers(&mut raw, content_type);
-
-        // Add standard headers, skipping keys we've already written explicitly (case-insensitive)
         for (key, value) in &self.headers {
-            // Skip duplicates to prevent splitting the browser frame pipeline
             if key.eq_ignore_ascii_case("content-type")
                 || key.eq_ignore_ascii_case("content-length")
             {
@@ -453,8 +443,7 @@ impl Response {
             if !is_safe_header_component(key) || !is_safe_header_component(value) {
                 continue;
             }
-
-            let _ = write!(raw, "{}: {}\r\n", key, value);
+            parts.push((key.clone(), value.clone()));
         }
 
         for cookie in &self.cookies {
@@ -463,53 +452,27 @@ impl Response {
                 SameSite::Lax => "Lax",
                 SameSite::None => "None",
             };
-
             if !is_safe_cookie_component(&cookie.name) || !is_safe_cookie_component(&cookie.value) {
                 continue;
             }
-
-            let _ = write!(
-                raw,
-                "Set-Cookie: {}={}; Max-Age={}; SameSite={}; Path=/",
+            let mut line = format!(
+                "{}={}; Max-Age={}; SameSite={}; Path=/",
                 cookie.name, cookie.value, cookie.max_age, same_site_str
             );
-
             if cookie.http_only {
-                let _ = raw.write_all(b"; HttpOnly");
+                line.push_str("; HttpOnly");
             }
             if cookie.secure {
-                let _ = raw.write_all(b"; Secure");
+                line.push_str("; Secure");
             }
-
-            let _ = raw.write_all(b"\r\n");
+            parts.push(("Set-Cookie".to_string(), line));
         }
 
-        // Terminate header parsing sequence cleanly
-        let _ = raw.write_all(b"\r\n");
-        raw.extend_from_slice(body_bytes);
-
-        raw
+        parts
     }
 
-    /// Serializes only the response head, with `Content-Length` set to
-    /// `body_len` but no body bytes. For `HEAD` requests (RFC 9110 §9.3.2):
-    /// identical headers to the corresponding `GET`, empty body — sending
-    /// the body would desync the next response on a keep-alive connection.
-    pub fn to_bytes_head(&self, body_len: usize, content_type: &str) -> Vec<u8> {
-        // The head is a prefix of the full serialization (body bytes are
-        // appended last), so serialize with a placeholder body of the
-        // right length and truncate it away.
-        let mut raw = self.to_bytes(&vec![0u8; body_len], content_type);
-        raw.truncate(raw.len() - body_len);
-        raw
-    }
-
-    /// Serializes only the response head for a streaming body.
-    ///
-    /// Deliberately omits `Content-Length`: an SSE stream has no knowable
-    /// length, so the body is delimited by connection close, which is what the
-    /// event-stream framing rules require.
-    pub fn to_stream_head_bytes(&self, content_type: &str) -> Vec<u8> {
+    /// Renders `HTTP/1.1 <status>\r\n` + `head_parts` + blank line.
+    fn render_head(&self, content_length: Option<usize>, content_type: &str) -> Vec<u8> {
         use std::io::Write;
 
         let mut raw = Vec::with_capacity(256);
@@ -519,48 +482,39 @@ impl Response {
             self.status,
             reason_phrase(self.status)
         );
-        let _ = write!(raw, "Content-Type: {}\r\n", content_type);
-
-        self.write_default_security_headers(&mut raw, content_type);
-
-        for (key, value) in &self.headers {
-            if key.eq_ignore_ascii_case("content-type")
-                || key.eq_ignore_ascii_case("content-length")
-            {
-                continue;
-            }
-            if !is_safe_header_component(key) || !is_safe_header_component(value) {
-                continue;
-            }
+        for (key, value) in self.head_parts(content_type, content_length) {
             let _ = write!(raw, "{}: {}\r\n", key, value);
         }
-
-        for cookie in &self.cookies {
-            let same_site_str = match cookie.same_site {
-                SameSite::Strict => "Strict",
-                SameSite::Lax => "Lax",
-                SameSite::None => "None",
-            };
-            if !is_safe_cookie_component(&cookie.name) || !is_safe_cookie_component(&cookie.value) {
-                continue;
-            }
-
-            let _ = write!(
-                raw,
-                "Set-Cookie: {}={}; Max-Age={}; SameSite={}; Path=/",
-                cookie.name, cookie.value, cookie.max_age, same_site_str
-            );
-            if cookie.http_only {
-                let _ = raw.write_all(b"; HttpOnly");
-            }
-            if cookie.secure {
-                let _ = raw.write_all(b"; Secure");
-            }
-            let _ = raw.write_all(b"\r\n");
-        }
-
         let _ = raw.write_all(b"\r\n");
         raw
+    }
+
+    /// Serializes the response into raw bytes for the TCP stream safely.
+    ///
+    /// The head comes from `head_parts` (which resolves the effective
+    /// `Content-Type`: an explicit header wins over the body variant's
+    /// implied type from `resolve()`).
+    pub fn to_bytes(&self, body_bytes: &[u8], content_type: &str) -> Vec<u8> {
+        let mut raw = self.render_head(Some(body_bytes.len()), content_type);
+        raw.extend_from_slice(body_bytes);
+        raw
+    }
+
+    /// Serializes only the response head, with `Content-Length` set to
+    /// `body_len` but no body bytes. For `HEAD` requests (RFC 9110 §9.3.2):
+    /// identical headers to the corresponding `GET`, empty body — sending
+    /// the body would desync the next response on a keep-alive connection.
+    pub fn to_bytes_head(&self, body_len: usize, content_type: &str) -> Vec<u8> {
+        self.render_head(Some(body_len), content_type)
+    }
+
+    /// Serializes only the response head for a streaming body.
+    ///
+    /// Deliberately omits `Content-Length`: an SSE stream has no knowable
+    /// length, so the body is delimited by connection close, which is what the
+    /// event-stream framing rules require.
+    pub fn to_stream_head_bytes(&self, content_type: &str) -> Vec<u8> {
+        self.render_head(None, content_type)
     }
 
     /// Build a `text/event-stream` response backed by a live [`SseStream`].

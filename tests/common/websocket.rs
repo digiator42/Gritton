@@ -52,6 +52,10 @@ const DEFAULT_TIMEOUT: Duration = Duration::from_secs(5);
 pub struct WsTestServer {
     addr: SocketAddr,
     router: Arc<Router>,
+    /// Kept alive for the server's lifetime so per-connection shutdown
+    /// receivers never observe a closed channel (hyper transport parity
+    /// runs: `GRIT_TEST_TRANSPORT=hyper cargo test --features hyper`).
+    _shutdown_tx: tokio::sync::broadcast::Sender<()>,
 }
 
 impl WsTestServer {
@@ -71,17 +75,48 @@ impl WsTestServer {
             .expect("bound listener has no local address");
         let router = Arc::new(router);
 
+        let (shutdown_tx, _) = tokio::sync::broadcast::channel::<()>(1);
+        let use_hyper = {
+            #[cfg(feature = "hyper")]
+            {
+                std::env::var("GRIT_TEST_TRANSPORT").as_deref() == Ok("hyper")
+            }
+            #[cfg(not(feature = "hyper"))]
+            {
+                false
+            }
+        };
+
         let accept_router = router.clone();
+        let accept_shutdown = shutdown_tx.clone();
         tokio::spawn(async move {
             while let Ok((stream, peer)) = listener.accept().await {
                 let router = accept_router.clone();
+                let shutdown_rx = accept_shutdown.subscribe();
                 tokio::spawn(async move {
+                    #[cfg(feature = "hyper")]
+                    if use_hyper {
+                        gritton::http::hyper_transport::serve_connection_hyper(
+                            stream,
+                            peer,
+                            router,
+                            shutdown_rx,
+                        )
+                        .await;
+                        return;
+                    }
+                    #[allow(unused_variables)]
+                    let _unused = &shutdown_rx;
                     handle_connection(stream, peer, router).await;
                 });
             }
         });
 
-        Self { addr, router }
+        Self {
+            addr,
+            router,
+            _shutdown_tx: shutdown_tx,
+        }
     }
 
     /// The address the server is listening on.

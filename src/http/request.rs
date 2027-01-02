@@ -29,7 +29,28 @@ pub enum HttpMethod {
     UNKNOWN,
 }
 
+/// Hard cap on total request size (head + body), shared by the custom
+/// parser and the hyper transport's body collector.
+pub(crate) const MAX_REQUEST_SIZE: usize = 1024 * 1024;
+
 impl HttpMethod {
+    /// Parses a wire method token. Case-sensitive per RFC 9110;
+    /// unrecognized tokens map to `UNKNOWN`.
+    pub(crate) fn from_wire(token: &str) -> Self {
+        match token {
+            "GET" => HttpMethod::GET,
+            "POST" => HttpMethod::POST,
+            "PUT" => HttpMethod::PUT,
+            "PATCH" => HttpMethod::PATCH,
+            "DELETE" => HttpMethod::DELETE,
+            "OPTIONS" => HttpMethod::OPTIONS,
+            "HEAD" => HttpMethod::HEAD,
+            "CONNECT" => HttpMethod::CONNECT,
+            "TRACE" => HttpMethod::TRACE,
+            _ => HttpMethod::UNKNOWN,
+        }
+    }
+
     pub fn as_str(&self) -> &'static str {
         match self {
             HttpMethod::GET => "GET",
@@ -97,6 +118,32 @@ pub fn percent_decode_path(input: &str) -> String {
     ::urlencoding::decode(input)
         .map(|cow| cow.into_owned())
         .unwrap_or_else(|_| input.to_string())
+}
+
+/// Splits a request target (`/path?query`) into the canonicalized path and
+/// multi-value query params. Shared by the custom parser and the hyper
+/// transport shim so query/path semantics cannot drift between engines:
+/// query keys/values use form decoding (`+` = space), the path uses
+/// [`percent_decode_path`], then [`sanitize_path`] canonicalization.
+pub fn split_path_and_query(
+    full_path: &str,
+) -> (String, HashMap<String, Vec<UntrustedString>>) {
+    let mut query_params: HashMap<String, Vec<UntrustedString>> = HashMap::new();
+
+    let raw_path = if let Some((base_path, query_str)) = full_path.split_once('?') {
+        for pair in query_str.split('&') {
+            if let Some((k, v)) = pair.split_once('=') {
+                let key = percent_decode(k);
+                let val = UntrustedString::new(percent_decode(v));
+                query_params.entry(key).or_default().push(val);
+            }
+        }
+        percent_decode_path(base_path)
+    } else {
+        percent_decode_path(full_path)
+    };
+
+    (sanitize_path(&raw_path), query_params)
 }
 
 pub fn sanitize_path(path: &str) -> String {
@@ -235,7 +282,6 @@ impl Request {
     }
 
     pub async fn parse(stream: &mut TcpStream, buffer: &mut Vec<u8>) -> Result<Self, String> {
-        const MAX_REQUEST_SIZE: usize = 1024 * 1024;
         const GROWTH_STEP: usize = 64 * 1024;
         const HEADER_TIMEOUT: Duration = Duration::from_secs(10);
         const READ_TIMEOUT: Duration = Duration::from_secs(10);
@@ -314,7 +360,6 @@ impl Request {
     /// Pure parser over a complete request buffer (headers + body). Used by the
     /// socket reader and by fuzzing; performs no I/O and has no timeouts.
     pub fn parse_bytes(buffer: &[u8]) -> Result<Self, String> {
-        const MAX_REQUEST_SIZE: usize = 1024 * 1024;
         if buffer.len() > MAX_REQUEST_SIZE {
             return Err("Request too large".to_string());
         }
@@ -351,37 +396,9 @@ impl Request {
             return Err("Malformed request line".to_string());
         }
 
-        let method = match parts[0] {
-            "GET" => HttpMethod::GET,
-            "POST" => HttpMethod::POST,
-            "PUT" => HttpMethod::PUT,
-            "PATCH" => HttpMethod::PATCH,
-            "DELETE" => HttpMethod::DELETE,
-            "OPTIONS" => HttpMethod::OPTIONS,
-            "HEAD" => HttpMethod::HEAD,
-            "CONNECT" => HttpMethod::CONNECT,
-            "TRACE" => HttpMethod::TRACE,
-            _ => HttpMethod::UNKNOWN,
-        };
+        let method = HttpMethod::from_wire(parts[0]);
 
-        let full_path = parts[1];
-        let mut query_params: HashMap<String, Vec<UntrustedString>> = HashMap::new();
-
-        let raw_path = if let Some((base_path, query_str)) = full_path.split_once('?') {
-            for pair in query_str.split('&') {
-                if let Some((k, v)) = pair.split_once('=') {
-                    let key = crate::http::request::percent_decode(k);
-                    let val = UntrustedString::new(crate::http::request::percent_decode(v));
-                    query_params.entry(key).or_default().push(val);
-                }
-            }
-            crate::http::request::percent_decode_path(base_path)
-        } else {
-            crate::http::request::percent_decode_path(full_path)
-        };
-
-        // Path Canonicalization (1D)
-        let path = sanitize_path(&raw_path);
+        let (path, query_params) = split_path_and_query(parts[1]);
         let uri = path.clone();
 
         // Multi-value Headers (1B) — values are network input, so they arrive

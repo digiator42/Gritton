@@ -9,7 +9,7 @@ use crate::{
     },
     middleware::MiddlewareResult,
     routing::{
-        websocket::{has_ws_route, match_ws_route, SUPPORTED_WS_VERSION},
+        websocket::{has_ws_route, match_ws_route, WsHandlerFn, WsStream, SUPPORTED_WS_VERSION},
         AppContext, Router, RoutingResult,
     },
     security::{
@@ -83,6 +83,388 @@ async fn finalize_response(
     response
 }
 
+/// What one dispatched request produced, independent of the transport that
+/// carried it in. The custom keep-alive loop and the hyper service both
+/// consume this: buffered responses (incl. streaming bodies, still inside
+/// the `Response`) serialize their own way; a WebSocket upgrade hands the
+/// live context + handshake parameters to whichever layer owns the socket.
+pub(crate) enum DispatchOutcome {
+    Buffered {
+        response: Response,
+        /// Close the connection after sending (WS-upgrade rejections
+        /// historically break the loop rather than answering keep-alive).
+        close_after: bool,
+    },
+    Upgrade {
+        ctx: AppContext,
+        handler: WsHandlerFn,
+        accept_key: String,
+        subprotocol: Option<String>,
+    },
+}
+
+/// Runs the full pre-routing pipeline for one already-parsed request:
+/// context construction, global middlewares, security chains, WebSocket
+/// upgrade detection, routing dispatch (with panic shielding) and the
+/// finalize funnel. Transport-free: no socket access happens here.
+pub(crate) async fn dispatch_request(
+    router: &Arc<Router>,
+    req: Request,
+    peer_addr: SocketAddr,
+    start_time: std::time::Instant,
+) -> DispatchOutcome {
+    let routing_result = router.match_route(&req.method, &req.path);
+
+    // For a 405 the response must carry `Allow` with the methods the
+    // path does support (RFC 9110 §15.5.6). `RoutingResult` does not
+    // transport that set, so probe the known methods — only on this
+    // already-rare path.
+    let allow_header: Option<String> = match &routing_result {
+        RoutingResult::MethodNotAllowed => {
+            let mut allowed = Vec::new();
+            for method in [
+                HttpMethod::GET,
+                HttpMethod::POST,
+                HttpMethod::PUT,
+                HttpMethod::PATCH,
+                HttpMethod::DELETE,
+                HttpMethod::OPTIONS,
+                HttpMethod::HEAD,
+            ] {
+                if matches!(
+                    router.match_route(&method, &req.path),
+                    RoutingResult::Found(_, _, _)
+                ) {
+                    allowed.push(method.as_str());
+                }
+            }
+            if allowed.is_empty() {
+                None
+            } else {
+                Some(allowed.join(", "))
+            }
+        }
+        _ => None,
+    };
+
+    let params = match &routing_result {
+        RoutingResult::Found(_, _, dynamic_params) => dynamic_params.clone(),
+        _ => HashMap::new(),
+    };
+
+    // Lazy Form Parsing: Only execute form parsing for HTTP methods that accept payloads
+    let form = match req.method {
+        HttpMethod::GET | HttpMethod::HEAD | HttpMethod::OPTIONS => FormData::new(),
+        _ => req.parse_form_body(),
+    };
+
+    let cookie_header = req
+        .header("cookie")
+        .and_then(|v| v.get(0))
+        .map(|v| v.as_str());
+
+    let jar = Arc::new(Mutex::new(CookieJar::new(
+        cookie_header,
+        router.secret_key.clone(),
+    )));
+
+    // Header names that arrived with the request. Request headers are
+    // lowercased during parsing (`Request::parse`), so normalising
+    // here makes the comparison below case-insensitive on both sides.
+    //
+    // This snapshot is what separates a header the *client* sent from
+    // one a *middleware* added while handling the request. Only the
+    // latter is eligible to be copied onto the response.
+    let request_header_names: std::collections::HashSet<String> =
+        req.headers.keys().map(|k| k.to_lowercase()).collect();
+
+    let mut ctx = AppContext {
+        infra: router.infra.clone(),
+        params,
+        headers: req.headers.clone(),
+        peer_addr,
+        trusted_proxies: router.trusted_proxies.clone(),
+        session_cookie_name: "GSESSION_ID".to_string(),
+        session_store: None,
+        claims: None,
+        query: req.query.clone(),
+        session: None,
+        form,
+        raw_body: req.body.clone(),
+        content_type: req.header("content-type").and_then(|v| v.first().cloned()),
+        req,
+        cookies: jar.clone(),
+        start_time,
+    };
+
+    let (ran, middleware_result) = router.run_middlewares_counted(&mut ctx).await;
+    match middleware_result {
+        MiddlewareResult::Next(maybe_state) => {
+            if let Some(state) = maybe_state {
+                if state.session.is_some() {
+                    ctx.session = state.session;
+                }
+                if state.claims.is_some() {
+                    ctx.claims = state.claims;
+                }
+            }
+        }
+        MiddlewareResult::Error(err_res) => {
+            let duration = start_time.elapsed();
+            let err_res = finalize_response(
+                router,
+                &ctx,
+                err_res,
+                &request_header_names,
+                &jar,
+                duration,
+                PipelineRuns {
+                    middleware: ran,
+                    security: None,
+                },
+            )
+            .await;
+
+            return DispatchOutcome::Buffered {
+                response: err_res,
+                close_after: false,
+            };
+        }
+    }
+
+    // Security chains run after global middleware (so sessions,
+    // rate limits and blacklists are already applied) and before
+    // routing dispatch, route-role enforcement and WebSocket
+    // upgrades. The first matching chain governs the request.
+    let mut security_run = None;
+    match router.run_security_chains(&mut ctx).await {
+        SecurityChainResult::NoChain => {}
+        SecurityChainResult::Continue { chain, filters } => {
+            security_run = Some((chain, filters));
+        }
+        SecurityChainResult::Respond {
+            chain,
+            filters,
+            response,
+        } => {
+            let duration = start_time.elapsed();
+            let response = finalize_response(
+                router,
+                &ctx,
+                response,
+                &request_header_names,
+                &jar,
+                duration,
+                PipelineRuns {
+                    middleware: ran,
+                    security: Some((chain, filters)),
+                },
+            )
+            .await;
+
+            return DispatchOutcome::Buffered {
+                response,
+                close_after: false,
+            };
+        }
+    }
+
+    let wants_upgrade = ctx.req.headers.get("upgrade").map_or(false, |v| {
+        v.iter().any(|val| val.as_str().eq_ignore_ascii_case("websocket"))
+    });
+
+    if wants_upgrade {
+        let offered_subprotocols: Vec<String> = ctx
+            .req
+            .headers
+            .get("sec-websocket-protocol")
+            .map(|values| {
+                values
+                    .iter()
+                    .flat_map(|value| value.as_str().split(','))
+                    .map(|token| token.trim().to_string())
+                    .filter(|token| !token.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        let ws_match = match_ws_route(&ctx.req.path, &offered_subprotocols);
+
+        if let Some(matched) = ws_match {
+            // RFC 6455 §4.2.1: a client speaking anything other than
+            // version 13 gets 426, not a 101 it cannot speak.
+            let version_ok = ctx
+                .req
+                .headers
+                .get("sec-websocket-version")
+                .and_then(|values| values.first())
+                .map(|value| value.as_str().trim() == SUPPORTED_WS_VERSION)
+                .unwrap_or(false);
+
+            let key = ctx
+                .req
+                .headers
+                .get("sec-websocket-key")
+                .and_then(|values| values.first())
+                .map(|v| v.as_str().to_string());
+
+            if let (true, Some(key)) = (version_ok, key) {
+                let accept_key =
+                    tokio_tungstenite::tungstenite::handshake::derive_accept_key(key.as_bytes());
+
+                ctx.params.extend(matched.params);
+                return DispatchOutcome::Upgrade {
+                    ctx,
+                    handler: matched.handler,
+                    accept_key,
+                    subprotocol: matched.subprotocol.clone(),
+                };
+            }
+
+            let (status, body) = if version_ok {
+                warn!(
+                    "{}",
+                    "WebSocket upgrade rejected: missing Sec-WebSocket-Key"
+                );
+                (400, "<h1>Bad Request</h1>")
+            } else {
+                warn!(
+                    "{}",
+                    format!(
+                        "WebSocket upgrade rejected: unsupported Sec-WebSocket-Version (expected {})",
+                        SUPPORTED_WS_VERSION
+                    )
+                );
+                (426, "<h1>Upgrade Required</h1>")
+            };
+
+            let mut reject_res = Response::new(status, Sanitizer::trust(body));
+            reject_res.headers.push((
+                "Sec-WebSocket-Version".to_string(),
+                SUPPORTED_WS_VERSION.to_string(),
+            ));
+            reject_res
+                .headers
+                .push(("Connection".to_string(), "Upgrade".to_string()));
+            return DispatchOutcome::Buffered {
+                response: reject_res,
+                close_after: true,
+            };
+        }
+
+        warn!(
+            "{}",
+            format!(
+                "WebSocket upgrade requested for unregistered path: {}",
+                ctx.req.path
+            )
+        );
+    } else if has_ws_route(&ctx.req.path) {
+        // A plain request to a WebSocket endpoint should say so,
+        // rather than looking like a missing route.
+        let upgrade_res = Response::new(426, Sanitizer::trust("<h1>Upgrade Required</h1>"));
+        return DispatchOutcome::Buffered {
+            response: upgrade_res,
+            close_after: true,
+        };
+    }
+
+    let error_handler_ptr = router.global_error_handler.handler;
+    let hook_ctx = ctx.clone();
+
+    let response_future = async move {
+        match routing_result {
+            RoutingResult::Found(handler, required_role, _) => {
+                if let Some(required_role) = required_role {
+                    if !ctx.has_role(required_role) {
+                        return Response::forbidden(&HashMap::from([(
+                                "error",
+                                format!(
+                                    "Access Denied: Missing required operational role clearance '{}'.",
+                                    required_role
+                                ),
+                            )]));
+                    }
+                }
+
+                // Middleware-added headers are merged onto the
+                // response in `finalize_response`, alongside
+                // `on_response`, so they also reach 404/405/panic
+                // and rejection responses. `hook_ctx` holds the
+                // same post-middleware snapshot `ctx` had here.
+                handler.call(ctx).await
+            }
+            RoutingResult::NotFound => {
+                if let Some(err_handler) = error_handler_ptr {
+                    err_handler(ctx, GritError::NotFound).await
+                } else {
+                    Response::new(404, Sanitizer::trust("<h1>404 Not Found</h1>"))
+                }
+            }
+            RoutingResult::MethodNotAllowed => {
+                let mut res = if let Some(err_handler) = error_handler_ptr {
+                    err_handler(ctx, GritError::MethodNotAllowed).await
+                } else {
+                    Response::new(405, Sanitizer::trust("<h1>405 Method Not Allowed</h1>"))
+                };
+                if let Some(allow) = &allow_header {
+                    if !res
+                        .headers
+                        .iter()
+                        .any(|(k, _)| k.eq_ignore_ascii_case("allow"))
+                    {
+                        res.headers.push(("Allow".to_string(), allow.clone()));
+                    }
+                }
+                res
+            }
+        }
+    };
+
+    let response = match std::panic::AssertUnwindSafe(response_future)
+        .catch_unwind()
+        .await
+    {
+        Ok(normal_response) => normal_response,
+        Err(panic_payload) => {
+            let panic_msg = panic_payload
+                .downcast_ref::<&str>()
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| {
+                    panic_payload
+                        .downcast_ref::<String>()
+                        .cloned()
+                        .unwrap_or_else(|| "Unknown framework panic occurred.".to_string())
+                });
+
+            error!("[PANIC INFRASTRUCTURE SHIELD] Caught: {}", panic_msg);
+
+            Response::new(500, Sanitizer::trust("<h1>500 Internal Server Error</h1>"))
+        }
+    };
+
+    let duration = start_time.elapsed();
+
+    let response = finalize_response(
+        router,
+        &hook_ctx,
+        response,
+        &request_header_names,
+        &jar,
+        duration,
+        PipelineRuns {
+            middleware: router.middlewares.len(),
+            security: security_run,
+        },
+    )
+    .await;
+
+    DispatchOutcome::Buffered {
+        response,
+        close_after: false,
+    }
+}
+
 pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, router: Arc<Router>) {
     #[cfg(feature = "events")]
     let event_bus = router.event_bus.clone();
@@ -120,450 +502,110 @@ pub async fn handle_connection(mut stream: TcpStream, peer_addr: SocketAddr, rou
                 // header values are Vec<UntrustedString>, so check if any value equals "close" (case-insensitive)
                 .map_or(true, |v| !v.iter().any(|s| s.as_str().eq_ignore_ascii_case("close")));
 
-            let routing_result = router.match_route(&req.method, &req.path);
-
-            // For a 405 the response must carry `Allow` with the methods the
-            // path does support (RFC 9110 §15.5.6). `RoutingResult` does not
-            // transport that set, so probe the known methods — only on this
-            // already-rare path.
-            let allow_header: Option<String> = match &routing_result {
-                RoutingResult::MethodNotAllowed => {
-                    let mut allowed = Vec::new();
-                    for method in [
-                        HttpMethod::GET,
-                        HttpMethod::POST,
-                        HttpMethod::PUT,
-                        HttpMethod::PATCH,
-                        HttpMethod::DELETE,
-                        HttpMethod::OPTIONS,
-                        HttpMethod::HEAD,
-                    ] {
-                        if matches!(
-                            router.match_route(&method, &req.path),
-                            RoutingResult::Found(_, _, _)
-                        ) {
-                            allowed.push(method.as_str());
-                        }
-                    }
-                    if allowed.is_empty() {
-                        None
-                    } else {
-                        Some(allowed.join(", "))
-                    }
-                }
-                _ => None,
-            };
-
             // HEAD responses carry the GET headers (incl. would-be
             // Content-Length) but no body — see `Response::to_bytes_head`.
             let is_head = req.method == HttpMethod::HEAD;
 
-            let params = match &routing_result {
-                RoutingResult::Found(_, _, dynamic_params) => dynamic_params.clone(),
-                _ => HashMap::new(),
-            };
+            let outcome = dispatch_request(&router, req, peer_addr, start_time).await;
 
-            // Lazy Form Parsing: Only execute form parsing for HTTP methods that accept payloads
-            let form = match req.method {
-                HttpMethod::GET | HttpMethod::HEAD | HttpMethod::OPTIONS => FormData::new(),
-                _ => req.parse_form_body(),
-            };
-
-            let cookie_header = req
-                .header("cookie")
-                .and_then(|v| v.get(0))
-                .map(|v| v.as_str());
-
-            let jar = Arc::new(Mutex::new(CookieJar::new(
-                cookie_header,
-                router.secret_key.clone(),
-            )));
-
-            // Header names that arrived with the request. Request headers are
-            // lowercased during parsing (`Request::parse`), so normalising
-            // here makes the comparison below case-insensitive on both sides.
-            //
-            // This snapshot is what separates a header the *client* sent from
-            // one a *middleware* added while handling the request. Only the
-            // latter is eligible to be copied onto the response.
-            let request_header_names: std::collections::HashSet<String> =
-                req.headers.keys().map(|k| k.to_lowercase()).collect();
-
-            let mut ctx = AppContext {
-                infra: router.infra.clone(),
-                params,
-                headers: req.headers.clone(),
-                peer_addr,
-                trusted_proxies: router.trusted_proxies.clone(),
-                session_cookie_name: "GSESSION_ID".to_string(),
-                session_store: None,
-                claims: None,
-                query: req.query.clone(),
-                session: None,
-                form,
-                raw_body: req.body.clone(),
-                content_type: req.header("content-type").and_then(|v| v.first().cloned()),
-                req,
-                cookies: jar.clone(),
-                start_time,
-            };
-
-            let (ran, middleware_result) = router.run_middlewares_counted(&mut ctx).await;
-            match middleware_result {
-                MiddlewareResult::Next(maybe_state) => {
-                    if let Some(state) = maybe_state {
-                        if state.session.is_some() {
-                            ctx.session = state.session;
-                        }
-                        if state.claims.is_some() {
-                            ctx.claims = state.claims;
-                        }
-                    }
-                }
-                MiddlewareResult::Error(err_res) => {
-                    let duration = start_time.elapsed();
-                    let err_res = finalize_response(
-                        &router,
-                        &ctx,
-                        err_res,
-                        &request_header_names,
-                        &jar,
-                        duration,
-                        PipelineRuns {
-                            middleware: ran,
-                            security: None,
-                        },
-                    )
-                    .await;
-
-                    let (bytes, mime) = err_res.resolve();
-                    if stream
-                        .write_all(&err_res.to_bytes(&bytes, &mime))
-                        .await
-                        .is_err()
-                    {
-                        break;
-                    }
-
-                    if !keep_alive {
-                        break;
-                    }
-                    continue;
-                }
-            }
-
-            // Security chains run after global middleware (so sessions,
-            // rate limits and blacklists are already applied) and before
-            // routing dispatch, route-role enforcement and WebSocket
-            // upgrades. The first matching chain governs the request.
-            let mut security_run = None;
-            match router.run_security_chains(&mut ctx).await {
-                SecurityChainResult::NoChain => {}
-                SecurityChainResult::Continue { chain, filters } => {
-                    security_run = Some((chain, filters));
-                }
-                SecurityChainResult::Respond {
-                    chain,
-                    filters,
-                    response,
+            match outcome {
+                DispatchOutcome::Upgrade {
+                    ctx,
+                    handler,
+                    accept_key,
+                    subprotocol,
                 } => {
-                    let duration = start_time.elapsed();
-                    let response = finalize_response(
-                        &router,
-                        &ctx,
-                        response,
-                        &request_header_names,
-                        &jar,
-                        duration,
-                        PipelineRuns {
-                            middleware: ran,
-                            security: Some((chain, filters)),
-                        },
-                    )
-                    .await;
+                    let mut handshake_response = format!(
+                        "HTTP/1.1 101 Switching Protocols\r\n\
+                            Upgrade: websocket\r\n\
+                            Connection: Upgrade\r\n\
+                            Sec-WebSocket-Accept: {}\r\n",
+                        accept_key
+                    );
 
-                    let (bytes, mime) = response.resolve();
+                    if let Some(protocol) = subprotocol.as_deref() {
+                        handshake_response
+                            .push_str(&format!("Sec-WebSocket-Protocol: {}\r\n", protocol));
+                    }
+                    handshake_response.push_str("\r\n");
+
                     if stream
-                        .write_all(&response.to_bytes(&bytes, &mime))
+                        .write_all(handshake_response.as_bytes())
                         .await
                         .is_err()
                     {
                         break;
                     }
 
-                    if !keep_alive {
-                        break;
-                    }
-                    continue;
+                    let ws_stream = tokio_tungstenite::WebSocketStream::from_raw_socket(
+                        WsStream::Tcp(stream),
+                        tokio_tungstenite::tungstenite::protocol::Role::Server,
+                        None,
+                    )
+                    .await;
+
+                    let telemetry = router.telemetry.clone();
+                    tokio::spawn(async move {
+                        handler(ws_stream, ctx).await;
+                        // The connection is only really over once the
+                        // WebSocket session ends, so the gauge is
+                        // released here rather than at upgrade time.
+                        telemetry.close_connection();
+                    });
+
+                    return;
                 }
-            }
+                DispatchOutcome::Buffered {
+                    response,
+                    close_after,
+                } => {
+                    // A streaming body (SSE) is pumped incrementally and holds the
+                    // socket open for its whole lifetime, so it bypasses both the
+                    // buffered `resolve()` path and the keep-alive loop below.
+                    if response.is_streaming() && !is_head {
+                        // Serialize the head while `response` is still whole, then
+                        // take ownership of the stream body.
+                        let head =
+                            response.to_stream_head_bytes("text/event-stream; charset=utf-8");
 
-            let wants_upgrade = ctx.req.headers.get("upgrade").map_or(false, |v| {
-                v.iter().any(|val| val.as_str().eq_ignore_ascii_case("websocket"))
-            });
+                        if let ResponseBody::Stream(sse_stream) = response.body {
+                            let stream_keep_alive = sse_stream.keep_alive();
 
-            if wants_upgrade {
-                let offered_subprotocols: Vec<String> = ctx
-                    .req
-                    .headers
-                    .get("sec-websocket-protocol")
-                    .map(|values| {
-                        values
-                            .iter()
-                            .flat_map(|value| value.as_str().split(','))
-                            .map(|token| token.trim().to_string())
-                            .filter(|token| !token.is_empty())
-                            .collect()
-                    })
-                    .unwrap_or_default();
+                            if stream.write_all(&head).await.is_err() {
+                                break;
+                            }
 
-                let ws_match = match_ws_route(&ctx.req.path, &offered_subprotocols);
-
-                if let Some(matched) = ws_match {
-                    // RFC 6455 §4.2.1: a client speaking anything other than
-                    // version 13 gets 426, not a 101 it cannot speak.
-                    let version_ok = ctx
-                        .req
-                        .headers
-                        .get("sec-websocket-version")
-                        .and_then(|values| values.first())
-                        .map(|value| value.as_str().trim() == SUPPORTED_WS_VERSION)
-                        .unwrap_or(false);
-
-                    let key = ctx
-                        .req
-                        .headers
-                        .get("sec-websocket-key")
-                        .and_then(|values| values.first())
-                        .map(|v| v.as_str().to_string());
-
-                    if let (true, Some(key)) = (version_ok, key) {
-                        let accept_hash =
-                            tokio_tungstenite::tungstenite::handshake::derive_accept_key(
-                                key.as_bytes(),
-                            );
-
-                        let mut handshake_response = format!(
-                            "HTTP/1.1 101 Switching Protocols\r\n\
-                                Upgrade: websocket\r\n\
-                                Connection: Upgrade\r\n\
-                                Sec-WebSocket-Accept: {}\r\n",
-                            accept_hash
-                        );
-
-                        if let Some(protocol) = matched.subprotocol.as_deref() {
-                            handshake_response
-                                .push_str(&format!("Sec-WebSocket-Protocol: {}\r\n", protocol));
-                        }
-                        handshake_response.push_str("\r\n");
-
-                        if stream
-                            .write_all(handshake_response.as_bytes())
-                            .await
-                            .is_err()
-                        {
-                            break;
+                            // `response` is consumed here, so the only remaining
+                            // sender is whatever long-lived producer owns the
+                            // session. When `pump` returns, that producer has
+                            // genuinely gone away.
+                            if sse::pump(&mut stream, sse_stream, stream_keep_alive)
+                                .await
+                                .is_err()
+                            {
+                                break;
+                            }
                         }
 
-                        let ws_stream = tokio_tungstenite::WebSocketStream::from_raw_socket(
-                            stream,
-                            tokio_tungstenite::tungstenite::protocol::Role::Server,
-                            None,
-                        )
-                        .await;
-
-                        let handler = matched.handler;
-                        ctx.params.extend(matched.params);
-
-                        let telemetry = router.telemetry.clone();
-                        tokio::spawn(async move {
-                            handler(ws_stream, ctx).await;
-                            // The connection is only really over once the
-                            // WebSocket session ends, so the gauge is
-                            // released here rather than at upgrade time.
-                            telemetry.close_connection();
-                        });
-
+                        router.telemetry.close_connection();
                         return;
                     }
 
-                    let (status, body) = if version_ok {
-                        warn!(
-                            "{}",
-                            "WebSocket upgrade rejected: missing Sec-WebSocket-Key"
-                        );
-                        (400, "<h1>Bad Request</h1>")
+                    let (bytes, mime) = response.resolve();
+
+                    let wire = if is_head {
+                        response.to_bytes_head(bytes.len(), &mime)
                     } else {
-                        warn!(
-                                "{}",
-                                format!(
-                                    "WebSocket upgrade rejected: unsupported Sec-WebSocket-Version (expected {})",
-                                    SUPPORTED_WS_VERSION
-                                )
-                            );
-                        (426, "<h1>Upgrade Required</h1>")
+                        response.to_bytes(&bytes, &mime)
                     };
-
-                    let mut reject_res = Response::new(status, Sanitizer::trust(body));
-                    reject_res.headers.push((
-                        "Sec-WebSocket-Version".to_string(),
-                        SUPPORTED_WS_VERSION.to_string(),
-                    ));
-                    reject_res
-                        .headers
-                        .push(("Connection".to_string(), "Upgrade".to_string()));
-                    let (bytes, mime) = reject_res.resolve();
-                    let _ = stream.write_all(&reject_res.to_bytes(&bytes, &mime)).await;
-                    break;
-                } else {
-                    warn!(
-                        "{}",
-                        format!(
-                            "WebSocket upgrade requested for unregistered path: {}",
-                            ctx.req.path
-                        )
-                    );
-                }
-            } else if has_ws_route(&ctx.req.path) {
-                // A plain request to a WebSocket endpoint should say so,
-                // rather than looking like a missing route.
-                let upgrade_res = Response::new(426, Sanitizer::trust("<h1>Upgrade Required</h1>"));
-                let (bytes, mime) = upgrade_res.resolve();
-                let _ = stream.write_all(&upgrade_res.to_bytes(&bytes, &mime)).await;
-                break;
-            }
-
-            let error_handler_ptr = router.global_error_handler.handler;
-            let hook_ctx = ctx.clone();
-
-            let response_future = async move {
-                match routing_result {
-                    RoutingResult::Found(handler, required_role, _) => {
-                        if let Some(required_role) = required_role {
-                            if !ctx.has_role(required_role) {
-                                return Response::forbidden(&HashMap::from([(
-                                        "error",
-                                        format!(
-                                            "Access Denied: Missing required operational role clearance '{}'.",
-                                            required_role
-                                        ),
-                                    )]));
-                            }
-                        }
-
-                        // Middleware-added headers are merged onto the
-                        // response in `finalize_response`, alongside
-                        // `on_response`, so they also reach 404/405/panic
-                        // and rejection responses. `hook_ctx` holds the
-                        // same post-middleware snapshot `ctx` had here.
-                        handler.call(ctx).await
-                    }
-                    RoutingResult::NotFound => {
-                        if let Some(err_handler) = error_handler_ptr {
-                            err_handler(ctx, GritError::NotFound).await
-                        } else {
-                            Response::new(404, Sanitizer::trust("<h1>404 Not Found</h1>"))
-                        }
-                    }
-                    RoutingResult::MethodNotAllowed => {
-                        let mut res = if let Some(err_handler) = error_handler_ptr {
-                            err_handler(ctx, GritError::MethodNotAllowed).await
-                        } else {
-                            Response::new(405, Sanitizer::trust("<h1>405 Method Not Allowed</h1>"))
-                        };
-                        if let Some(allow) = &allow_header {
-                            if !res
-                                .headers
-                                .iter()
-                                .any(|(k, _)| k.eq_ignore_ascii_case("allow"))
-                            {
-                                res.headers.push(("Allow".to_string(), allow.clone()));
-                            }
-                        }
-                        res
-                    }
-                }
-            };
-
-            let response = match std::panic::AssertUnwindSafe(response_future)
-                .catch_unwind()
-                .await
-            {
-                Ok(normal_response) => normal_response,
-                Err(panic_payload) => {
-                    let panic_msg = panic_payload
-                        .downcast_ref::<&str>()
-                        .map(|s| s.to_string())
-                        .unwrap_or_else(|| {
-                            panic_payload
-                                .downcast_ref::<String>()
-                                .cloned()
-                                .unwrap_or_else(|| "Unknown framework panic occurred.".to_string())
-                        });
-
-                    error!("[PANIC INFRASTRUCTURE SHIELD] Caught: {}", panic_msg);
-
-                    Response::new(500, Sanitizer::trust("<h1>500 Internal Server Error</h1>"))
-                }
-            };
-
-            let duration = start_time.elapsed();
-
-            let response = finalize_response(
-                &router,
-                &hook_ctx,
-                response,
-                &request_header_names,
-                &jar,
-                duration,
-                PipelineRuns {
-                    middleware: router.middlewares.len(),
-                    security: security_run,
-                },
-            )
-            .await;
-
-            // A streaming body (SSE) is pumped incrementally and holds the
-            // socket open for its whole lifetime, so it bypasses both the
-            // buffered `resolve()` path and the keep-alive loop below.
-            if response.is_streaming() && !is_head {
-                // Serialize the head while `response` is still whole, then
-                // take ownership of the stream body.
-                let head = response.to_stream_head_bytes("text/event-stream; charset=utf-8");
-
-                if let ResponseBody::Stream(sse) = response.body {
-                    let keep_alive = sse.keep_alive();
-
-                    if stream.write_all(&head).await.is_err() {
+                    if stream.write_all(&wire).await.is_err() {
                         break;
                     }
 
-                    // `response` is consumed here, so the only remaining
-                    // sender is whatever long-lived producer owns the
-                    // session. When `pump` returns, that producer has
-                    // genuinely gone away.
-                    if sse::pump(&mut stream, sse, keep_alive).await.is_err() {
+                    if close_after || !keep_alive {
                         break;
                     }
                 }
-
-                router.telemetry.close_connection();
-                return;
-            }
-
-            let (bytes, mime) = response.resolve();
-
-            let wire = if is_head {
-                response.to_bytes_head(bytes.len(), &mime)
-            } else {
-                response.to_bytes(&bytes, &mime)
-            };
-            if stream.write_all(&wire).await.is_err() {
-                break;
-            }
-
-            if !keep_alive {
-                break;
             }
         }
 
