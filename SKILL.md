@@ -234,7 +234,7 @@ to the user instead of working around the framework types.
 When unsure about an API, check the live documentation first:
 <https://digiator42.github.io/Gritton/> (API reference / rustdoc:
 <https://docs.rs/gritton>). In a local clone, the same pages live under
-`docs/docs_content/`.
+`docs/`.
 
 - Getting Started: <https://digiator42.github.io/Gritton/01_getting-started/index.html>
 - Configuration & Cargo features: <https://digiator42.github.io/Gritton/01_getting-started/configuration.html>

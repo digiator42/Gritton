@@ -30,10 +30,13 @@ jobs:
           - args: "--features mcp"
           - args: "--features admin"
           - args: "--features events,jobs"
-          - args: "--features jobs"
           - args: "--features swagger"
           - args: "--features aop"
           - args: "--features sqlite"
+          - args: "--features hyper"
+            transport: hyper
+          - args: "--features tls"
+            transport: hyper
           - args: "--all-features"
 
     steps:
@@ -51,4 +54,8 @@ jobs:
         run: cargo check ${{ matrix.args }}
 
       - name: Run Integration Tests Suite
+        # hyper/tls legs run the harness suites (websocket/middleware)
+        # over the hyper transport via GRIT_TEST_TRANSPORT=hyper.
+        env:
+          GRIT_TEST_TRANSPORT: ${{ matrix.transport }}
         run: cargo test --all-targets ${{ matrix.args }}
